@@ -1,6 +1,6 @@
 # ADR 0025 — Staging environment
 
-- Status: accepted (2026-12-23) — built and rehearsed locally; **not deployed** (needs a hosting account and domain).
+- Status: accepted (2026-12-23) — built and rehearsed locally; **not deployed**. Host: Hostinger KVM 2, chosen by the owner; waiting for the payment.
 - Code: `infra/staging/`; `DEPLOYMENT_ENVIRONMENT`, `EMAIL_TRAP`, `DEMO_ACCOUNT_PASSWORD`,
   `ERROR_ALERT_WEBHOOK_URL`, `NAME_FILE` in `apps/api/src/config/env.ts`; `apps/api/src/lib/error-alert.ts`.
 - Guide: [STAGING_DEPLOYMENT.md](../operations/STAGING_DEPLOYMENT.md). Tests: `integrations.test.ts`, `infra/staging/verify.sh`.
@@ -24,6 +24,10 @@
 7. **Backups encrypted before they reach the disk** (age public key; the private key stays offline). No key
    configured means no backup and an alert, never a plain dump.
 8. **Alerts carry codes, not content**: error code, route pattern and request id.
+9. **The server sets itself up** (`infra/staging/server-setup.sh`). It pulls the branch, so no deployment credential
+   leaves the server and SSH stays closed to the internet. The script holds no secrets, stops after three
+   failed attempts and leaves the running version in place. Updates are started by hand (`dmw-server deploy`),
+   never by a push. The staging backup key was generated for the owner; production gets one made offline.
 
 ## Consequences
 Workers run inside the API process, so more than one API instance would run them twice; they claim work with row

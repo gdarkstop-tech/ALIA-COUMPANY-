@@ -1,5 +1,6 @@
 {
-	email {$ACME_EMAIL}
+	# Empty, or "email <address>" when ACME_EMAIL is set.
+	{$ACME_ACCOUNT}
 	admin off
 	# TLS_MODE=local_certs only for a rehearsal without public DNS.
 	{$TLS_MODE}
