@@ -1,0 +1,30 @@
+// Optional Gradle init script: resolve Maven Central artifacts from a mirror (MAVEN_CENTRAL_MIRROR),
+// e.g. Google's official mirror https://maven-central.storage-download.googleapis.com/maven2 when
+// repo.maven.apache.org rate-limits a build machine (HTTP 429). Maven Central itself is replaced by
+// the mirror (a 429 from Central aborts resolution even for artifacts that live elsewhere); every
+// other repository (Google, Gradle Plugin Portal, node_modules) is untouched. Used by
+// build-android-local.sh only when the variable is set; store builds on EAS do not use it.
+def mirror = System.getenv('MAVEN_CENTRAL_MIRROR')
+if (mirror) {
+  def isCentral = { u -> u != null && (u.toString().startsWith('https://repo.maven.apache.org/maven2') || u.toString().startsWith('https://repo1.maven.org/maven2')) }
+  def preferMirror = { RepositoryHandler repos ->
+    repos.withType(MavenArtifactRepository).configureEach { r -> if (isCentral(r.url)) r.url = mirror }
+    if (repos.findByName('MavenCentralMirror') == null) {
+      def r = repos.maven { name = 'MavenCentralMirror'; url = mirror }
+      repos.remove(r)
+      repos.addFirst(r)
+    }
+  }
+  beforeSettings { s ->
+    // An empty pluginManagement block means "Gradle Plugin Portal"; adding any repository drops that
+    // implicit default, so keep the portal explicitly as the fallback for plugins not on Central.
+    s.pluginManagement.repositories.gradlePluginPortal()
+    preferMirror(s.pluginManagement.repositories)
+    preferMirror(s.dependencyResolutionManagement.repositories)
+    preferMirror(s.buildscript.repositories)
+  }
+  allprojects {
+    preferMirror(buildscript.repositories)
+    preferMirror(repositories)
+  }
+}

@@ -1,4 +1,7 @@
 import type {
+  IntegrationCheckResult,
+  IntegrationCode,
+  IntegrationsOverview,
   OpsRefund,
   OpsSchedule,
   DeliveryZone,
@@ -246,6 +249,12 @@ export function createApiClient(options: ApiClientOptions) {
 
   return {
     request,
+    /** Owner Setup Center (administrators): readiness, safe checks, test messages to company recipients. */
+    integrations: {
+      overview: () => get<IntegrationsOverview>('/v1/admin/integrations'),
+      check: (code: IntegrationCode) => post<IntegrationCheckResult>(`/v1/admin/integrations/${code}/check`),
+      testMessage: (code: IntegrationCode, recipientId: string) => post<IntegrationCheckResult>(`/v1/admin/integrations/${code}/test-message`, { recipientId }),
+    },
     system: {
       status: () => get<SystemStatus>('/v1/system/status'),
       features: () => get<FeatureFlags>('/v1/system/features'),

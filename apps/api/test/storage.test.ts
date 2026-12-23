@@ -34,6 +34,7 @@ const PROD = {
   BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz',
   MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef',
   REDIS_URL: 'redis://redis.internal:6379',
+  DEPLOYMENT_ENVIRONMENT: 'production',
 };
 const S3 = { S3_ENDPOINT: 'https://s3.eu-central-1.amazonaws.com', S3_REGION: 'eu-central-1', S3_BUCKET: 'dmw-photos', S3_ACCESS_KEY_ID: 'AKIAEXAMPLEEXAMPLE', S3_SECRET_ACCESS_KEY: 'example-secret-not-real' };
 const KEY = randomBytes(32).toString('base64');

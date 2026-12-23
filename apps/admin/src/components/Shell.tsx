@@ -9,7 +9,7 @@ import { authClient } from '@/lib/auth-client';
 import { DmwWordmark } from './brand';
 import { useI18n } from './Providers';
 
-type NavKey = 'admin.overview' | 'admin.verification' | 'admin.users' | 'admin.audit' | 'admin.features' | 'admin.security' | 'catalog.nav' | 'aiAdmin.nav' | 'woundAdmin.nav' | 'finance.nav' | 'opsAdmin.nav';
+type NavKey = 'admin.overview' | 'admin.verification' | 'admin.users' | 'admin.audit' | 'admin.features' | 'admin.security' | 'catalog.nav' | 'aiAdmin.nav' | 'woundAdmin.nav' | 'finance.nav' | 'opsAdmin.nav' | 'setupCenter.nav';
 // `permissions`: shown when the account holds ANY of them (the API and the database enforce each action).
 const NAV: { href: string; key: NavKey; icon: string; permissions?: Permission[] }[] = [
   { href: '/', key: 'admin.overview', icon: '◎', permissions: ['provider.verification.review'] },
@@ -25,6 +25,7 @@ const NAV: { href: string; key: NavKey; icon: string; permissions?: Permission[]
   { href: '/ai', key: 'aiAdmin.nav', icon: '✦', permissions: ['ai.config.manage', 'ai.usage.read', 'ai.eval.manage', 'ai.clinical.review', 'ai.safety.review', 'knowledge.manage', 'catalog.tetrasol.manage'] },
   // ADMIN-only (the API and the database both enforce the ADMIN role).
   { href: '/features', key: 'admin.features', icon: '⚑', permissions: ['users.roles.grant'] },
+  { href: '/setup', key: 'setupCenter.nav', icon: '⚙', permissions: ['integrations.manage'] },
   { href: '/security', key: 'admin.security', icon: '⚿' },
 ];
 

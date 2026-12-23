@@ -89,6 +89,8 @@ export const PERMISSIONS = [
   'payments.read',
   /** Approve and issue refunds through the payment provider. */
   'payments.refund',
+  /** Owner Setup Center: integration readiness and safe connection tests (never secret values). */
+  'integrations.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -127,6 +129,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'orders.manage',
     'payments.read',
     'payments.refund',
+    'integrations.manage',
   ],
   // Clinical reviewers approve medical product text and AI models for medical routes; commerce
   // managers can edit product text but never approve it.

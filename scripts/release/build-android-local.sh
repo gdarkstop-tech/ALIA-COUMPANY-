@@ -15,7 +15,10 @@ OUT="${OUT:?set OUT to the artifacts directory}"
 API_URL="${EXPO_PUBLIC_API_URL:-https://api.dressmywound.invalid}"
 VERSION="$(node -p "require('$ROOT/apps/mobile/package.json').version")"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}" ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
-GRADLE_ARGS=(--no-daemon --max-workers=4 -Dorg.gradle.internal.repository.max.retries=12 -Dorg.gradle.internal.repository.initial.backoff=3000 "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g")
+# Optional: MAVEN_CENTRAL_MIRROR=https://maven-central.storage-download.googleapis.com/maven2 when
+# repo.maven.apache.org rate-limits this machine (HTTP 429); see gradle-maven-mirror.init.gradle.
+INIT_ARGS=(); [ -n "${MAVEN_CENTRAL_MIRROR:-}" ] && INIT_ARGS=(--init-script "$ROOT/scripts/release/gradle-maven-mirror.init.gradle")
+GRADLE_ARGS=("${INIT_ARGS[@]}" --no-daemon --max-workers=4 -Dorg.gradle.internal.repository.max.retries=12 -Dorg.gradle.internal.repository.initial.backoff=3000 "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g")
 mkdir -p "$OUT"
 targets=("$@"); [ ${#targets[@]} -gt 0 ] || targets=(production preview dev)
 status=0

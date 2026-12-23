@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
 /**
@@ -93,6 +94,9 @@ const schema = z.object({
   /** Registered sender ID or number, or a Messaging Service SID. */
   TWILIO_FROM: z.string().min(2).max(20).optional(),
   TWILIO_MESSAGING_SERVICE_SID: z.string().regex(/^MG[0-9a-f]{32}$/i).optional(),
+  /** Official API hosts; overridable only for local mocks (https enforced in production). */
+  TWILIO_BASE_URL: z.string().url().default('https://api.twilio.com'),
+  VONAGE_BASE_URL: z.string().url().default('https://rest.nexmo.com'),
   VONAGE_API_KEY: z.string().min(4).optional(),
   VONAGE_API_SECRET: z.string().min(8).optional(),
   VONAGE_FROM: z.string().min(2).max(15).optional(),
@@ -157,11 +161,41 @@ const schema = z.object({
   AI_MEDGEMMA_BASE_URL: z.string().url().optional(),
   AI_MEDGEMMA_API_KEY: z.string().min(16).optional(),
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),
+  /**
+   * Which deployment this is. NODE_ENV=production is used for both staging and production builds;
+   * staging must stay synthetic: no live payment keys, and e-mail / SMS only to OWNER_TEST_* recipients.
+   */
+  DEPLOYMENT_ENVIRONMENT: z.enum(['development', 'staging', 'production']).optional(),
+  /** Company-controlled test recipients (Owner Setup Center test messages; the only recipients on staging). */
+  OWNER_TEST_EMAILS: z
+    .string()
+    .regex(/^[^\s,@]+@[^\s,@]+\.[^\s,@]+(,[^\s,@]+@[^\s,@]+\.[^\s,@]+)*$/, 'OWNER_TEST_EMAILS is a comma-separated list of e-mail addresses')
+    .optional(),
+  OWNER_TEST_PHONES: z.string().regex(/^\+[1-9][0-9]{7,14}(,\+[1-9][0-9]{7,14})*$/, 'OWNER_TEST_PHONES is a comma-separated list of E.164 numbers').optional(),
 });
 
 export type Env = z.infer<typeof schema>;
 
+/**
+ * Secrets can be mounted as files (Docker / Kubernetes secrets): `NAME_FILE=/run/secrets/name` sets
+ * NAME from the file's content, so the value never appears in the process environment listing or a
+ * compose file. A variable given both ways is refused (ambiguous).
+ */
+export function resolveFileSecrets(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = { ...source };
+  for (const [key, path] of Object.entries(source)) {
+    if (!key.endsWith('_FILE') || !path) continue;
+    const name = key.slice(0, -5);
+    if (!(name in schema.shape)) continue;
+    if (source[name]) throw new Error(`Invalid environment configuration: ${name} and ${key} are both set`);
+    out[name] = readFileSync(path, 'utf8').trim();
+    delete out[key];
+  }
+  return out;
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  source = resolveFileSecrets(source);
   // A blank line copied from .env.example (`AI_QWEN_API_KEY=`) means "not set", not an invalid value.
   const parsed = schema.safeParse(Object.fromEntries(Object.entries(source).filter(([, v]) => v !== '')));
   if (!parsed.success) {
@@ -182,6 +216,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (!env.MEDIA_LINK_SECRET) problems.push('MEDIA_LINK_SECRET is required in production (signs medical image links)');
     if (env.S3_ENDPOINT && !env.S3_ENDPOINT.startsWith('https://')) problems.push('S3_ENDPOINT must use https in production (medical images in transit)');
     if (env.PAYMOB_SECRET_KEY && !env.PAYMOB_BASE_URL.startsWith('https://')) problems.push('PAYMOB_BASE_URL must use https in production');
+    if (!env.TWILIO_BASE_URL.startsWith('https://') || !env.VONAGE_BASE_URL.startsWith('https://')) problems.push('TWILIO_BASE_URL / VONAGE_BASE_URL must use https in production');
+    if (!env.DEPLOYMENT_ENVIRONMENT) problems.push('DEPLOYMENT_ENVIRONMENT must be set to "staging" or "production" for a production build');
+    if (env.DEPLOYMENT_ENVIRONMENT === 'staging') {
+      // Staging is synthetic-only (ADR 0025): never live money, never real customers.
+      if (env.PAYMOB_SECRET_KEY && /_live_/.test(env.PAYMOB_SECRET_KEY)) problems.push('Staging must use Paymob test keys only (PAYMOB_SECRET_KEY is a live key)');
+      if (env.PAYMOB_LIVE_APPROVED) problems.push('PAYMOB_LIVE_APPROVED must be false on staging');
+      if ((env.EMAIL_SMTP_URL || env.SMS_PROVIDERS) && !env.OWNER_TEST_EMAILS && !env.OWNER_TEST_PHONES) problems.push('Staging with e-mail / SMS needs OWNER_TEST_EMAILS / OWNER_TEST_PHONES (the only allowed recipients)');
+    }
     if (env.SMS_PROVIDERS.includes('vonage') && env.VONAGE_API_KEY && !env.VONAGE_WEBHOOK_TOKEN) problems.push('VONAGE_WEBHOOK_TOKEN is required in production (delivery receipts are otherwise unauthenticated)');
     if (env.VONAGE_WEBHOOK_TOKEN && `${env.API_PUBLIC_URL.replace(/\/$/, '')}/v1/webhooks/vonage/dlr/${env.VONAGE_WEBHOOK_TOKEN}`.length > 100) problems.push('The Vonage receipt URL must be ≤ 100 characters (shorten VONAGE_WEBHOOK_TOKEN)');
     for (const [name, url] of [['AI_QWEN_BASE_URL', env.AI_QWEN_BASE_URL], ['AI_GROK_BASE_URL', env.AI_GROK_BASE_URL], ['AI_KIMI_BASE_URL', env.AI_KIMI_BASE_URL], ['AI_MEDGEMMA_BASE_URL', env.AI_MEDGEMMA_BASE_URL]] as const) {

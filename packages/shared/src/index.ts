@@ -20,3 +20,4 @@ export * from './wounds';
 export * from './finance';
 export * from './appointments';
 export * from './orders';
+export * from './integrations';

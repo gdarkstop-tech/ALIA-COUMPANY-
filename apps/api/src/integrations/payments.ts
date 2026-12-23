@@ -76,6 +76,8 @@ export interface PaymentGateway {
   /** Last transaction of a Paymob order (when the callback never arrived). Null when there is none. */
   getTransactionByOrder(providerOrderId: string): Promise<ProviderTransaction | null>;
   refund(transactionId: string, amountPiasters: number): Promise<{ success: boolean; reference: string | null; message: string | null }>;
+  /** Read-only credential check: an auth token from Paymob, nothing else. */
+  verifyCredentials(): Promise<void>;
 }
 
 // ---------------------------------------------------------------- HMAC (documented field order)
@@ -211,6 +213,16 @@ export class PaymobGateway implements PaymentGateway {
     // Tokens are short-lived; keep one for 30 minutes.
     this.token = { value: json.token, until: Date.now() + 30 * 60_000 };
     return json.token;
+  }
+
+  /**
+   * Read-only credential check (Owner Setup Center): asks Paymob for an auth token with the API key.
+   * Creates no intention, order or charge. Needs PAYMOB_API_KEY.
+   */
+  async verifyCredentials(): Promise<void> {
+    if (!this.canInquire) throw new IntegrationNotConfiguredError('payments-inquiry');
+    this.token = null;
+    await this.authToken();
   }
 
   async getTransaction(id: string): Promise<ProviderTransaction> {

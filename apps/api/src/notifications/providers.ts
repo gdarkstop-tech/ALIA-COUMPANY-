@@ -27,10 +27,14 @@ export type SendResult = { providerMessageId: string | null };
 export interface EmailProvider {
   readonly name: string;
   send(m: { to: string; subject: string; text: string; html: string; purpose?: string }): Promise<SendResult>;
+  /** Read-only credential check (Owner Setup Center): connect and authenticate, send nothing. */
+  verify?(): Promise<void>;
 }
 export interface SmsProvider {
   readonly name: string;
   send(m: { to: string; body: string; purpose?: string }): Promise<SendResult>;
+  /** Read-only credential check (Owner Setup Center): reads the account, sends nothing. */
+  verify?(): Promise<void>;
 }
 
 // ---------------------------------------------------------------- e-mail (SMTP)
@@ -59,6 +63,14 @@ export function createSmtpProvider(name: string, url: string, from: string, opts
         // 5xx on a recipient = permanent (unknown mailbox, rejected); 4xx / network = try again.
         if (code && code >= 500 && code < 600 && /recipient|mailbox|user|address/i.test(String((e as Error).message))) throw new DeliveryError('PERMANENT', `SMTP_${code}`);
         throw new DeliveryError('TRANSIENT', code ? `SMTP_${code}` : 'SMTP_UNAVAILABLE');
+      }
+    },
+    async verify() {
+      try {
+        await transport.verify();
+      } catch (e) {
+        const code = (e as { responseCode?: number }).responseCode;
+        throw new DeliveryError('PERMANENT', code ? `SMTP_${code}` : `SMTP_${String((e as { code?: string }).code ?? 'UNAVAILABLE').slice(0, 40)}`);
       }
     },
   };
@@ -92,6 +104,17 @@ export function createTwilioProvider(cfg: { accountSid: string; authToken: strin
       if (res.ok && json.sid) return { providerMessageId: json.sid };
       if (json.code && TWILIO_PERMANENT.has(json.code)) throw new DeliveryError('PERMANENT', `TWILIO_${json.code}`);
       throw new DeliveryError('TRANSIENT', `TWILIO_${json.code ?? res.status}`);
+    },
+    async verify() {
+      let res: Response;
+      try {
+        res = await fetch(`${base}/2010-04-01/Accounts/${encodeURIComponent(cfg.accountSid)}.json`, { headers: { authorization: auth }, signal: AbortSignal.timeout(cfg.timeoutMs ?? 10_000) });
+      } catch {
+        throw new DeliveryError('TRANSIENT', 'TWILIO_UNREACHABLE');
+      }
+      const json = (await res.json().catch(() => ({}))) as { status?: string; code?: number };
+      if (!res.ok) throw new DeliveryError('PERMANENT', `TWILIO_AUTH_${json.code ?? res.status}`);
+      if (json.status !== 'active') throw new DeliveryError('PERMANENT', `TWILIO_ACCOUNT_${String(json.status ?? 'UNKNOWN').toUpperCase().slice(0, 20)}`);
     },
   };
 }
@@ -147,6 +170,16 @@ export function createVonageProvider(cfg: { apiKey: string; apiSecret: string; f
       const status = first?.status ?? String(res.status);
       throw new DeliveryError(VONAGE_TRANSIENT.has(status) || res.status >= 500 ? 'TRANSIENT' : 'PERMANENT', `VONAGE_${status}`);
     },
+    async verify() {
+      let res: Response;
+      try {
+        res = await fetch(`${base}/account/get-balance`, { headers: { authorization: auth }, signal: AbortSignal.timeout(cfg.timeoutMs ?? 10_000) });
+      } catch {
+        throw new DeliveryError('TRANSIENT', 'VONAGE_UNREACHABLE');
+      }
+      const json = (await res.json().catch(() => ({}))) as { value?: number };
+      if (!res.ok || typeof json.value !== 'number') throw new DeliveryError('PERMANENT', `VONAGE_AUTH_${res.status}`);
+    },
   };
 }
 
@@ -191,13 +224,19 @@ export function createDeliveryProviders(env: Env, outbox: DevOutbox | null, log:
   const base = env.API_PUBLIC_URL.replace(/\/$/, '');
   for (const name of env.SMS_PROVIDERS.split(',').map((s) => s.trim()).filter(Boolean)) {
     if (name === 'twilio' && env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && (env.TWILIO_FROM || env.TWILIO_MESSAGING_SERVICE_SID)) {
-      sms.push(createTwilioProvider({ accountSid: env.TWILIO_ACCOUNT_SID, authToken: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM, messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID, statusCallback: `${base}/v1/webhooks/twilio/status` }));
+      sms.push(createTwilioProvider({ accountSid: env.TWILIO_ACCOUNT_SID, authToken: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM, messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID, statusCallback: `${base}/v1/webhooks/twilio/status`, baseUrl: env.TWILIO_BASE_URL }));
     }
     if (name === 'vonage' && env.VONAGE_API_KEY && env.VONAGE_API_SECRET && env.VONAGE_FROM) {
-      sms.push(createVonageProvider({ apiKey: env.VONAGE_API_KEY, apiSecret: env.VONAGE_API_SECRET, from: env.VONAGE_FROM, callback: env.VONAGE_WEBHOOK_TOKEN ? `${base}/v1/webhooks/vonage/dlr/${env.VONAGE_WEBHOOK_TOKEN}` : undefined }));
+      sms.push(createVonageProvider({ apiKey: env.VONAGE_API_KEY, apiSecret: env.VONAGE_API_SECRET, from: env.VONAGE_FROM, callback: env.VONAGE_WEBHOOK_TOKEN ? `${base}/v1/webhooks/vonage/dlr/${env.VONAGE_WEBHOOK_TOKEN}` : undefined, baseUrl: env.VONAGE_BASE_URL }));
     }
   }
   const dev = !prod && env.DEV_TOOLS_ENABLED && outbox;
+  // Staging is synthetic-only: real providers may reach company test recipients and nobody else.
+  if (env.DEPLOYMENT_ENVIRONMENT === 'staging') {
+    const allowed = testRecipients(env);
+    email.splice(0, email.length, ...email.map((p) => restrictRecipients(p, allowed.email)));
+    sms.splice(0, sms.length, ...sms.map((p) => restrictRecipients(p, allowed.sms)));
+  }
   return {
     email: email.length ? email : dev ? [createDevEmailProvider(outbox, log)] : [],
     sms: sms.length ? sms : dev ? [createDevSmsProvider(outbox, log)] : [],
@@ -206,4 +245,27 @@ export function createDeliveryProviders(env: Env, outbox: DevOutbox | null, log:
       sms: sms.length ? 'CONFIGURED' : dev ? 'DEV_ADAPTER' : 'NOT_CONFIGURED',
     },
   };
+}
+
+/** Company-controlled test recipients (OWNER_TEST_EMAILS / OWNER_TEST_PHONES), normalised. */
+export function testRecipients(env: Pick<Env, 'OWNER_TEST_EMAILS' | 'OWNER_TEST_PHONES'>): { email: string[]; sms: string[] } {
+  const list = (v: string | undefined) => (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  return { email: list(env.OWNER_TEST_EMAILS).map((e) => e.toLowerCase()), sms: list(env.OWNER_TEST_PHONES) };
+}
+
+/**
+ * Wraps a real provider so it can only reach the given recipients (staging). Anything else is
+ * refused before the provider is called: a permanent failure, recorded, never sent.
+ */
+export function restrictRecipients<P extends EmailProvider | SmsProvider>(provider: P, allowed: string[]): P {
+  const ok = new Set(allowed.map((a) => a.toLowerCase()));
+  return {
+    ...provider,
+    name: provider.name,
+    send: (m: { to: string }) => {
+      if (!ok.has(m.to.trim().toLowerCase())) return Promise.reject(new DeliveryError('PERMANENT', 'STAGING_RECIPIENT_NOT_ALLOWED'));
+      return (provider.send as (x: typeof m) => Promise<SendResult>)(m);
+    },
+    verify: provider.verify?.bind(provider),
+  } as P;
 }

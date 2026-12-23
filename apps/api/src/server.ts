@@ -45,6 +45,7 @@ import { woundStaffRoutes } from './modules/wounds/staff';
 import { financeRoutes } from './modules/finance/routes';
 import { notificationRoutes, startNotificationWorker } from './notifications/routes';
 import { appointmentRoutes, startAppointmentWorker } from './modules/appointments/routes';
+import { integrationRoutes, observeIntegrationConfig } from './modules/integrations/routes';
 import { orderRoutes, startOrderWorker } from './modules/orders/routes';
 import { devRoutes } from './modules/dev/routes';
 import { meRoutes } from './modules/me/routes';
@@ -263,10 +264,20 @@ export async function buildServer(
   await app.register(notificationRoutes, { prefix: '/v1' });
   await app.register(appointmentRoutes, { prefix: '/v1' });
   await app.register(orderRoutes, { prefix: '/v1' });
+  await app.register(integrationRoutes, { prefix: '/v1' });
   if (env.NODE_ENV !== 'test') startWoundMaintenance(app);
   if (env.NODE_ENV !== 'test') startNotificationWorker(app);
   if (env.NODE_ENV !== 'test') startAppointmentWorker(app);
   if (env.NODE_ENV !== 'test') startOrderWorker(app);
+  // Configuration-change audit (ADR 0024): names and fingerprints only, recorded once the server is ready.
+  app.addHook('onReady', async () => {
+    try {
+      const changed = await observeIntegrationConfig(app);
+      if (changed) app.log.info({ changed }, 'integration configuration changes recorded in the audit log');
+    } catch (err) {
+      app.log.warn({ err }, 'could not record integration configuration state');
+    }
+  });
   await app.register(adminRoutes, { prefix: '/v1/admin' });
   await app.register(adminCatalogRoutes, { prefix: '/v1/admin/catalog' });
   if (env.DEV_TOOLS_ENABLED && env.NODE_ENV !== 'production') await app.register(devRoutes, { prefix: '/dev' });
