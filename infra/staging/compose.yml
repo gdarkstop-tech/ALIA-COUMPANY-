@@ -58,11 +58,10 @@ services:
     <<: *hardened
     build: { context: ../.., dockerfile: infra/staging/api.Dockerfile }
     image: dmw-api:${RELEASE:-local}
-    environment:
-      <<: *api-env
-      EMAIL_SMTP_URL: ${EMAIL_TRAP_URL-smtp://mailbox:1025}
-    # Provider keys (Paymob test keys, AI, SMS, storage): see INTEGRATIONS_SETUP.md. Mode 600, never in Git.
-    env_file: [{ path: secrets/providers.env, required: false }]
+    environment: *api-env
+    # Provider keys (Paymob test keys, AI, mail, SMS, storage): see INTEGRATIONS_SETUP.md. Mode 600, never
+    # in Git. Values here win over env_file, so a provider key must never be repeated under environment.
+    env_file: [mail-trap.env, { path: secrets/providers.env, required: false }]
     secrets: [database_url_app, database_url_auth, redis_url, better_auth_secret, media_link_secret]
     read_only: true
     tmpfs: ['/tmp:size=128m']

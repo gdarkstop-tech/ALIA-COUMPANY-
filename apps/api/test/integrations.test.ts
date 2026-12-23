@@ -249,6 +249,9 @@ describe('staging isolation and secret files', () => {
     const prod = { ...process.env, NODE_ENV: 'production', DEMO_MODE: 'true', DEV_TOOLS_ENABLED: 'false', MFA_ENFORCEMENT: 'required', AUTH_REQUIRE_EMAIL_VERIFICATION: 'true', DATABASE_URL_OWNER: '', BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz', REDIS_URL: 'redis://redis.internal:6379', MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef', EMAIL_TRAP: 'true', EMAIL_SMTP_URL: `smtp://127.0.0.1:${smtpPort}`, EMAIL_FROM: 'a@example.test' };
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'production' })).toThrow(/DEMO_MODE must be false[\s\S]*EMAIL_TRAP is for staging only/);
     const staging = loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging' });
+    expect(loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', EMAIL_SMTP_URL: 'smtp://mailbox:1025' }).EMAIL_TRAP).toBe(true);
+    // A real mail service in trap mode would reach anybody: refuse to start.
+    expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', EMAIL_SMTP_URL: 'smtps://u:p@smtp.example.test:465' })).toThrow(/EMAIL_TRAP must be false with a real mail service/);
     // The catcher is inside the stack: any synthetic address works and plain SMTP is accepted.
     await createDeliveryProviders(staging, null, () => undefined).email[0]!.send({ to: 'new.tester@company-test.invalid', subject: 's', text: 't', html: 't' });
     expect(mail.at(-1)!.to).toEqual(['new.tester@company-test.invalid']);

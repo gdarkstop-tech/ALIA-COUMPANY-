@@ -234,6 +234,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       // Staging is synthetic-only (ADR 0025): never live money, never real customers.
       if (env.PAYMOB_SECRET_KEY && /_live_/.test(env.PAYMOB_SECRET_KEY)) problems.push('Staging must use Paymob test keys only (PAYMOB_SECRET_KEY is a live key)');
       if (env.PAYMOB_LIVE_APPROVED) problems.push('PAYMOB_LIVE_APPROVED must be false on staging');
+      // The trap lifts the recipient list, so it may only point at the catcher inside the stack (a bare service name).
+      if (env.EMAIL_TRAP && env.EMAIL_SMTP_URL && !/^([a-z0-9-]+|127\.0\.0\.1)$/i.test(new URL(env.EMAIL_SMTP_URL).hostname)) problems.push('EMAIL_TRAP must be false with a real mail service (EMAIL_SMTP_URL)');
       if (((env.EMAIL_SMTP_URL && !env.EMAIL_TRAP) || env.SMS_PROVIDERS) && !env.OWNER_TEST_EMAILS && !env.OWNER_TEST_PHONES) problems.push('Staging with e-mail / SMS needs OWNER_TEST_EMAILS / OWNER_TEST_PHONES (the only allowed recipients)');
     }
     if (env.SMS_PROVIDERS.includes('vonage') && env.VONAGE_API_KEY && !env.VONAGE_WEBHOOK_TOKEN) problems.push('VONAGE_WEBHOOK_TOKEN is required in production (delivery receipts are otherwise unauthenticated)');

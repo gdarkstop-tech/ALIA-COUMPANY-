@@ -1,6 +1,6 @@
 # Device test guide and acceptance checklist — Dress My Wound | غير لي
 
-> **Status (2026-11-07): no physical-device or emulator testing has been performed.** Everything
+> **Status (2026-12-23): no physical-device, emulator or simulator test has passed.** Everything
 > verified so far ran on the web harness (Expo web + admin console) and on static inspection of the
 > built Android packages and the generated iOS project. This guide is what a tester runs on real
 > phones; record results in the checklist at the end and keep screenshots / screen recordings in
@@ -13,6 +13,8 @@
 | `production` | What stores receive. No camera, photo-library or microphone access; wound photos and realtime voice are not in the binary. | Built locally 2026-10-29 (APK + AAB, debug-signed, **not uploadable**): targetSdk 36, allow-listed permissions only, 44/44 64-bit libraries 16 KB-aligned (`scripts/release/verify-android.sh`). Store build: EAS `production` profile (Play App Signing). | Native project generated and inspected 2026-11-07 (bundle `com.aliagroup.dressmywound`, no camera / photo / microphone strings, privacy manifest present). **Not compiled** — needs EAS + Apple Developer account. |
 | `preview` (Beta) | Internal testers: everything in production **plus** wound photos (camera / picker) and realtime voice. The server-side flags still decide whether either is usable. | Built locally 2026-10-29 (APK, arm64-v8a + armeabi-v7a, debug-signed): CAMERA, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS added and allow-listed. | Generated and inspected (bundle `…dressmywound.staging`, camera / photo / microphone strings present). TestFlight: EAS `preview-store` profile. **Not built.** |
 | `development` | Developers: loads JavaScript from Metro. | Built locally (debug APK, arm64 + x86_64). | Simulator build via EAS `development-simulator`. Not built. |
+
+All commands, Android and iOS: [NATIVE_BUILDS.md](NATIVE_BUILDS.md). Who tests what, and when to stop: [BETA_ACCEPTANCE_PLAN.md](BETA_ACCEPTANCE_PLAN.md).
 
 Reproduce the Android builds: `OUT=<dir> EXPO_PUBLIC_API_URL=https://<staging-api> scripts/release/build-android-local.sh production preview dev`.
 
@@ -56,13 +58,16 @@ Run every case in **English and Arabic**, **light and dark** system appearance, 
 | D12 | Realtime voice (**preview**) | Start a voice conversation; deny then allow microphone. | Purpose text shown; speech is captured only while the conversation is open; ends cleanly when backgrounded; usage counted. |
 | D13 | Lab report upload | Upload a PDF and a photo of a synthetic lab report. | Type checked; result table extraction (if AI enabled) requires confirming each row; nothing added unconfirmed. |
 | D14 | Doctor / nurse | Clinician account: verification status, patients shared with them, wound case (only via a share including wounds), drafting a note. | No access without a share; classification confirmed by the clinician only; drafts must be signed. |
-| D15 | TetraSol catalogue | Browse products, product detail, cart. | Only approved TetraSol products; no competitor products; checkout states it is unavailable (payments not configured) — no fake payment. |
+| D15 | TetraSol catalogue and checkout | Browse, cart, order. With Paymob test keys on staging: pay, fail, cancel, close the payment page half-way. | Only approved TetraSol products. Without keys the app says payment is unavailable. With keys: "paid" appears only after server verification; returning from the payment page keeps the order. |
 | D16 | Subscriptions | Plans screen. | Prices from the store; purchase only via App Store / Google Play (sandbox / license tester); restore purchases works; no external payment link for digital plans. |
 | D17 | Account deletion | Settings → delete account. | Password re-entry; signed out; cannot sign in again. |
 | D18 | Network resilience | Airplane mode mid-session; slow network (Android network throttling). | Calm offline message; retries reads; no duplicate submissions; throttled reads recover after the server's wait. |
 | D19 | Keyboard + insets | Forms on small screens (5.4"), split screen / foldables. | Fields not hidden by the keyboard; buttons reachable; predictive back (Android 14+) returns correctly. |
 | D20 | Accessibility | TalkBack / VoiceOver through D5, D7, D11, D15. | Every control labelled; order logical; targets ≥ 44 pt; no information by colour alone. |
 | D21 | Performance | Low-end Android: cold start, scrolling the store and timeline. | Cold start < 4 s; no visible jank on lists; no crash in 30 minutes of use. |
+| D22 | Clinic appointment | Request a time, accept it on the doctor's phone, cancel. | Request is never shown as confirmed; both phones agree after refresh; time shown in Cairo time. |
+| D23 | Nurse home visit | Request with an address, decline one, accept one, complete it. | Only served areas; phone and full address visible to the nurse after acceptance only. |
+| D24 | Upgrade | Install a newer build over the old one. | Still signed in; language and theme kept. |
 
 ## 3. Acceptance checklist (fill in per device)
 
@@ -77,6 +82,7 @@ Run every case in **English and Arabic**, **light and dark** system appearance, 
 | D15–D16 catalogue, subscriptions (sandbox) | ☐ | ☐ | ☐ | ☐ | |
 | D17 account deletion | ☐ | ☐ | ☐ | ☐ | |
 | D18–D21 resilience, insets, accessibility, performance | ☐ | ☐ | ☐ | ☐ | |
+| D22–D24 appointments, home visits, upgrade | ☐ | ☐ | ☐ | ☐ | |
 
 Release gate: every row passed on at least one recent and one older device per platform, no open
 crash, and TalkBack + VoiceOver passes for D5, D7, D11 and D15. Record device model, OS version, build

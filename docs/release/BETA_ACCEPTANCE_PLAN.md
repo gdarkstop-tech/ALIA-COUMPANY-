@@ -1,0 +1,77 @@
+# Internal beta acceptance plan
+
+**State on 2026-12-23: the beta has not started and is not declared ready.** Automated browser tests pass. No emulator,
+simulator or physical-device test has passed, and no staging server is online.
+
+## 1. Rules
+- 5–20 company people for two weeks. Invented patients only: no real name, phone, document or photo of a real wound.
+- Three kinds of evidence, never mixed: **B** automated browser, **S** simulator or emulator, **D** physical phone.
+  B does not prove S or D.
+- A case passes on D only when a named person ran it on a named phone and saved a screenshot or recording in `evidence/`.
+
+**Start only when all are true:** staging is online and `verify.sh` passes; the beta app is built with the staging address
+and installs on one Android phone; section 3 has no failing B row; every tester has the test-data rule in writing.
+
+**Stop at once if:** one person sees another's record; an order shows paid without verification; a consent that is off is
+ignored; an emergency phrase gets an ordinary answer; or any real patient data is found on staging.
+
+## 2. Accounts and switches (staging only)
+- Accounts: `patient.demo@`, `doctor.demo@`, `nurse.demo@`, `admin.demo@demo.ghayarly.test`, password in
+  `secrets/demo_account_password`. Each tester also signs up a new account.
+- Switch on for the beta: `care.clinic_booking`, `care.home_visit_booking` with one governorate, `commerce.checkout` with one
+  delivery zone. In the evidence field write "STAGING TEST ONLY — not an approval".
+- Keep off: AI wound assessment, diagnosis, similar cases, video consultations, research export, store subscriptions (until sandbox products exist).
+
+## 3. Cases
+B: ✓ passes in the automated browser run of 2026-12-23; "API" means the rule is proven by API tests only; — not covered.
+S and D stay empty until somebody runs them. D-numbers refer to the [device test guide](DEVICE_TEST_GUIDE.md).
+
+| # | Area | A tester does | Pass when | B | S | D |
+|---|---|---|---|---|---|---|
+| 1 | Account and verification | Sign up, open the code or link from the mail page, sign in, reset the password | Unverified accounts cannot enter; links work once | ✓ A (link: API) | | |
+| 2 | Phone code | Enter a company phone, use the code | Code arrives, works once, never in logs | API | | |
+| 3 | Patient, doctor, nurse | Sign in as each | Each sees only their own screens and data | ✓ A B C | | |
+| 4 | Family access | Add a mother, a child, give a relative access, remove it | Access ends at once after removal | ✓ A (removal: API) | | |
+| 5 | Clinic appointment | Request, doctor accepts, move, cancel | A request is never shown as confirmed; two people cannot hold one slot | ✓ I1 (move, race: API) | | |
+| 6 | Nurse home visit | Request with address; nurse declines one and accepts one; start, complete, report a failed visit | Only served areas; full address after acceptance only; nobody assigned automatically | ✓ I2 (accept to complete: API) | | |
+| 7 | TetraSol checkout | Order, pay in Paymob test mode, fail, cancel, refund | "Paid" only after server verification; stock always right | Preview only ✓ D; rules: API with a mock | | |
+| 8 | AI text | Ask in both languages, emergency phrase, report an answer | Emergency card before any model; no diagnosis | ✓ F3 with the simulator | | |
+| 9 | AI voice | Talk, interrupt, lock the phone | Stops cleanly; seconds counted | ✓ with the simulator | | |
+| 10 | Lab document | Upload a PDF and a photo, check each row, delete | Nothing saved before confirmation; deletion removes the file | ✓ with the simulator | | |
+| 11 | Wound photo and timeline | Take a photo, choose a photo, compare two | No healing claim; location data removed; no copy in the gallery | ✓ G1 (file upload, no camera) | | |
+| 12 | Withdraw consent | Withdraw scanning, health data, AI | New use stops at once; the record stays readable to its owner | ✓ G3, EW6 | | |
+| 13 | Plans | Open plans; later buy in the store sandbox | Price from the store; no payment link inside the app | API; plans screen ✓ | | |
+| 14 | Console operations | Run a booking, an order, an incident, a suspension | Each role sees only its sections; every action in the audit log | ✓ E1–E4, EO1–EO4, ES1–ES3 | | |
+| 15 | Finance | Compare the Finance Center with what was done | Test and invented money never counted as revenue | ✓ EF1–EF3 | | |
+| 16 | Arabic | Whole app and console in Arabic | Right to left, natural wording, right dates and numbers | ✓ RTL, H4, EO3, ES2 | | |
+| 17 | Accessibility | TalkBack or VoiceOver, largest text | Every control named; nothing cut off | ✓ axe, 320–390 px | | |
+| 18 | Weak internet | Airplane mode in the middle, slow network, server restart | Clear message; nothing sent twice; retry works | ✓ H1–H4 | | |
+| 19 | Installation and look | Install, start, change light and dark, icon and name in both languages | Glass-heart icon, wordmark, no crash in 30 minutes | — | | |
+| 20 | Delete account | Delete, then try to sign in | Refused; data removed as described | ✓ F | | |
+
+**Phones:** one recent Android, one low-cost Android (3 GB RAM), one recent iPhone, one older supported iPhone.
+
+## 4. Defects
+| Level | Meaning | Beta |
+|---|---|---|
+| 1 | Wrong person's data, wrong medical or money state, ignored consent, crash on start | Stop until fixed |
+| 2 | A listed case cannot be completed | Fix before the beta is accepted |
+| 3 | Confusing, cosmetic, or has a workaround | List and plan |
+
+**The beta is accepted when** every case passes on D on at least one Android phone and one iPhone, cases 1–7 and 16–18 pass
+on all four phones, no level 1 or 2 defect is open, one backup was restored, and the owner signs the result.
+
+## 5. Defects found and fixed while preparing the beta (2026-12-23)
+| Found by | Defect | Fix |
+|---|---|---|
+| New booking test | The reason a request was refused was shown at the top of a scrolled page, so the button seemed to do nothing. Nine screens | Shown right above the button |
+| New booking test | A refused address also cleared the chosen time | Time kept unless the slot itself is gone |
+| New network test | After a lost connection the app told people to try again, though the server may have saved the request | New message asks them to check first; writes are never repeated automatically |
+| New network test | No sign that the phone was offline; endless waiting on a dead connection | Offline banner; time limits |
+| Screenshot review | The "test version" banner was cut off before the word "made up" | Shorter text |
+| Runbook review | Real mail could not be switched on in the staging kit | Fixed; and a real mail service in trap mode is refused at start |
+
+## 6. Results
+| Date | Build | Phone and system | Tester | Cases passed | Defects | Evidence |
+|---|---|---|---|---|---|---|
+| — | — | — | — | none yet | — | — |

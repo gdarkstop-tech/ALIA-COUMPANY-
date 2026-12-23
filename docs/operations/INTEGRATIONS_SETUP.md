@@ -8,6 +8,7 @@ For the owner and whoever runs the server. The same steps appear in the console 
 - Use separate accounts or keys for staging and production. Staging takes **test** keys only.
 - After restarting, open **Owner setup** and press **Test connection**. Only `Verified` means a real
   remote check passed with the current key.
+- Then run the real tests in [LIVE_TESTING.md](LIVE_TESTING.md): one step per provider, with a results table.
 - Provider menus change. If a path below does not match, follow the provider's own documentation.
 
 | Service | Account needed | Where to get it | Settings |
