@@ -1,0 +1,56 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+	# TLS_MODE=local_certs only for a rehearsal without public DNS.
+	{$TLS_MODE}
+}
+
+(common) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	encode zstd gzip
+	# Request lines only: no cookies, tokens or bodies in the proxy log.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>uri query {
+					delete hmac
+					delete token
+					delete signature
+				}
+			}
+		}
+	}
+}
+
+api.{$STAGING_DOMAIN} {
+	import common
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy api:4000
+}
+
+# Admin console and mailbox: a shared gate password first, then the console's own login and two-step
+# verification. The API answers on the console's origin so its session cookie stays first-party.
+admin.{$STAGING_DOMAIN} {
+	import common
+	import /run/secrets/admin_gate
+	@api path /v1/* /api/auth/*
+	reverse_proxy @api api:4000
+	reverse_proxy admin:3001
+}
+
+mail.{$STAGING_DOMAIN} {
+	import common
+	import /run/secrets/admin_gate
+	reverse_proxy mailbox:8025
+}

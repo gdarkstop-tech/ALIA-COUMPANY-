@@ -9,6 +9,8 @@ import { SMTPServer } from 'smtp-server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env';
 import { withContext } from '../src/db/client';
+import { seed } from '../src/db/seed';
+import { alertUnexpected } from '../src/lib/error-alert';
 import { readinessState } from '../src/modules/integrations/readiness';
 import { createDeliveryProviders, DeliveryError, restrictRecipients } from '../src/notifications/providers';
 import { buildServer } from '../src/server';
@@ -241,6 +243,39 @@ describe('staging isolation and secret files', () => {
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', PAYMOB_SECRET_KEY: 'egy_sk_live_abc123', PAYMOB_PUBLIC_KEY: 'egy_pk_live_abc123' })).toThrow(/Staging must use Paymob test keys only/);
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', PAYMOB_LIVE_APPROVED: 'true' })).toThrow(/PAYMOB_LIVE_APPROVED must be false on staging/);
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', EMAIL_SMTP_URL: 'smtps://mail.example.test', EMAIL_FROM: 'a@example.test' })).toThrow(/OWNER_TEST_EMAILS/);
+  });
+
+  it('staging may show synthetic data and catch mail; production may do neither', async () => {
+    const prod = { ...process.env, NODE_ENV: 'production', DEMO_MODE: 'true', DEV_TOOLS_ENABLED: 'false', MFA_ENFORCEMENT: 'required', AUTH_REQUIRE_EMAIL_VERIFICATION: 'true', DATABASE_URL_OWNER: '', BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz', REDIS_URL: 'redis://redis.internal:6379', MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef', EMAIL_TRAP: 'true', EMAIL_SMTP_URL: `smtp://127.0.0.1:${smtpPort}`, EMAIL_FROM: 'a@example.test' };
+    expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'production' })).toThrow(/DEMO_MODE must be false[\s\S]*EMAIL_TRAP is for staging only/);
+    const staging = loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging' });
+    // The catcher is inside the stack: any synthetic address works and plain SMTP is accepted.
+    await createDeliveryProviders(staging, null, () => undefined).email[0]!.send({ to: 'new.tester@company-test.invalid', subject: 's', text: 't', html: 't' });
+    expect(mail.at(-1)!.to).toEqual(['new.tester@company-test.invalid']);
+  });
+
+  it('the staging seed refuses the public development password', async () => {
+    const before = { ...process.env };
+    Object.assign(process.env, { NODE_ENV: 'production', DEPLOYMENT_ENVIRONMENT: 'staging', DEMO_MODE: 'true', DEV_TOOLS_ENABLED: 'false', MFA_ENFORCEMENT: 'required', AUTH_REQUIRE_EMAIL_VERIFICATION: 'true', BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz', REDIS_URL: 'redis://redis.internal:6379', MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef' });
+    try {
+      await expect(seed(() => undefined)).rejects.toThrow(/set DEMO_ACCOUNT_PASSWORD/);
+      process.env.DEPLOYMENT_ENVIRONMENT = 'production';
+      process.env.DEMO_MODE = 'false';
+      await expect(seed(() => undefined)).rejects.toThrow(/Refusing to seed synthetic data in production/);
+    } finally {
+      for (const k of Object.keys(process.env)) if (!(k in before)) delete process.env[k];
+      Object.assign(process.env, before);
+    }
+  });
+
+  it('error alerts carry a code and a route pattern only, once per five minutes', async () => {
+    const env = { ERROR_ALERT_WEBHOOK_URL: `${mockUrl}/alert`, DEPLOYMENT_ENVIRONMENT: 'staging' as const, NODE_ENV: 'production' as const };
+    const before = seen.length;
+    const e = { code: 'TypeError', route: '/v1/patients/:id', requestId: 'req-1' };
+    alertUnexpected(env, e, { warn: () => undefined });
+    alertUnexpected(env, e, { warn: () => undefined });
+    await expect.poll(() => seen.slice(before).filter((x) => x.url === '/alert').length).toBe(1);
+    expect(JSON.parse(seen.slice(before).find((x) => x.url === '/alert')!.body)).toEqual({ text: '[staging] API error TypeError at /v1/patients/:id (request req-1)', service: 'api', environment: 'staging', code: 'TypeError', route: '/v1/patients/:id', requestId: 'req-1' });
   });
 
   it('secrets can be read from mounted files (NAME_FILE), never both ways', () => {

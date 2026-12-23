@@ -56,6 +56,24 @@ jobs:
       - name: Build public support / privacy / account-deletion site
         run: pnpm --filter @ghayarly/site build
 
+  # The staging kit must always build: images, compose file and scripts (docs/operations/STAGING_DEPLOYMENT.md).
+  staging-kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts and compose file
+        working-directory: infra/staging
+        run: |
+          for f in *.sh; do bash -n "$f"; done
+          cp staging.env.example staging.env && ./init-secrets.sh > /dev/null
+          docker compose --env-file staging.env config -q
+      - name: Build images
+        run: |
+          docker build -f infra/staging/api.Dockerfile -t dmw-api:ci .
+          docker build -f infra/staging/admin.Dockerfile -t dmw-admin:ci .
+          docker build -f infra/staging/ops.Dockerfile -t dmw-ops:ci .
+
   # Native compile of the Android release (AAB) with 16 KB page-size verification. Debug-signed:
   # the result is a compile/packaging check only — store builds are produced and signed by EAS.
   android-native:

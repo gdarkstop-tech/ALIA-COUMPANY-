@@ -43,6 +43,8 @@ function configFacts(def: IntegrationDef, s: Services, aiControls: Map<string, b
     }
     case 'EMAIL': {
       const configured = Boolean(env.EMAIL_SMTP_URL && env.EMAIL_FROM);
+      // A mail catcher is not a mail provider: never testable, never VERIFIED.
+      if (env.EMAIL_TRAP) return { configured: false, disabled: false, configError: false, reason: 'MAIL_TRAP', mode: null, connection: false };
       return { configured, disabled: false, configError: false, reason: configured ? null : s.notifier.status.email === 'DEV_ADAPTER' ? 'DEV_ADAPTER_ONLY' : 'MISSING_CREDENTIALS', mode: null, connection: configured };
     }
     case 'SMS_TWILIO': {

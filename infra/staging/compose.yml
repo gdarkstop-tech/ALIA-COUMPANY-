@@ -1,0 +1,185 @@
+# Dress My Wound — staging (ADR 0025). SYNTHETIC DATA ONLY.
+# One small server: HTTPS proxy, API + workers, admin console, PostgreSQL, Redis, mail catcher,
+# encrypted backups, monitor. Start with ./deploy.sh (docs/operations/STAGING_DEPLOYMENT.md).
+name: dmw-staging
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DEPLOYMENT_ENVIRONMENT: staging
+  DEMO_MODE: 'true'
+  DEV_TOOLS_ENABLED: 'false'
+  LOG_LEVEL: info
+  API_PUBLIC_URL: https://api.${STAGING_DOMAIN:?set STAGING_DOMAIN in staging.env}
+  WEB_ORIGINS: https://admin.${STAGING_DOMAIN}
+  # The beta app (APP_VARIANT=preview) signs in from this scheme.
+  MOBILE_SCHEME: dressmywound-staging
+  AUTH_REQUIRE_EMAIL_VERIFICATION: 'true'
+  MFA_ENFORCEMENT: required
+  TRUST_PROXY_HOPS: '1'
+  EMAIL_TRAP: ${EMAIL_TRAP:-true}
+  EMAIL_FROM: ${EMAIL_FROM:-Dress My Wound Staging <no-reply@staging.invalid>}
+  OWNER_TEST_EMAILS: ${OWNER_TEST_EMAILS:-}
+  OWNER_TEST_PHONES: ${OWNER_TEST_PHONES:-}
+  ERROR_ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  DATABASE_URL_APP_FILE: /run/secrets/database_url_app
+  DATABASE_URL_AUTH_FILE: /run/secrets/database_url_auth
+  REDIS_URL_FILE: /run/secrets/redis_url
+  BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+  MEDIA_LINK_SECRET_FILE: /run/secrets/media_link_secret
+
+services:
+  proxy:
+    <<: *hardened
+    image: caddy:2.10-alpine
+    cap_add: [NET_BIND_SERVICE]
+    ports: ['${HTTP_PORT:-80}:80', '${HTTPS_PORT:-443}:443']
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in staging.env}
+      TLS_MODE: ${TLS_MODE:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    secrets: [admin_gate]
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+      admin: { condition: service_healthy }
+    mem_limit: 128m
+
+  api:
+    <<: *hardened
+    build: { context: ../.., dockerfile: infra/staging/api.Dockerfile }
+    image: dmw-api:${RELEASE:-local}
+    environment:
+      <<: *api-env
+      EMAIL_SMTP_URL: ${EMAIL_TRAP_URL-smtp://mailbox:1025}
+    # Provider keys (Paymob test keys, AI, SMS, storage): see INTEGRATIONS_SETUP.md. Mode 600, never in Git.
+    env_file: [{ path: secrets/providers.env, required: false }]
+    secrets: [database_url_app, database_url_auth, redis_url, better_auth_secret, media_link_secret]
+    read_only: true
+    tmpfs: ['/tmp:size=128m']
+    networks: [edge, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      mailbox: { condition: service_started }
+    mem_limit: 900m
+
+  admin:
+    <<: *hardened
+    build: { context: ../.., dockerfile: infra/staging/admin.Dockerfile }
+    image: dmw-admin:${RELEASE:-local}
+    read_only: true
+    tmpfs: ['/tmp:size=64m', '/app/apps/admin/.next/cache:size=64m,uid=1000']
+    networks: [edge]
+    mem_limit: 512m
+
+  # One-off jobs (deploy.sh runs them): schema migrations and the synthetic showcase data.
+  migrate:
+    image: dmw-api:${RELEASE:-local}
+    profiles: [jobs]
+    command: ['node', '--import', 'tsx', 'src/db/migrate.ts']
+    environment: { NODE_ENV: production, DATABASE_URL_OWNER_FILE: /run/secrets/database_url_owner }
+    secrets: [database_url_owner]
+    networks: [data]
+    depends_on: { postgres: { condition: service_healthy } }
+  seed:
+    image: dmw-api:${RELEASE:-local}
+    profiles: [jobs]
+    command: ['node', '--import', 'tsx', '-e', "import('./src/db/seed.ts').then((m) => m.seed()).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); })"]
+    environment:
+      <<: *api-env
+      DATABASE_URL_OWNER_FILE: /run/secrets/database_url_owner
+      DEMO_ACCOUNT_PASSWORD_FILE: /run/secrets/demo_account_password
+    secrets: [database_url_owner, database_url_app, database_url_auth, redis_url, better_auth_secret, media_link_secret, demo_account_password]
+    networks: [data]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD_FILE: /run/secrets/db_superuser_password, POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256' }
+    secrets: [db_superuser_password, db_owner_password, db_app_password, db_auth_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/20-dmw.sh:ro
+      - ../../scripts/db-bootstrap.sh:/opt/dmw/db-bootstrap.sh:ro
+    networks: [data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U postgres -d dmw_staging -h 127.0.0.1'], interval: 5s, timeout: 3s, retries: 30 }
+    shm_size: 256m
+    mem_limit: 1200m
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+
+  redis:
+    <<: *hardened
+    image: redis:7.4-alpine
+    user: redis
+    command: ['sh', '-c', 'exec redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy volatile-lru --requirepass "$$(cat /run/secrets/redis_password)"']
+    secrets: [redis_password]
+    volumes: [redisdata:/data]
+    networks: [data]
+    healthcheck: { test: ['CMD-SHELL', 'REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG'], interval: 5s, timeout: 3s, retries: 20 }
+    mem_limit: 200m
+
+  # Catches every e-mail the staging API sends, so testers can read verification codes. Sends nothing out.
+  mailbox:
+    <<: *hardened
+    image: axllent/mailpit:v1.24
+    environment: { MP_MAX_MESSAGES: '2000', MP_SMTP_AUTH_ACCEPT_ANY: 'true', MP_SMTP_AUTH_ALLOW_INSECURE: 'true' }
+    networks: [edge]
+    mem_limit: 128m
+
+  backup:
+    <<: *hardened
+    build: { context: ../.., dockerfile: infra/staging/ops.Dockerfile }
+    image: dmw-ops:${RELEASE:-local}
+    command: ['/ops/backup.sh', 'loop']
+    environment: { BACKUP_AGE_RECIPIENT: '${BACKUP_AGE_RECIPIENT:-}', BACKUP_KEEP: '${BACKUP_KEEP:-14}', BACKUP_REMOTE: '${BACKUP_REMOTE:-}', PGHOST: postgres, PGUSER: postgres, PGDATABASE: dmw_staging }
+    # Optional off-site copy: rclone settings as RCLONE_CONFIG_* variables.
+    env_file: [{ path: secrets/backup.env, required: false }]
+    secrets: [db_superuser_password]
+    volumes: [backups:/backups]
+    networks: [data, egress]
+    depends_on: { postgres: { condition: service_healthy } }
+    mem_limit: 256m
+
+  monitor:
+    <<: *hardened
+    image: dmw-ops:${RELEASE:-local}
+    command: ['/ops/monitor.sh']
+    environment: { STAGING_DOMAIN: '${STAGING_DOMAIN}', ALERT_WEBHOOK_URL: '${ALERT_WEBHOOK_URL:-}', HEARTBEAT_URL: '${HEARTBEAT_URL:-}', INTERVAL: '${MONITOR_INTERVAL:-60}', MONITOR_INSECURE: '${MONITOR_INSECURE:-}' }
+    volumes: [backups:/backups:ro]
+    networks: [edge]
+    mem_limit: 64m
+
+networks:
+  edge: {}
+  egress: {}
+  # PostgreSQL and Redis: no route in from, or out to, the internet.
+  data: { internal: true }
+
+volumes: { pgdata: {}, redisdata: {}, backups: {}, caddy_data: {}, caddy_config: {} }
+
+secrets:
+  admin_gate: { file: secrets/admin_gate.caddy }
+  database_url_app: { file: secrets/database_url_app }
+  database_url_auth: { file: secrets/database_url_auth }
+  database_url_owner: { file: secrets/database_url_owner }
+  db_superuser_password: { file: secrets/db_superuser_password }
+  db_owner_password: { file: secrets/db_owner_password }
+  db_app_password: { file: secrets/db_app_password }
+  db_auth_password: { file: secrets/db_auth_password }
+  redis_password: { file: secrets/redis_password }
+  redis_url: { file: secrets/redis_url }
+  better_auth_secret: { file: secrets/better_auth_secret }
+  media_link_secret: { file: secrets/media_link_secret }
+  demo_account_password: { file: secrets/demo_account_password }

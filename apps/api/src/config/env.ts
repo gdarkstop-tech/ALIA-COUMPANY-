@@ -171,6 +171,15 @@ const schema = z.object({
     .string()
     .regex(/^[^\s,@]+@[^\s,@]+\.[^\s,@]+(,[^\s,@]+@[^\s,@]+\.[^\s,@]+)*$/, 'OWNER_TEST_EMAILS is a comma-separated list of e-mail addresses')
     .optional(),
+  /**
+   * Staging only: SMTP points at the stack's own mail catcher (Mailpit). Nothing leaves the server, so
+   * testers can read verification codes without a mail provider. Never shown as a verified provider.
+   */
+  EMAIL_TRAP: bool(false),
+  /** Password for the synthetic demo accounts on staging (the development one is public in the repository). */
+  DEMO_ACCOUNT_PASSWORD: z.string().min(16).optional(),
+  /** Receives {service, environment, code, route, requestId} for unexpected errors. Never a message or personal data. */
+  ERROR_ALERT_WEBHOOK_URL: z.string().url().optional(),
   OWNER_TEST_PHONES: z.string().regex(/^\+[1-9][0-9]{7,14}(,\+[1-9][0-9]{7,14})*$/, 'OWNER_TEST_PHONES is a comma-separated list of E.164 numbers').optional(),
 });
 
@@ -205,7 +214,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const env = parsed.data;
   if (env.NODE_ENV === 'production') {
     const problems: string[] = [];
-    if (env.DEMO_MODE) problems.push('DEMO_MODE must be false in production');
+    // Staging shows the synthetic showcase data on purpose; production never does.
+    if (env.DEMO_MODE && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('DEMO_MODE must be false in production');
+    if (env.EMAIL_TRAP && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('EMAIL_TRAP is for staging only');
+    if (env.ERROR_ALERT_WEBHOOK_URL && !env.ERROR_ALERT_WEBHOOK_URL.startsWith('https://')) problems.push('ERROR_ALERT_WEBHOOK_URL must use https in production');
     if (env.DEV_TOOLS_ENABLED) problems.push('DEV_TOOLS_ENABLED must be false in production');
     if (env.MFA_ENFORCEMENT !== 'required') problems.push('MFA_ENFORCEMENT must be "required" in production');
     if (!env.AUTH_REQUIRE_EMAIL_VERIFICATION) problems.push('AUTH_REQUIRE_EMAIL_VERIFICATION must be true in production');
@@ -222,7 +234,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       // Staging is synthetic-only (ADR 0025): never live money, never real customers.
       if (env.PAYMOB_SECRET_KEY && /_live_/.test(env.PAYMOB_SECRET_KEY)) problems.push('Staging must use Paymob test keys only (PAYMOB_SECRET_KEY is a live key)');
       if (env.PAYMOB_LIVE_APPROVED) problems.push('PAYMOB_LIVE_APPROVED must be false on staging');
-      if ((env.EMAIL_SMTP_URL || env.SMS_PROVIDERS) && !env.OWNER_TEST_EMAILS && !env.OWNER_TEST_PHONES) problems.push('Staging with e-mail / SMS needs OWNER_TEST_EMAILS / OWNER_TEST_PHONES (the only allowed recipients)');
+      if (((env.EMAIL_SMTP_URL && !env.EMAIL_TRAP) || env.SMS_PROVIDERS) && !env.OWNER_TEST_EMAILS && !env.OWNER_TEST_PHONES) problems.push('Staging with e-mail / SMS needs OWNER_TEST_EMAILS / OWNER_TEST_PHONES (the only allowed recipients)');
     }
     if (env.SMS_PROVIDERS.includes('vonage') && env.VONAGE_API_KEY && !env.VONAGE_WEBHOOK_TOKEN) problems.push('VONAGE_WEBHOOK_TOKEN is required in production (delivery receipts are otherwise unauthenticated)');
     if (env.VONAGE_WEBHOOK_TOKEN && `${env.API_PUBLIC_URL.replace(/\/$/, '')}/v1/webhooks/vonage/dlr/${env.VONAGE_WEBHOOK_TOKEN}`.length > 100) problems.push('The Vonage receipt URL must be ≤ 100 characters (shorten VONAGE_WEBHOOK_TOKEN)');

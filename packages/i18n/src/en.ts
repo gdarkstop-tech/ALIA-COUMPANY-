@@ -2389,6 +2389,7 @@ export const en = {
     why_DEV_ADAPTER_ONLY: 'Only the development stand-in is active; it is not a real service.',
     why_NOT_IN_SMS_PROVIDERS: 'Credentials are present but this provider is not listed in SMS_PROVIDERS.',
     why_AWAITING_STORAGE_APPROVAL: 'Waiting for the recorded approval to store medical images (OBJECT_STORAGE_APPROVAL_REF).',
+    why_MAIL_TRAP: 'Staging: every message is caught in the staging mailbox. Nothing is sent to anyone.',
     why_NOT_IMPLEMENTED: 'Not built in this version. There is nothing to configure yet.',
     test: 'Test connection',
     testing: 'Testing…',

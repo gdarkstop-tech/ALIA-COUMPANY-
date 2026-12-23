@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { resolveFileSecrets } from '../config/env';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../db/migrations');
 
@@ -63,7 +64,7 @@ export async function dropAll(ownerUrl: string): Promise<void> {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
-  const url = process.env.DATABASE_URL_OWNER;
+  const url = resolveFileSecrets(process.env).DATABASE_URL_OWNER;
   if (!url) {
     console.error('DATABASE_URL_OWNER is required to run migrations');
     process.exit(1);

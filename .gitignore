@@ -40,3 +40,7 @@ AuthKey_*.p8
 
 # Local encrypted object store (development / tests)
 .data/
+
+# Staging server configuration and generated secrets
+infra/staging/staging.env
+infra/staging/secrets/

@@ -2391,6 +2391,7 @@ export const ar: Dictionary = {
     why_DEV_ADAPTER_ONLY: 'البديل التجريبي للتطوير فقط هو الفعّال، وليس خدمة حقيقية.',
     why_NOT_IN_SMS_PROVIDERS: 'البيانات موجودة لكن المزوّد غير مدرج في SMS_PROVIDERS.',
     why_AWAITING_STORAGE_APPROVAL: 'بانتظار تسجيل اعتماد تخزين الصور الطبية (OBJECT_STORAGE_APPROVAL_REF).',
+    why_MAIL_TRAP: 'البيئة التجريبية: كل رسالة تُحفظ في صندوق البريد التجريبي ولا يُرسل شيء إلى أي شخص.',
     why_NOT_IMPLEMENTED: 'غير مبني في هذا الإصدار، ولا يوجد ما يُعد بعد.',
     test: 'اختبار الاتصال',
     testing: 'جارٍ الاختبار…',

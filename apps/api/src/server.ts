@@ -45,6 +45,7 @@ import { woundStaffRoutes } from './modules/wounds/staff';
 import { financeRoutes } from './modules/finance/routes';
 import { notificationRoutes, startNotificationWorker } from './notifications/routes';
 import { appointmentRoutes, startAppointmentWorker } from './modules/appointments/routes';
+import { alertUnexpected } from './lib/error-alert';
 import { integrationRoutes, observeIntegrationConfig } from './modules/integrations/routes';
 import { orderRoutes, startOrderWorker } from './modules/orders/routes';
 import { devRoutes } from './modules/dev/routes';
@@ -178,6 +179,7 @@ export async function buildServer(
       return reply.status(status).send({ error: { code: (error as { code?: string }).code ?? 'BAD_REQUEST', message: (error as Error).message } });
     }
     request.log.error({ err: error }, 'unhandled error');
+    alertUnexpected(env, { code: (error as { code?: string }).code ?? (error as Error).name, route: request.routeOptions?.url ?? 'unknown', requestId: request.id }, app.log);
     return reply.status(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));

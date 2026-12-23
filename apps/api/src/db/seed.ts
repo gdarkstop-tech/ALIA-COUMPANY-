@@ -6,11 +6,12 @@
  *   represent any real professional verification.
  * - TetraSol items are placeholders (slug `demo-*`, PENDING_APPROVAL) with no therapeutic claims;
  *   the real catalog must come from the brand owner.
- * - Refuses to run in production or when DEMO_MODE is not enabled.
+ * - Refuses to run in production or when DEMO_MODE is not enabled. On staging (a public address) it
+ *   needs DEMO_ACCOUNT_PASSWORD: the development password is public in this repository.
  */
 import pg from 'pg';
 import { createAuth } from '../auth/auth';
-import { loadEnv } from '../config/env';
+import { loadEnv, resolveFileSecrets } from '../config/env';
 import { createPools } from './client';
 
 export const DEMO_PASSWORD = 'DressMyWound-Demo-2026';
@@ -112,13 +113,20 @@ export async function grantSeedConsents(client: pg.PoolClient | pg.Pool, userId:
 }
 
 export async function seed(log: (line: string) => void = console.log) {
-  const env = loadEnv();
-  if (env.NODE_ENV === 'production') throw new Error('Refusing to seed synthetic data in production');
+  // A staging server refuses to start with an owner URL; this operator script needs one, so it is
+  // read separately from the validated server environment.
+  const source = resolveFileSecrets(process.env);
+  const ownerUrl = source.DATABASE_URL_OWNER;
+  const env = loadEnv({ ...source, ...(source.NODE_ENV === 'production' ? { DATABASE_URL_OWNER: '' } : {}) });
+  const staging = env.DEPLOYMENT_ENVIRONMENT === 'staging';
+  if (env.NODE_ENV === 'production' && !staging) throw new Error('Refusing to seed synthetic data in production');
   if (!env.DEMO_MODE) throw new Error('Refusing to seed: DEMO_MODE must be true');
-  if (!env.DATABASE_URL_OWNER) throw new Error('DATABASE_URL_OWNER is required for seeding');
+  if (!ownerUrl) throw new Error('DATABASE_URL_OWNER is required for seeding');
+  const password = env.DEMO_ACCOUNT_PASSWORD ?? DEMO_PASSWORD;
+  if (staging && password === DEMO_PASSWORD) throw new Error('Refusing to seed staging: set DEMO_ACCOUNT_PASSWORD (the development password is public)');
 
   const pools = createPools(env);
-  const owner = new pg.Pool({ connectionString: env.DATABASE_URL_OWNER });
+  const owner = new pg.Pool({ connectionString: ownerUrl });
   // The seed creates demo accounts only: no message is ever sent from here.
   const auth = createAuth(env, pools.authPool, { sendSecret: async () => undefined });
 
@@ -140,7 +148,7 @@ export async function seed(log: (line: string) => void = console.log) {
   try {
     const ids: Record<keyof typeof DEMO_ACCOUNTS, string> = {} as never;
     for (const [key, acct] of Object.entries(DEMO_ACCOUNTS) as [keyof typeof DEMO_ACCOUNTS, { email: string; name: string }][]) {
-      ids[key] = await ensureUser(acct.email, acct.name, DEMO_PASSWORD);
+      ids[key] = await ensureUser(acct.email, acct.name, password);
     }
 
     await client.query('BEGIN');

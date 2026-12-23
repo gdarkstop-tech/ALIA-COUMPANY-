@@ -217,7 +217,7 @@ export type DeliveryProviders = { email: EmailProvider[]; sms: SmsProvider[]; mo
 export function createDeliveryProviders(env: Env, outbox: DevOutbox | null, log: (line: string) => void): DeliveryProviders {
   const prod = env.NODE_ENV === 'production';
   const email: EmailProvider[] = [];
-  if (env.EMAIL_SMTP_URL && env.EMAIL_FROM) email.push(createSmtpProvider('smtp', env.EMAIL_SMTP_URL, env.EMAIL_FROM, { requireTls: prod }));
+  if (env.EMAIL_SMTP_URL && env.EMAIL_FROM) email.push(createSmtpProvider('smtp', env.EMAIL_SMTP_URL, env.EMAIL_FROM, { requireTls: prod && !env.EMAIL_TRAP }));
   if (env.EMAIL_SMTP_FALLBACK_URL && env.EMAIL_FROM) email.push(createSmtpProvider('smtp-fallback', env.EMAIL_SMTP_FALLBACK_URL, env.EMAIL_FROM, { requireTls: prod }));
 
   const sms: SmsProvider[] = [];
@@ -234,7 +234,8 @@ export function createDeliveryProviders(env: Env, outbox: DevOutbox | null, log:
   // Staging is synthetic-only: real providers may reach company test recipients and nobody else.
   if (env.DEPLOYMENT_ENVIRONMENT === 'staging') {
     const allowed = testRecipients(env);
-    email.splice(0, email.length, ...email.map((p) => restrictRecipients(p, allowed.email)));
+    // The mail catcher keeps everything inside the stack, so any synthetic address may be used there.
+    if (!env.EMAIL_TRAP) email.splice(0, email.length, ...email.map((p) => restrictRecipients(p, allowed.email)));
     sms.splice(0, sms.length, ...sms.map((p) => restrictRecipients(p, allowed.sms)));
   }
   return {
