@@ -23,7 +23,7 @@ ignored; an emergency phrase gets an ordinary answer; or any real patient data i
 - Keep off: AI wound assessment, diagnosis, similar cases, video consultations, research export, store subscriptions (until sandbox products exist).
 
 ## 3. Cases
-B: ✓ passes in the automated browser run of 2026-12-23; "API" means the rule is proven by API tests only; — not covered.
+B: ✓ passes in the automated browser run of 2026-12-23 (letters are the flow names in `e2e/tests`); "API" means the rule is proven by API tests only; — not covered.
 S and D stay empty until somebody runs them. D-numbers refer to the [device test guide](DEVICE_TEST_GUIDE.md).
 
 | # | Area | A tester does | Pass when | B | S | D |
@@ -35,16 +35,16 @@ S and D stay empty until somebody runs them. D-numbers refer to the [device test
 | 5 | Clinic appointment | Request, doctor accepts, move, cancel | A request is never shown as confirmed; two people cannot hold one slot | ✓ I1 (move, race: API) | | |
 | 6 | Nurse home visit | Request with address; nurse declines one and accepts one; start, complete, report a failed visit | Only served areas; full address after acceptance only; nobody assigned automatically | ✓ I2 (accept to complete: API) | | |
 | 7 | TetraSol checkout | Order, pay in Paymob test mode, fail, cancel, refund | "Paid" only after server verification; stock always right | Preview only ✓ D; rules: API with a mock | | |
-| 8 | AI text | Ask in both languages, emergency phrase, report an answer | Emergency card before any model; no diagnosis | ✓ F3 with the simulator | | |
+| 8 | AI text | Ask in both languages, emergency phrase, report an answer | Emergency card before any model; no diagnosis | ✓ assistant flow, with the simulator | | |
 | 9 | AI voice | Talk, interrupt, lock the phone | Stops cleanly; seconds counted | ✓ with the simulator | | |
 | 10 | Lab document | Upload a PDF and a photo, check each row, delete | Nothing saved before confirmation; deletion removes the file | ✓ with the simulator | | |
 | 11 | Wound photo and timeline | Take a photo, choose a photo, compare two | No healing claim; location data removed; no copy in the gallery | ✓ G1 (file upload, no camera) | | |
 | 12 | Withdraw consent | Withdraw scanning, health data, AI | New use stops at once; the record stays readable to its owner | ✓ G3, EW6 | | |
 | 13 | Plans | Open plans; later buy in the store sandbox | Price from the store; no payment link inside the app | API; plans screen ✓ | | |
-| 14 | Console operations | Run a booking, an order, an incident, a suspension | Each role sees only its sections; every action in the audit log | ✓ E1–E4, EO1–EO4, ES1–ES3 | | |
+| 14 | Console operations | Run a booking, an order, an incident, a suspension | Each role sees only its sections; every action in the audit log | ✓ E–E5, EO1–EO4, ES1–ES3 (acting on a live booking or order: API) | | |
 | 15 | Finance | Compare the Finance Center with what was done | Test and invented money never counted as revenue | ✓ EF1–EF3 | | |
-| 16 | Arabic | Whole app and console in Arabic | Right to left, natural wording, right dates and numbers | ✓ RTL, H4, EO3, ES2 | | |
-| 17 | Accessibility | TalkBack or VoiceOver, largest text | Every control named; nothing cut off | ✓ axe, 320–390 px | | |
+| 16 | Arabic | Whole app and console in Arabic | Right to left, natural wording, right dates and numbers | ✓ RTL flow, H4, EO3, ES2 | | |
+| 17 | Accessibility | TalkBack or VoiceOver, largest text | Every control named; nothing cut off | ✓ automated rules at 320–390 px | | |
 | 18 | Weak internet | Airplane mode in the middle, slow network, server restart | Clear message; nothing sent twice; retry works | ✓ H1–H4 | | |
 | 19 | Installation and look | Install, start, change light and dark, icon and name in both languages | Glass-heart icon, wordmark, no crash in 30 minutes | — | | |
 | 20 | Delete account | Delete, then try to sign in | Refused; data removed as described | ✓ F | | |

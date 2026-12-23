@@ -1,8 +1,14 @@
-# Commercial and release readiness audit — 2026-11-07, updated 2026-11-25 (Phase 8)
+# Commercial and release readiness audit — 2026-11-07, updated 2026-12-23 (Phase 9)
 
 Every statement below was checked against the code on branch `claude/confident-babbage-ab865a`.
 "Works" means implemented and covered by automated tests on the web harness and API; **nothing has
 been tested on a physical device** ([device test guide](DEVICE_TEST_GUIDE.md)).
+
+**Phase 9 added:** a staging kit rehearsed locally but not deployed ([guide](../operations/STAGING_DEPLOYMENT.md)),
+the Owner setup page, live-provider checks that wait for keys ([runbook](../operations/LIVE_TESTING.md)), offline and
+slow-network behaviour, and the [beta acceptance plan](BETA_ACCEPTANCE_PLAN.md). Every external provider is still
+`NOT_CONFIGURED`. The owner's prioritised list, in Arabic with costs, is the
+[owner launch checklist](OWNER_LAUNCH_CHECKLIST.md); it replaces section 3 below as the working list.
 
 ## 1. Status by area
 
@@ -73,5 +79,5 @@ version), run `pnpm release:check --submission` (must show 0 blockers).
 2. ~~TetraSol orders + Paymob~~ — implemented in Phase 8 M4/M5 against a mock; next: a real Paymob **sandbox** run with the company's test account.
 3. ~~Doctor booking, then nurse home visits~~ — implemented in Phase 8 M2/M3 (flags off until policies and licensing are confirmed).
    ~~Admin Operations Center~~ — implemented in Phase 8 M6 ([ADR 0023](../adr/0023-operations-center.md)).
-   Next after the owner provides accounts: one real send per e-mail / SMS channel, then a Paymob **sandbox** order end to end (callback to a public URL, inquiry, refund), recorded in `docs/release/`; then the Expo SDK 57 patch updates with a native rebuild.
+   Next after the owner provides accounts: one real send per e-mail / SMS channel, then a Paymob **sandbox** order end to end (callback to a public URL, inquiry, refund), recorded in `docs/release/`; ~~then the Expo SDK 57 patch updates with a native rebuild~~ (done in Phase 9).
 4. Store financial-report import for the Finance Center (store proceeds).

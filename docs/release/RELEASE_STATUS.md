@@ -1,9 +1,9 @@
 # Release status — Dress My Wound | غير لي
 
-**Verified on:** 2026-10-27 (first published 2026-10-15) · **Branch:** `claude/confident-babbage-ab865a`
+**Verified on:** 2026-12-23 (first published 2026-10-15) · **Branch:** `claude/confident-babbage-ab865a`
 **Scope:** native iOS + Android apps (Expo SDK 57 / React Native 0.86), API, admin console and the public support site.
 
-> **Bottom line:** neither app is `READY_FOR_SUBMISSION`. The code, native configuration and release tooling are in place and the Android build is verified, but submission is blocked by developer accounts, official brand assets, approved legal texts, regulatory evidence, a business decision on subscription benefits, and on-device testing. Nothing has been `DEVICE_TESTED`, `SUBMITTED` or `APPROVED`.
+> **Bottom line:** neither app is `READY_FOR_SUBMISSION`. The code, native configuration and release tooling are in place and the Android build is verified, but submission is blocked by developer accounts, approved legal texts, regulatory evidence, a business decision on subscription benefits, and on-device testing. No staging server is online yet: the kit is ready and was rehearsed locally ([deployment guide](../operations/STAGING_DEPLOYMENT.md)). What the owner must supply, in order: [owner checklist](OWNER_LAUNCH_CHECKLIST.md). Nothing has been `DEVICE_TESTED`, `SUBMITTED` or `APPROVED`.
 
 ## Status vocabulary
 
@@ -23,9 +23,11 @@
 
 | Check | Result | How |
 |---|---|---|
-| Unit + API tests | **505 passed, 0 skipped** on 2026-11-25 (api 433 · tokens 49 · shared 19 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto 5.2.5) |
+| Unit + API tests | **534 passed, 0 skipped** on 2026-12-23 (api 457 · tokens 49 · shared 19 · api-client 5 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto) |
 | Production hardening tests (2026-11) | rate limits 6 · photo storage 7 (2 of them on the S3 emulator) · Finance Center 7 · provider states / kill switch 6, included above | `rate-limits.test.ts`, `storage.test.ts`, `finance.test.ts`, `ai-providers.test.ts` (ADR 0016–0019) |
 | Phase 8 business-operations tests | notifications 37 · appointments 31 · orders + payments 21, included above | `notifications.test.ts`, `appointments.test.ts`, `orders.test.ts` (ADR 0020–0023): double booking under concurrency, five buyers racing for three units, idempotent orders, forged / replayed / mismatched Paymob callbacks, refunds, reconciliation, permission splits. **Every provider (SMTP, Twilio, Vonage, Paymob) is a local mock of its documented API — no real or sandbox message or payment was sent** |
+| Phase 9 tests | integration states and staging isolation 17 · live-verify tool 7 · client timeouts and lost answers 5, included above | `integrations.test.ts`, `live-verify.test.ts`, `packages/api-client`. **No provider was contacted:** every key is `NOT_CONFIGURED` |
+| Staging rehearsal | 13/13 checks on this machine with local certificates (2026-12-23) | `infra/staging/verify.sh`: HTTPS, gate in front of admin and mailbox, no database ports, development tools and passwords refused, encrypted backup present. **Not a public deployment**  |
 | Rate-limit load test | all expectations met (2026-10-29, two API instances on one Redis) | `scripts/load/rate-limit-load.mjs`: 12 accounts on one IP never throttled; one account capped at 600/min across both instances; anonymous flood capped; per-IP ceiling refuses even an unused account (ADR 0016) |
 | Photo storage verification | **VERIFIED on an S3 emulator only** (signature-enforcing moto); negative control FAILED as expected | `pnpm --filter @ghayarly/api storage:verify` (ADR 0017). No cloud bucket exists |
 | Database backup / restore drill | passed on development data (2026-10-29) | `scripts/ops/db-backup-restore-drill.sh`: age-encrypted dump, restore 9.2 s, 95 tables / 9 424 rows / RLS / 150 policies / 213 functions / 27 migrations identical, RLS enforced in the copy |
@@ -34,10 +36,10 @@
 | AI gateway tests | 13 + 8 adapter tests, included above | `apps/api/test/ai.test.ts` (flags, consent, quotas under concurrency, budget, emergencies, refusals, fallback, privacy, audit), `ai-adapters.test.ts` (real Anthropic/OpenAI adapters against a stubbed HTTP layer — **not** the live APIs) |
 | Compliance tests | 11 passed | `apps/api/test/compliance.test.ts` (health-data consent enforced in DB, flags, review-account isolation, account deletion) |
 | Billing tests | 10 passed | `apps/api/test/billing.test.ts` (payment rails, store state mapping, fail-closed when unconfigured, account binding, refunds, no client writes) |
-| Typecheck / lint | 8/8 workspaces, 0 lint warnings (2026-11-25) | `pnpm typecheck`, `pnpm lint` |
-| Release checks | **82 passed, 0 failed**, 14 submission blockers (2026-11-25) — every blocker is an owner / legal placeholder ([audit](COMMERCIAL_READINESS_AUDIT.md)) | `pnpm release:check` (brand spelling, metadata limits, icons, production native config, no keys committed incl. AI keys). Blockers = placeholders in listings and legal texts (`--submission` fails), now including the AI notice's provider names. |
-| Expo project health | 20/21 (2026-11-25) | `npx expo-doctor`: the failing check lists 8 Expo SDK 57 patch releases published since 2026-11-07 (`expo` 57.0.31 → 57.0.34, `expo-router`, `expo-constants`, `expo-linking`, `expo-splash-screen`, `expo-image-picker`, `expo-dev-client`, `@expo/metro-runtime`). Not applied: they need a native rebuild, which this environment cannot do |
-| End-to-end (web harness) | **47 passed, 0 failed** (projects `mobile-web` + `admin`, one run after `pnpm db:reset`, 2026-11-25; store-screenshot capture not run) | `npx playwright test --project=mobile-web --project=admin`: flows A–G, admin E–E5, E-W, E-F, E4b, **E-O Operations Center** (every section, Arabic RTL, axe, no access for a clinical reviewer), TetraSol checkout (delivery address, order button disabled while Paymob is `NOT_CONFIGURED`, empty order history), Arabic RTL, accessibility 9. Earlier run the same day: 2 failures (an outdated booking assertion; a keyboard-unreachable scroll region in `/ops`, fixed) |
+| Typecheck / lint | 8/8 workspaces, 0 lint warnings (2026-12-23) | `pnpm typecheck`, `pnpm lint` |
+| Release checks | **82 passed, 0 failed**, 14 submission blockers (2026-12-23) — every blocker is an owner / legal placeholder ([owner checklist](OWNER_LAUNCH_CHECKLIST.md)) | `pnpm release:check` (brand spelling, metadata limits, icons, production native config, no keys committed incl. AI keys); `--submission` fails until the placeholders are filled |
+| Expo project health | **21/21** (2026-12-23) | `npx expo-doctor`; Expo SDK 57 patches applied in Phase 9 ([dependency audit](DEPENDENCY_AUDIT.md)) |
+| End-to-end (**automated browser only**) | **56 passed, 0 failed** (projects `mobile-web` + `admin`, one run after `pnpm db:reset`, 2026-12-23; store-screenshot capture not run) | `npx playwright test --project=mobile-web --project=admin`: flows A–I (new: H slow and interrupted internet, I clinic appointment and nurse home visit), admin E–E5, E-W, E-F, E-O, E-S Owner setup, accessibility at 320 / 360 / 390 px. Development AI simulator and payment preview, no real provider |
 | Accessibility (web harness) | 6/6 | `e2e/tests/a11y.spec.ts`: axe-core WCAG 2.2 A/AA (no serious/critical), no overflow at 320/390 px, targets ≥ 44 px, EN + AR |
 | Native JS bundles (Phase 8) | **compiled** (2026-11-25) | `APP_VARIANT=production npx expo export --platform android --platform ios`: Hermes bytecode iOS 6.8 MB, Android 7 MB. Phase 8 added no native modules; the gradle build below was not repeated (no Android SDK in this environment) |
 | Android production build | **BUILT** | `expo prebuild` + `gradlew assembleRelease bundleRelease` → APK + AAB, inspected with aapt2 / zipalign / readelf (below) |
