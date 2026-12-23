@@ -6,7 +6,7 @@ Package `com.aliagroup.dressmywound` (proposed) · Expo SDK 57 / React Native 0.
 Requirements come only from `docs/release/evidence/STORE_REQUIREMENTS_EVIDENCE.md` (verified 2026-10-14). Keys such as [G3] and [E5] point to [Official sources](#official-sources).
 Companion docs: `docs/release/PRIVACY_AND_DATA_DISCLOSURES.md` (Data safety answers), `docs/release/PAYMENT_COMPLIANCE.md` (payment rails) and `docs/release/RELEASE_STATUS.md` (build log, including the outcome of the final Android rebuild).
 
-> **Bottom line: the Android app is NOT ready for submission.** It has run on an Android 13 emulator (2026-12-23) but not on any physical phone. No Play Console, Google Cloud or Expo/EAS account exists. The final local release build (2026-10-15, with `expo-iap` and the biometric-permission block) is **BUILT and inspected but debug-signed: it must not be distributed**. Store builds are produced and signed by EAS / Play App Signing. An earlier 2026-10-14 build contained a JS crash bug and is superseded.
+> **Bottom line: the Android app is NOT ready for submission.** It has run on an Android 13 emulator (2026-12-23) but not on any physical phone. No Play Console, Google Cloud or Expo/EAS account exists. The latest local release build (2026-12-23, with `expo-iap` and the biometric-permission block) is **BUILT and inspected but debug-signed: it must not be distributed**. Store builds are produced and signed by EAS / Play App Signing. An earlier 2026-10-14 build contained a JS crash bug and is superseded.
 
 ---
 

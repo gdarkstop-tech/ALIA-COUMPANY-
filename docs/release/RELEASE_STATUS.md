@@ -66,13 +66,13 @@
 
 The checks are automated in `scripts/release/verify-android.sh` and run in CI (`.github/workflows/ci.yml`, job `android-native`). An earlier local APK from 2026-10-14 had a launch-crash bug and extra biometric permissions. It is superseded and must not be used.
 
-**Latest local build round (2026-10-29, `scripts/release/build-android-local.sh`, all debug-signed, not uploadable):**
+**Latest local build round (2026-12-23, commit `89f0b09`, `scripts/release/build-android-local.sh`, all debug-signed, not uploadable):**
 
 | Variant | Artifact | Result |
 |---|---|---|
-| production | APK (107 MB, 4 ABIs) + AAB | `verify-android.sh` OK: targetSdk 36, allow-listed permissions only, 44/44 64-bit libraries 16 KB-aligned |
+| production | APK (106 MB, 4 ABIs) + AAB (74 MB) | `verify-android.sh` OK: targetSdk 36, allow-listed permissions only, 44/44 64-bit libraries 16 KB-aligned. This exact APK was installed and opened on the Android 13 emulator (EN and AR, no crash) |
 | preview (Beta, `com.aliagroup.dressmywound.staging`) | APK (68 MB, arm64-v8a + armeabi-v7a) | OK with `VARIANT=preview`: adds CAMERA, RECORD_AUDIO, MODIFY_AUDIO_SETTINGS (wound photos, realtime voice); 24/24 aligned |
-| development client (`…dressmywound.dev`) | debug APK (arm64-v8a + x86_64) | builds |
+| development client (`…dressmywound.dev`) | debug APK (167 MB, arm64-v8a + x86_64) | builds; not run |
 
 They point at an unroutable placeholder API: for device tests rebuild with a staging `EXPO_PUBLIC_API_URL` ([device test guide](DEVICE_TEST_GUIDE.md)).
 
