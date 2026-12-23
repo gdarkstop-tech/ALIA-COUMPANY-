@@ -78,6 +78,10 @@ export function createAuth(env: Env, authPool: Pool, notifier: SecretSender) {
         '/phone-number/verify': { window: 60, max: 5 },
         '/request-password-reset': { window: 300, max: 3 },
         '/two-factor/verify-totp': { window: 60, max: 5 },
+        // Nothing can be guessed here, and the counter is per address: 100 checks without a quiet minute would
+        // turn away a whole office or carrier network. The account limit and address ceiling still apply (ADR 0016).
+        '/get-session': false,
+        '/sign-out': false,
       },
     },
     advanced: {

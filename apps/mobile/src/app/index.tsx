@@ -8,7 +8,7 @@ import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe, useSignOut } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandLoader, ErrorState } from '@/ui';
+import { BrandLoader, ErrorState, Screen } from '@/ui';
 
 function Splash() {
   const { colors } = useTheme();
@@ -16,6 +16,20 @@ function Splash() {
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
       <BrandLoader size={72} />
     </View>
+  );
+}
+
+/**
+ * The session could not be read (server busy, no connection). That is not the answer "signed out", so the person
+ * stays here with a way to try again instead of being sent to Welcome.
+ */
+function SessionProblem({ error, onRetry }: { error: { status?: number }; onRetry: () => void }) {
+  const { t } = useI18n();
+  const message = error.status === 429 ? 'errors.rateLimited' : error.status ? 'errors.generic' : 'errors.network';
+  return (
+    <Screen testID="session-problem">
+      <ErrorState message={t(message)} onRetry={onRetry} />
+    </Screen>
   );
 }
 
@@ -37,6 +51,7 @@ export default function Index() {
   }, [expired, signOut]);
 
   if (session.isPending) return <Splash />;
+  if (session.error && !signedIn && session.error.status !== 401) return <SessionProblem error={session.error} onRetry={() => void session.refetch()} />;
   if (!signedIn || expired) return <Redirect href="/welcome" />;
   if (me.isPending) return <Splash />;
   if (me.error) return <ErrorState message={t(errorKey(me.error))} onRetry={() => void me.refetch()} />;

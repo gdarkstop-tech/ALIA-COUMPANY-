@@ -1,8 +1,9 @@
 # Device test guide and acceptance checklist — Dress My Wound | غير لي
 
-> **Status (2026-12-23): no physical-device, emulator or simulator test has passed.** Everything
-> verified so far ran on the web harness (Expo web + admin console) and on static inspection of the
-> built Android packages and the generated iOS project. This guide is what a tester runs on real
+> **Status (2026-12-23): no physical phone and no iPhone simulator has been used.** An Android 13
+> emulator ran the main patient path once ([results](BETA_ACCEPTANCE_PLAN.md#6-results)); it found six
+> defects the browser could not show, all fixed. Everything else ran on the web harness (Expo web +
+> admin console) and on static inspection of the packages and the generated iOS project. This guide is what a tester runs on real
 > phones; record results in the checklist at the end and keep screenshots / screen recordings in
 > `docs/release/evidence/`.
 
@@ -62,7 +63,7 @@ Run every case in **English and Arabic**, **light and dark** system appearance, 
 | D16 | Subscriptions | Plans screen. | Prices from the store; purchase only via App Store / Google Play (sandbox / license tester); restore purchases works; no external payment link for digital plans. |
 | D17 | Account deletion | Settings → delete account. | Password re-entry; signed out; cannot sign in again. |
 | D18 | Network resilience | Airplane mode mid-session; slow network (Android network throttling). | Calm offline message; retries reads; no duplicate submissions; throttled reads recover after the server's wait. |
-| D19 | Keyboard + insets | Forms on small screens (5.4"), split screen / foldables. | Fields not hidden by the keyboard; buttons reachable; predictive back (Android 14+) returns correctly. |
+| D19 | Keyboard + insets | Forms on small screens (5.4"), split screen / foldables. | Fields not hidden by the keyboard; buttons reachable; the Back button and the back gesture return to the previous screen (Android 13, 14, 15 and 16; predictive back is off). |
 | D20 | Accessibility | TalkBack / VoiceOver through D5, D7, D11, D15. | Every control labelled; order logical; targets ≥ 44 pt; no information by colour alone. |
 | D21 | Performance | Low-end Android: cold start, scrolling the store and timeline. | Cold start < 4 s; no visible jank on lists; no crash in 30 minutes of use. |
 | D22 | Clinic appointment | Request a time, accept it on the doctor's phone, cancel. | Request is never shown as confirmed; both phones agree after refresh; time shown in Cairo time. |

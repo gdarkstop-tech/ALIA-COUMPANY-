@@ -7,10 +7,12 @@
  *    throttled together, and one person's burst does not block the others;
  *  - a per-IP ceiling over all traffic that a flood of accounts from one address cannot pass;
  *  - a per-account daily upload allowance;
- *  - Better Auth's strict sign-in / OTP / reset limits are unchanged.
+ *  - Better Auth's strict sign-in / OTP / reset limits are unchanged;
+ *  - reading one's own session is not one of them: a whole office or carrier network shares an address.
  */
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createAuth } from '../src/auth/auth';
 import { renderSyntheticLabPdf } from '../src/lib/documents';
 import { createWindowCounter } from '../src/lib/rate-limits';
 import { createTestServer, ORIGIN, signUp, type Client } from './helpers';
@@ -106,13 +108,35 @@ describe('rate limits', () => {
   });
 
   it('keeps the strict Better Auth limits for sign-in, sign-up, OTP, password reset and TOTP', () => {
-    const rules = (limited.services.auth.options.rateLimit as { customRules: Record<string, { window: number; max: number }> }).customRules;
+    const rules = limited.services.auth.options.rateLimit.customRules;
     expect(rules['/sign-in/email']).toEqual({ window: 60, max: 5 });
     expect(rules['/sign-up/email']).toEqual({ window: 60, max: 5 });
     expect(rules['/phone-number/send-otp']).toEqual({ window: 60, max: 3 });
     expect(rules['/phone-number/verify']).toEqual({ window: 60, max: 5 });
     expect(rules['/request-password-reset']).toEqual({ window: 300, max: 3 });
     expect(rules['/two-factor/verify-totp']).toEqual({ window: 60, max: 5 });
+  });
+
+  it('many people behind one address can keep checking their session, while password guessing still stops', async () => {
+    // Better Auth's own limiter is off in the test environment, so it is built here the way a real server builds it.
+    const { env, pools, notifier } = limited.services;
+    const auth = createAuth({ ...env, NODE_ENV: 'development', AUTH_SIGNIN_RATE_LIMIT: 5 }, pools.authPool, notifier);
+    const address = `198.51.100.${1 + Math.floor(Math.random() * 250)}`;
+    const send = (path: string, body?: unknown) =>
+      auth.handler(
+        new Request(`${env.API_PUBLIC_URL}/api/auth${path}`, {
+          method: body ? 'POST' : 'GET',
+          headers: { origin: ORIGIN, 'x-forwarded-for': address, cookie: users[0]!.cookie, ...(body ? { 'content-type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+      );
+    const checks: number[] = [];
+    for (let i = 0; i < 130; i++) checks.push((await send('/get-session')).status);
+    expect(checks.filter((s) => s !== 200)).toEqual([]);
+
+    const guesses: number[] = [];
+    for (let i = 0; i < 6; i++) guesses.push((await send('/sign-in/email', { email: users[1]!.email, password: `wrong-guess-${i}` })).status);
+    expect(guesses).toEqual([401, 401, 401, 401, 401, 429]);
   });
 
   it('window counters reset after their window and keep counting locally when Redis is unavailable', async () => {

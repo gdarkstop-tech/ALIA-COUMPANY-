@@ -11,7 +11,7 @@
 |---|---|
 | `CODE_READY` | Implemented in the repository and covered by automated tests or config checks. |
 | `BUILT` | A native binary was produced and inspected (not necessarily distributable). |
-| `DEVICE_TESTED` | Exercised on a real or virtual iOS/Android device. **Nothing is at this level yet.** |
+| `DEVICE_TESTED` | Exercised on a real or virtual iOS/Android device. **Only the main patient path, on an Android 13 emulator** (2026-12-23); no physical device, nothing on iOS. |
 | `STORE_METADATA_READY` | Listing text, screenshots, URLs and declarations are final and approved. |
 | `NEEDS_ACCOUNT_ACTION` | Needs Apple Developer / App Store Connect, Google Play Console, Expo/EAS or cloud access. |
 | `NEEDS_OFFICIAL_ASSETS` | Needs authentic brand files from Alia Group / TetraSol. |
@@ -61,7 +61,7 @@
 | Permissions | INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, VIBRATE, `com.android.vending.BILLING`, app-private DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. No camera, media, location, contacts, biometric or AD_ID. |
 | 16 KB pages | `zipalign -c -P 16` OK; 44/44 64-bit `.so` LOAD segments ≥ 16 KB aligned |
 | Backup | `android:allowBackup="false"` |
-| Predictive back | `enableOnBackInvokedCallback="true"` (needs on-device check) |
+| Predictive back | off (`enableOnBackInvokedCallback="false"`): with it on, Back closed the app on Android 13. Back verified on the emulator; Android 16 still to check |
 | Signing | **local debug key only** — not uploadable. Store signing is Play App Signing + EAS upload key (`NEEDS_ACCOUNT_ACTION`). |
 
 The checks are automated in `scripts/release/verify-android.sh` and run in CI (`.github/workflows/ci.yml`, job `android-native`). An earlier local APK from 2026-10-14 had a launch-crash bug and extra biometric permissions. It is superseded and must not be used.
@@ -76,7 +76,9 @@ The checks are automated in `scripts/release/verify-android.sh` and run in CI (`
 
 They point at an unroutable placeholder API: for device tests rebuild with a staging `EXPO_PUBLIC_API_URL` ([device test guide](DEVICE_TEST_GUIDE.md)).
 
-**Not done on Android:** no emulator (no KVM in the build environment) and no physical device, so install, launch, TalkBack, RTL rendering, keyboard insets, predictive back and Play Billing are untested.
+**Run on an emulator (2026-12-23, Android 13, software mode, preview build against the staging kit on the same machine):** install, start, Arabic with reload, sign-in, Back, reopening signed in, update, keyboard, sheets, product to checkout preview, dark mode, larger text, sign-out. It found six defects the browser cannot show, one of which would have stopped every tester at sign-in; all are fixed ([list](BETA_ACCEPTANCE_PLAN.md#5-defects-found-and-fixed-while-preparing-the-beta-2026-12-23)).
+
+**Not done on Android:** no physical device. Camera, microphone, push messages, TalkBack, Play Billing, Android 14 to 16 and real speed are untested.
 
 ## iOS — `CODE_READY` (configuration only)
 

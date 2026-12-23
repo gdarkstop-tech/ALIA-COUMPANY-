@@ -9,7 +9,7 @@ Legend: **DONE** (implemented, tested) · **PARTIAL** (works, scope incomplete) 
 | # | Item | Status | Notes |
 | --- | --- | --- | --- |
 | 1 | Monorepo structure | DONE | pnpm workspaces + Turborepo; shared, tokens, i18n, api-client packages |
-| 2 | Mobile app initialisation | DONE | Expo SDK 57 + Expo Router; web verified in browser; Android/iOS JS bundles compile (`expo export`). Not launched on a device/simulator (none available in the build environment). |
+| 2 | Mobile app initialisation | DONE | Expo SDK 57 + Expo Router; web verified in browser; Android/iOS JS bundles compile (`expo export`). Launched on an Android 13 emulator (2026-12-23); not yet on a physical phone or an iPhone simulator. |
 | 3 | Backend API | DONE | Fastify 5 modular monolith |
 | 4 | PostgreSQL schema & migrations | DONE | 5 explicit SQL migrations, checksummed runner, PostGIS |
 | 5 | Better Auth integration | DONE | Email/password, phone OTP, TOTP 2FA, sessions/devices, reset, Expo plugin |

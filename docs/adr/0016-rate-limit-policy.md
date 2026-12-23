@@ -30,6 +30,12 @@ are not rate limits and are untouched.
   refuses to start without it). If Redis becomes unreachable, the ceiling and allowances count in
   the instance's memory (still enforced per instance) instead of failing open; the general limiter
   is skipped for that request.
+- **Session checks (2026-12-23).** Better Auth's default rule (100 per path and address, counted until the
+  address is quiet for a whole minute) also covered `/get-session` and `/sign-out`, so a busy shared address was
+  refused and the app showed Welcome to people who had just signed in. Both paths are now exempt from layer 4;
+  layers 1 and 2 still apply and no credential can be guessed there. The app also treats a refused or failed
+  check as a problem to retry, never as "signed out". Sign-in itself stays at 5 per minute **per address**: enough
+  for the beta if testers do not all sign in at once, and to be reviewed (per account and address) before public launch.
 - **Client IP.** Fastify trusts exactly `TRUST_PROXY_HOPS` proxies in production (never the whole
   `X-Forwarded-For`), and Better Auth receives only that resolved address — a client cannot mint a
   new key by sending forwarding headers (tested).
