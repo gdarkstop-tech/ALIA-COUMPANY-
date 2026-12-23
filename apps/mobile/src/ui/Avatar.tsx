@@ -44,7 +44,7 @@ export function Avatar({ name, size = 44, ring }: { name: string; size?: number;
         borderColor: ring ? colors.primary : 'transparent',
       }}
     >
-      <Text weight="semibold" style={{ color: fg, fontSize: size * 0.36, lineHeight: size * 0.58 }}>
+      <Text weight="semibold" style={{ color: fg, fontSize: size * 0.36, lineHeight: size * 0.5 }}>
         {initials(name).toUpperCase()}
       </Text>
     </View>

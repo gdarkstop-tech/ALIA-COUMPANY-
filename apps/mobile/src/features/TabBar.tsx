@@ -21,7 +21,8 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
       paddingTop: 6,
       paddingBottom: Math.max(insets.bottom, 8),
     },
-    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: typography.lineHeight.micro },
+    // The navigator draws this text itself: 18 leaves room for the dots of صحتي (see glyphOverflow).
+    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: 18 },
     sceneStyle: { backgroundColor: colors.background },
   };
 }
