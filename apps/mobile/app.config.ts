@@ -201,7 +201,9 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
       'android.permission.READ_PHONE_STATE',
       'com.google.android.gms.permission.AD_ID',
     ],
-    predictiveBackGestureEnabled: true,
+    // Off: with it on, React Native only listens for Back from Android 16, and on Android 13 to 15 the Back
+    // button left the app instead of returning to the previous screen (seen on an Android 13 emulator).
+    predictiveBackGestureEnabled: false,
     softwareKeyboardLayoutMode: 'resize',
     ...(LINK_DOMAIN
       ? {

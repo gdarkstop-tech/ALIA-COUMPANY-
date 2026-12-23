@@ -212,7 +212,11 @@ export type SpacingToken = keyof typeof spacing;
 
 export const radii = { xs: 6, sm: 10, md: 14, lg: 18, xl: 24, xxl: 32, pill: 999 } as const;
 
-/** Arabic glyphs need generous line-height; the scale is tuned for IBM Plex Sans Arabic. */
+/**
+ * Arabic glyphs need generous line-height; the scale is tuned for IBM Plex Sans Arabic.
+ * Android and iOS cut whatever falls outside the last line, so a line must be at least 1.58 × the size or
+ * the two dots of a final ي disappear (browsers do not cut, so only a native run shows it). Tested.
+ */
 export const typography = {
   fontFamily: {
     regular: 'IBMPlexSansArabic_400Regular',
@@ -222,7 +226,7 @@ export const typography = {
     webStack: "'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
   size: { display: 32, title1: 26, title2: 21, title3: 18, body: 16, callout: 15, footnote: 13, caption: 12, micro: 11 },
-  lineHeight: { display: 44, title1: 38, title2: 31, title3: 27, body: 25, callout: 23, footnote: 20, caption: 18, micro: 16 },
+  lineHeight: { display: 52, title1: 42, title2: 34, title3: 29, body: 26, callout: 24, footnote: 21, caption: 19, micro: 18 },
   letterSpacing: { tight: -0.3, normal: 0, wide: 0.4, eyebrow: 1.2 },
   /** Dynamic Type: text scales with the OS setting up to this multiplier (layouts are tested at it). */
   maxFontSizeMultiplier: 1.8,

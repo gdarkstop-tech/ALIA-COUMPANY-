@@ -1,14 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authErrorKey } from '@/features/auth/authErrors';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
-import { useResetTo } from '@/providers/session';
+import { useEnterApp } from '@/providers/session';
 import { Button, Header, Notice, Screen, TextField } from '@/ui';
 
 export default function TwoFactor() {
-  const resetTo = useResetTo();
-  const qc = useQueryClient();
+  const enterApp = useEnterApp();
   const { t } = useI18n();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,13 +16,12 @@ export default function TwoFactor() {
     setBusy(true);
     setError(null);
     const res = await authClient.twoFactor.verifyTotp({ code });
-    setBusy(false);
     if (res.error) {
+      setBusy(false);
       setError(t(authErrorKey(res.error)));
       return;
     }
-    qc.clear();
-    resetTo('/');
+    await enterApp();
   };
 
   return (

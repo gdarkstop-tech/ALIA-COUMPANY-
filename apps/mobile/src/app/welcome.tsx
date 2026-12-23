@@ -1,11 +1,12 @@
 import { layout, ornament, radii, spacing } from '@ghayarly/tokens';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LanguageToggle } from '@/features/auth/LanguageToggle';
+import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { ArchShape, Button, Icon, Lockup, Mashrabiya, Text, type IconName } from '@/ui';
@@ -25,12 +26,16 @@ export default function Welcome() {
   const router = useRouter();
   const { t } = useI18n();
   const { colors } = useTheme();
+  const online = useOnline();
+  const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="welcome-screen">
-      <StatusBar style="light" />
+      {/* White status bar icons only over the navy hero: not on the screens opened from here (this one stays
+          mounted under them), and not over the light offline banner. */}
+      {focused && online ? <StatusBar style="light" /> : null}
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
         <View style={{ backgroundColor: colors.heroBackground, paddingTop: insets.top + spacing.md, paddingBottom: spacing['3xl'], borderBottomLeftRadius: radii.xxl, borderBottomRightRadius: radii.xxl, overflow: 'hidden' }}>
           <Mashrabiya opacity={ornament.latticeOpacityHero} color={colors.ornament} />

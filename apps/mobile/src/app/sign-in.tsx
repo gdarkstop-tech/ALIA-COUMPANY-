@@ -1,5 +1,4 @@
 import { spacing } from '@ghayarly/tokens';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -8,13 +7,12 @@ import { DemoAccounts } from '@/features/auth/DemoAccounts';
 import { LanguageToggle } from '@/features/auth/LanguageToggle';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
-import { useResetTo } from '@/providers/session';
+import { useEnterApp } from '@/providers/session';
 import { Button, Header, Notice, Screen, Text, TextField } from '@/ui';
 
 export default function SignIn() {
   const router = useRouter();
-  const resetTo = useResetTo();
-  const qc = useQueryClient();
+  const enterApp = useEnterApp();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,17 +29,17 @@ export default function SignIn() {
     setSubmitting(true);
     setError(null);
     const res = await authClient.signIn.email({ email: e.trim().toLowerCase(), password: p });
-    setSubmitting(false);
     if (res.error) {
+      setSubmitting(false);
       setError(t(authErrorKey(res.error)));
       return;
     }
     if ((res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+      setSubmitting(false);
       router.push('/two-factor');
       return;
     }
-    qc.clear();
-    resetTo('/');
+    await enterApp();
   };
 
   return (

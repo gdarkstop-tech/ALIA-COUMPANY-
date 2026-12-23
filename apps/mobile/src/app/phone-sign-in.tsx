@@ -1,15 +1,14 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { authErrorKey, EG_PHONE_RE, normalizeEgyptPhone } from '@/features/auth/authErrors';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
-import { useResetTo } from '@/providers/session';
+import { useEnterApp } from '@/providers/session';
 import { Button, Header, Notice, Screen, TextField } from '@/ui';
 
 export default function PhoneSignIn() {
-  const resetTo = useResetTo();
-  const qc = useQueryClient();
+  const enterApp = useEnterApp();
   const { t } = useI18n();
   const status = useQuery({ queryKey: ['system-status'], queryFn: () => api.system.status() });
   const [phone, setPhone] = useState('+20');
@@ -36,13 +35,12 @@ export default function PhoneSignIn() {
     setBusy(true);
     setError(null);
     const res = await authClient.phoneNumber.verify({ phoneNumber: normalized, code: code.trim() });
-    setBusy(false);
     if (res.error) {
+      setBusy(false);
       setError(t(authErrorKey(res.error)));
       return;
     }
-    qc.clear();
-    resetTo('/');
+    await enterApp();
   };
 
   return (

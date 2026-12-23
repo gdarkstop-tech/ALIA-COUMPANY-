@@ -120,7 +120,6 @@ export default function AssistantChat() {
     <Screen
       testID="assistant-chat"
       scroll={false}
-      edges={['top', 'bottom']}
       header={
         <Header
           back

@@ -21,7 +21,7 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
       paddingTop: 6,
       paddingBottom: Math.max(insets.bottom, 8),
     },
-    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: 11, lineHeight: 16 },
+    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: typography.lineHeight.micro },
     sceneStyle: { backgroundColor: colors.background },
   };
 }

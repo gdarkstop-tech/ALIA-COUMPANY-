@@ -41,3 +41,18 @@ export function useResetTo() {
     [router],
   );
 }
+
+/**
+ * Enters the app after a successful sign-in. The session is read again first: the auth client still holds the
+ * "nobody is signed in" answer from launch, and the gate at "/" would act on it and go back to Welcome.
+ */
+export function useEnterApp() {
+  const qc = useQueryClient();
+  const resetTo = useResetTo();
+  const { refetch } = authClient.useSession();
+  return useCallback(async () => {
+    await refetch();
+    qc.clear();
+    resetTo('/');
+  }, [qc, refetch, resetTo]);
+}

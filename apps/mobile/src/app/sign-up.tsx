@@ -1,5 +1,4 @@
 import { spacing } from '@ghayarly/tokens';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -7,12 +6,11 @@ import { authErrorKey, EMAIL_RE } from '@/features/auth/authErrors';
 import { LanguageToggle } from '@/features/auth/LanguageToggle';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
-import { useResetTo } from '@/providers/session';
+import { useEnterApp } from '@/providers/session';
 import { Button, Header, Notice, Screen, Text, TextField } from '@/ui';
 
 export default function SignUp() {
-  const resetTo = useResetTo();
-  const qc = useQueryClient();
+  const enterApp = useEnterApp();
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -31,14 +29,13 @@ export default function SignUp() {
     setSubmitting(true);
     setError(null);
     const res = await authClient.signUp.email({ name: name.trim(), email: email.trim().toLowerCase(), password });
-    setSubmitting(false);
     if (res.error) {
+      setSubmitting(false);
       setError(t(authErrorKey(res.error)));
       return;
     }
-    qc.clear();
     // Through the session gate: terms/privacy consent comes before role selection.
-    resetTo('/');
+    await enterApp();
   };
 
   return (
