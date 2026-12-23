@@ -1,4 +1,5 @@
 import { ApiError, createApiClient, throttleDelayMs } from '@ghayarly/api-client';
+import { onlineManager } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import { authClient } from './auth-client';
 import { API_URL } from './config';
@@ -7,6 +8,7 @@ const isWeb = Platform.OS === 'web';
 
 export const api = createApiClient({
   baseUrl: API_URL,
+  isOnline: () => onlineManager.isOnline(),
   // Browsers send the HttpOnly session cookie; native attaches the securely stored cookie.
   credentials: isWeb ? 'include' : 'omit',
   getHeaders: async (): Promise<Record<string, string>> => {
@@ -20,6 +22,7 @@ export { ApiError, throttleDelayMs };
 
 export function errorKey(err: unknown):
   | 'errors.network'
+  | 'errors.outcomeUnknown'
   | 'errors.unauthorized'
   | 'errors.forbidden'
   | 'errors.notFound'
@@ -28,6 +31,7 @@ export function errorKey(err: unknown):
   | 'errors.healthConsentRequired'
   | 'errors.generic' {
   if (err instanceof ApiError) {
+    if (err.code === 'OUTCOME_UNKNOWN') return 'errors.outcomeUnknown';
     if (err.isNetwork) return 'errors.network';
     if (err.code === 'HEALTH_DATA_CONSENT_REQUIRED') return 'errors.healthConsentRequired';
     if (err.status === 401) return 'errors.unauthorized';

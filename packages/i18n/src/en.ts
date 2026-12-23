@@ -8,7 +8,7 @@ export const en = {
     tagline: 'One patient. One care team. One medical timeline.',
     demoBadge: 'Demo',
     demoData: 'Synthetic demo data',
-    demoModeBanner: 'Development showcase — all people, prices and records here are synthetic.',
+    demoModeBanner: 'Test version: people, prices and records are made up.',
     notConfigured: 'Not configured',
     comingNext: 'Coming in the next release',
   },
@@ -58,6 +58,8 @@ export const en = {
   },
   errors: {
     generic: 'Something went wrong. Please try again.',
+    outcomeUnknown: 'The connection stopped before we got an answer. Check whether it was saved before you try again.',
+    offline: 'No internet connection. Some information may be out of date.',
     network: "We couldn't reach Dress My Wound. Check your connection and try again.",
     unauthorized: 'Your session has ended. Please sign in again.',
     forbidden: "You don't have access to this.",

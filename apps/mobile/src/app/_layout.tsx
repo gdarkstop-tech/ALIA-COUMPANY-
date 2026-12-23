@@ -14,16 +14,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, throttleDelayMs } from '@/lib/api';
 import { installGlobalErrorHandler, reportError } from '@/lib/errorReporting';
+import { installConnectionTracking, useOnline } from '@/lib/network';
 import { I18nProvider } from '@/providers/i18n';
 import { PreferencesProvider, usePreferences } from '@/providers/preferences';
 import { ThemeProvider, useTheme } from '@/providers/theme';
-import { ToastProvider } from '@/ui';
+import { OfflineBanner, ToastProvider } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 installGlobalErrorHandler();
+installConnectionTracking();
 
 /** Route-level error boundary (Expo Router): reports anonymously and offers a calm retry. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
@@ -51,16 +53,22 @@ function Ready({ children, fontsLoaded }: { children: ReactNode; fontsLoaded: bo
 
 function Shell() {
   const { colors, scheme } = useTheme();
+  // The offline banner already clears the status bar, so the screens below must not do it again.
+  const online = useOnline();
+  const insets = useSafeAreaInsets();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade_from_bottom' }}>
-        <Stack.Screen name="patient" options={{ animation: 'fade' }} />
-        <Stack.Screen name="clinician" options={{ animation: 'fade' }} />
-      </Stack>
+      <OfflineBanner />
+      <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade_from_bottom' }}>
+          <Stack.Screen name="patient" options={{ animation: 'fade' }} />
+          <Stack.Screen name="clinician" options={{ animation: 'fade' }} />
+        </Stack>
+      </SafeAreaInsetsContext.Provider>
     </>
   );
 }
@@ -81,10 +89,20 @@ export default function RootLayout() {
           // A throttle (429) passes: reads wait for the server's Retry-After (with jitter) and retry
           // instead of showing an error. Writes are never replayed automatically. Other client
           // errors are final; server / network errors retry twice.
-          retry: (count, error) => (error instanceof ApiError && error.status === 429 ? count < 4 : !(error instanceof ApiError && error.status > 0 && error.status < 500) && count < 2),
+          // A read that already timed out is not repeated by itself: the person has waited long enough.
+          retry: (count, error) => {
+            if (!(error instanceof ApiError)) return count < 2;
+            if (error.status === 429) return count < 4;
+            return error.code !== 'TIMEOUT' && !(error.status > 0 && error.status < 500) && count < 2;
+          },
           retryDelay: (count, error) => (error instanceof ApiError && error.status === 429 ? throttleDelayMs(error, count) : Math.min(1_000 * 2 ** count, 30_000)),
           staleTime: 15_000,
+          // Without a connection, show the error and "try again" instead of loading forever…
+          networkMode: 'always',
+          refetchOnReconnect: true,
         },
+        // …and never hold back a write to send it later without the person asking again.
+        mutations: { networkMode: 'always' },
       },
     });
     return client;

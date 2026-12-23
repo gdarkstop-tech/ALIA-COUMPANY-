@@ -177,6 +177,10 @@ export type ApiClientOptions = {
   /** `include` for browsers so the session cookie is sent cross-origin. */
   credentials?: RequestCredentials;
   fetchImpl?: typeof fetch;
+  /** Milliseconds before a request is given up. Writes wait longer: uploads and assistant answers are slow. */
+  timeouts?: { read?: number; write?: number };
+  /** False only when the device certainly has no connection (then a failed write was never sent). */
+  isOnline?: () => boolean;
 };
 
 type Query = Record<string, string | number | boolean | undefined | null>;
@@ -220,18 +224,30 @@ export function createApiClient(options: ApiClientOptions) {
     if (query) for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
     const headers: Record<string, string> = { accept: 'application/json', ...(await options.getHeaders?.()) };
     if (body !== undefined) headers['content-type'] = 'application/json';
+    const read = method === 'GET';
+    const controller = new AbortController();
+    let timedOut = false;
+    const online = options.isOnline?.() ?? true;
+    // A stalled connection must end in an answer the person can act on, not an endless spinner.
+    const timer = setTimeout(() => ((timedOut = true), controller.abort()), (read ? options.timeouts?.read : options.timeouts?.write) ?? (read ? 20_000 : 130_000));
     let res: Response;
+    let text: string;
     try {
       res = await fetchImpl(url.toString(), {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
         credentials: options.credentials ?? 'include',
+        signal: controller.signal,
       });
+      text = await res.text();
     } catch (err) {
-      throw new ApiError(0, 'NETWORK_ERROR', (err as Error).message ?? 'Network error');
+      // A write that was sent and got no answer may have been carried out: say so instead of "failed".
+      if (!read && online) throw new ApiError(0, 'OUTCOME_UNKNOWN', 'The connection ended before the server answered');
+      throw new ApiError(0, timedOut ? 'TIMEOUT' : 'NETWORK_ERROR', timedOut ? 'The server did not answer in time' : ((err as Error).message ?? 'Network error'));
+    } finally {
+      clearTimeout(timer);
     }
-    const text = await res.text();
     const json = text ? safeJson(text) : null;
     if (!res.ok) {
       const e = (json as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;

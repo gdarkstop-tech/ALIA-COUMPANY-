@@ -14,6 +14,7 @@
     "test": "vitest run",
     "review:seed": "tsx --env-file-if-exists=.env src/db/seed-review.ts",
     "ai:smoke": "tsx --env-file-if-exists=.env src/ops/ai-smoke.ts",
+    "live:verify": "tsx --env-file-if-exists=.env src/ops/live-verify.ts",
     "storage:verify": "tsx --env-file-if-exists=.env src/ops/storage-cli.ts verify",
     "storage:dev-bucket": "tsx --env-file-if-exists=.env src/ops/storage-cli.ts dev-bucket"
   },

@@ -230,10 +230,10 @@ describe('staging isolation and secret files', () => {
     const sent: string[] = [];
     const p = restrictRecipients({ name: 'smtp', send: async (m: { to: string }) => (sent.push(m.to), { providerMessageId: 'x' }) } as never, ['owner.test@example.test']);
     await expect((p as { send: (m: { to: string }) => Promise<unknown> }).send({ to: 'Owner.Test@example.test' })).resolves.toBeTruthy();
-    await expect((p as { send: (m: { to: string }) => Promise<unknown> }).send({ to: 'real.customer@gmail.com' })).rejects.toMatchObject({ kind: 'PERMANENT', code: 'STAGING_RECIPIENT_NOT_ALLOWED' });
+    await expect((p as { send: (m: { to: string }) => Promise<unknown> }).send({ to: 'real.customer@example.com' })).rejects.toMatchObject({ kind: 'PERMANENT', code: 'STAGING_RECIPIENT_NOT_ALLOWED' });
     expect(sent).toEqual(['Owner.Test@example.test']);
     const staging = createDeliveryProviders(envFor({ DEPLOYMENT_ENVIRONMENT: 'staging' }), null, () => undefined);
-    await expect(staging.email[0]!.send({ to: 'real.customer@gmail.com', subject: 's', text: 't', html: 't' })).rejects.toBeInstanceOf(DeliveryError);
+    await expect(staging.email[0]!.send({ to: 'real.customer@example.com', subject: 's', text: 't', html: 't' })).rejects.toBeInstanceOf(DeliveryError);
   });
 
   it('a staging server refuses live payment keys, and production names its deployment', () => {

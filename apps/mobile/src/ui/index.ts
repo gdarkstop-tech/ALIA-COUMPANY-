@@ -10,6 +10,7 @@ export * from './DemoBanner';
 export * from './Icon';
 export * from './ListRow';
 export * from './Notice';
+export * from './OfflineBanner';
 export * from './Pressable';
 export * from './Screen';
 export * from './Segmented';
