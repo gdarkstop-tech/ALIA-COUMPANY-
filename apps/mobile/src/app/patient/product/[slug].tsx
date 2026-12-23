@@ -48,6 +48,7 @@ export default function ProductDetail() {
   return (
     <Screen
       testID="product-detail"
+      error={add.error ? t(errorKey(add.error)) : null}
       header={<Header back title="" large={false} right={<Button label={t('store.cart')} variant="ghost" size="sm" fullWidth={false} icon="shopping-cart" onPress={() => router.push('/patient/cart')} />} />}
       footer={
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
@@ -59,10 +60,7 @@ export default function ProductDetail() {
               testID="buy-now"
               label={t('store.buyNow')}
               disabled={!variant || outOfStock}
-              onPress={async () => {
-                await add.mutateAsync();
-                router.push('/patient/checkout');
-              }}
+              onPress={() => add.mutateAsync().then(() => router.push('/patient/checkout'), () => undefined)}
             />
           </View>
         </View>
@@ -79,7 +77,6 @@ export default function ProductDetail() {
         </View>
       </View>
       {p.isDemo ? <Notice tone="demo" title={t('app.demoData')} body={t('store.demoProductNotice')} testID="product-demo-notice" /> : null}
-      {add.error ? <Notice tone="danger" body={t(errorKey(add.error))} /> : null}
 
       <Section title={t('store.variants')}>
         <View style={{ gap: spacing.sm }}>

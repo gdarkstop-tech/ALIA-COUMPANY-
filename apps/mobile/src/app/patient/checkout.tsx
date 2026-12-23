@@ -90,6 +90,8 @@ export default function Checkout() {
   return (
     <Screen
       testID="checkout-screen"
+      error={error}
+      errorTestID="checkout-error"
       header={<Header back title={configured ? t('store.checkout') : t('store.checkoutPreview')} />}
       footer={
         p ? (
@@ -153,7 +155,6 @@ export default function Checkout() {
               <Row label={t('store.total')} value={money(p.totalPiasters, locale)} strong testID="checkout-total" />
             </View>
           </Card>
-          {error ? <Notice tone="danger" body={error} testID="checkout-error" /> : null}
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text variant="callout">{t('store.paymentStatus')}</Text>

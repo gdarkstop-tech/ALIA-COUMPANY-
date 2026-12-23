@@ -80,6 +80,8 @@ export default function OrderDetail() {
   return (
     <Screen
       testID="order-screen"
+      error={error}
+      errorTestID="order-error"
       header={<Header back title={`${t('orders.reference')} ${o.reference}`} large={false} />}
       footer={
         o.can.pay || o.can.cancel ? (
@@ -107,7 +109,6 @@ export default function OrderDetail() {
       {o.paymentStatus === 'FAILED' && o.can.pay ? <Notice tone="warning" body={t('orders.paymentFailedRetry')} testID="order-payment-failed" /> : null}
       {testMode ? <Notice tone="demo" body={t('orders.testMode')} testID="order-test-mode" /> : null}
       {o.isDemo ? <Notice tone="demo" body={t('store.demoProductNotice')} /> : null}
-      {error ? <Notice tone="danger" body={error} testID="order-error" /> : null}
 
       <Section title={t('orders.items')}>
         <Card padded={false}>

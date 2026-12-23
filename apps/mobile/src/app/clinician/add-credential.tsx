@@ -36,8 +36,7 @@ export default function AddCredential() {
     add.mutate();
   };
   return (
-    <Screen header={<Header back title={t('provider.addCredential')} />} footer={<Button testID="credential-save" label={t('common.save')} onPress={submit} loading={add.isPending} />}>
-      {error ? <Notice tone="danger" body={error} /> : null}
+    <Screen error={error} header={<Header back title={t('provider.addCredential')} />} footer={<Button testID="credential-save" label={t('common.save')} onPress={submit} loading={add.isPending} />}>
       <Select testID="credential-kind" label={t('provider.credentialKind')} value={kind} onChange={setKind} options={relevant.map((k) => ({ value: k, label: t(`provider.cred_${k}`), description: REQUIRED_CREDENTIALS[type].includes(k) ? t('common.required') : undefined }))} />
       <TextField testID="credential-issuer" label={t('provider.credentialIssuer')} value={issuer} onChangeText={setIssuer} />
       <TextField testID="credential-identifier" label={t('provider.credentialIdentifier')} value={identifier} onChangeText={setIdentifier} autoCapitalize="characters" ltr />

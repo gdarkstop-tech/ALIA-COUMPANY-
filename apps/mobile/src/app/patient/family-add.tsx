@@ -10,7 +10,7 @@ import { isValidIsoDate, maskDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
 import { useTheme } from '@/providers/theme';
-import { Button, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField, useToast } from '@/ui';
+import { Button, Header, Icon, PressableScale, Screen, Segmented, Select, Text, TextField, useToast } from '@/ui';
 
 /**
  * Adding a family member never grants unrestricted access silently:
@@ -59,8 +59,7 @@ export default function AddFamilyMember() {
   };
 
   return (
-    <Screen testID="family-add-screen" header={<Header back title={t('family.addTitle')} subtitle={t('family.addBody')} />} footer={<Button testID="family-add-submit" label={t('common.save')} onPress={submit} loading={create.isPending} />}>
-      {error ? <Notice tone="danger" body={error} testID="family-add-error" /> : null}
+    <Screen testID="family-add-screen" error={error} errorTestID="family-add-error" header={<Header back title={t('family.addTitle')} subtitle={t('family.addBody')} />} footer={<Button testID="family-add-submit" label={t('common.save')} onPress={submit} loading={create.isPending} />}>
       <TextField testID="family-name" label={t('family.name')} value={name} onChangeText={setName} />
       <Select
         testID="family-relationship"

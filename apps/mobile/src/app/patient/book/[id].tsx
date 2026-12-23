@@ -6,11 +6,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { bookingErrorKey, cairoDayKey, cairoShortDay, cairoTime } from '@/features/booking/shared';
-import { api, errorKey } from '@/lib/api';
+import { api, ApiError, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
 import { Button, Card, Checkbox, Chip, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
+
+/** Refusals after which the chosen time is gone, or may already be booked. */
+const SLOT_ERRORS = ['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'OUTCOME_UNKNOWN'];
 
 const optionKey = (o: BookingOption) => `${o.kind}:${o.offeringId ?? o.serviceId}`;
 
@@ -93,8 +96,11 @@ export default function BookProvider() {
     },
     onError: (e) => {
       setError(t(bookingErrorKey(e)));
-      setSlot(null);
-      void availability.refetch();
+      // Only a lost time needs choosing again; a wrong address or phone keeps the chosen one.
+      if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {
+        setSlot(null);
+        void availability.refetch();
+      }
     },
   });
 
@@ -113,6 +119,8 @@ export default function BookProvider() {
   return (
     <Screen
       testID="booking-screen"
+      error={error}
+      errorTestID="booking-error"
       header={<Header back title={t('booking.bookTitle', { name })} large={false} />}
       footer={
         opt ? (
@@ -129,7 +137,6 @@ export default function BookProvider() {
       }
     >
       <Notice tone="warning" icon="alert-triangle" body={t('booking.notEmergency')} testID="booking-not-emergency" />
-      {error ? <Notice tone="danger" body={error} testID="booking-error" /> : null}
 
       {!options.length ? (
         <EmptyState icon="calendar" title={t(`booking.block_${provider.data.bookingUnavailableReason ?? 'NOT_OFFERED'}` as TranslationKey)} />

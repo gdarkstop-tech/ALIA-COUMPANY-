@@ -172,6 +172,8 @@ export default function PatientOnboarding() {
 
   return (
     <Screen
+      error={error}
+      errorTestID="onboarding-error"
       testID="patient-onboarding"
       header={
         <View style={{ gap: spacing.md, paddingTop: spacing.md }}>
@@ -194,7 +196,6 @@ export default function PatientOnboarding() {
         )
       }
     >
-      {error ? <Notice tone="danger" body={error} /> : null}
       {step === 0 ? (
         <Animated.View entering={FadeIn.duration(300)} style={{ gap: spacing.lg }}>
           <TextField testID="onb-name" label={t('auth.fullName')} value={displayName} onChangeText={setName} />

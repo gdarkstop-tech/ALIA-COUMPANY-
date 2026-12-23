@@ -8,6 +8,7 @@ import { useTheme } from '@/providers/theme';
 import { Wordmark } from './brand/BrandMark';
 import { DemoBanner } from './DemoBanner';
 import { Icon } from './Icon';
+import { Notice } from './Notice';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
@@ -16,6 +17,9 @@ type ScreenProps = {
   scroll?: boolean;
   header?: ReactNode;
   footer?: ReactNode;
+  /** Why the footer's action failed. Shown right above it, so it is in view wherever the page is scrolled. */
+  error?: string | null;
+  errorTestID?: string;
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
@@ -24,7 +28,7 @@ type ScreenProps = {
 };
 
 /** Page container: safe areas, warm background, centred max-width column on large screens. */
-export function Screen({ children, scroll = true, header, footer, refreshing, onRefresh, contentStyle, edges = ['top'], testID }: ScreenProps) {
+export function Screen({ children, scroll = true, header, footer, error, errorTestID, refreshing, onRefresh, contentStyle, edges = ['top'], testID }: ScreenProps) {
   const { colors } = useTheme();
   const content = (
     // Without page scrolling the content takes the remaining height, so an inner list (e.g. a chat)
@@ -49,9 +53,12 @@ export function Screen({ children, scroll = true, header, footer, refreshing, on
         ) : (
           <View style={{ flex: 1 }}>{content}</View>
         )}
-        {footer ? (
+        {footer || error ? (
           <View style={{ borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.backgroundElevated }}>
-            <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding }}>{footer}</View>
+            <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', padding: layout.screenPadding, gap: spacing.md }}>
+              {error ? <Notice tone="danger" body={error} testID={errorTestID} /> : null}
+              {footer}
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
