@@ -1,6 +1,7 @@
 # Staging: hosting choice and deployment
 
-**State on 2026-12-23: not deployed.** No hosting account or domain exists. The kit in
+**State on 2026-12-23: not deployed.** No server exists yet; the owner already holds a usable domain
+(section 2). The kit in
 `infra/staging/` was built and run in full on a development machine with local certificates: 8
 services, 13/13 checks of `verify.sh`, a tester journey (sign-up from the beta app → verification
 mail → sign-in), an encrypted backup restored with identical row counts, and an alert on a stopped
@@ -15,12 +16,13 @@ December 2026, before VAT; confirm on the order page.
 | Option | Server / month | Good | Limits |
 |---|---|---|---|
 | **OVHcloud VPS-2** (EU) — recommended | from €7.21 | Cheapest that was orderable; daily snapshot option | EU location; basic support |
+| Hostinger KVM 2 (Paris / Düsseldorf), 2 vCPU / 8 GB / 100 GB | $11.99 first month, then $24.49 | Same account as the owner's domain, so server, DNS and first set-up can be run from the connected account | Dearer after the first month; 2 vCPU make image builds slower. KVM 4 (4 vCPU / 16 GB): $19.99, then $42.99 |
 | Hetzner CX33 (Germany / Finland) | €8.49 + €0.50 IPv4 | Good price, EU, simple firewall | Shown "not available" on several dates in Nov–Dec 2026; the orderable CPX32 costs about €35.50 |
 | DigitalOcean 4 vCPU / 8 GB (Frankfurt) | $48 | Easiest console, good docs | 5–6× the price |
 | AWS / Azure equivalent (Frankfurt) | €125+ for the server alone | Most services, KMS, contracts for health workloads | Far more than staging needs; consider for production |
 | Server in Egypt | ask local providers | Data stays in the country | Check backups, TLS, support and support hours yourself |
 
-**Also:** a domain (about $10–15 a year). Private photo storage is optional on staging: Cloudflare R2
+**Also:** no new domain is needed for staging. Private photo storage is optional on staging: Cloudflare R2
 (first 10 GB free) or Hetzner Object Storage (€6.49 a month). Off-site backup copy can use the same.
 **Expected total: €8–20 a month.** Managed platforms (separate database, Redis, containers) cost
 several times more and add nothing for a private beta.
@@ -34,8 +36,10 @@ your lawyer before choosing a production host.**
 ## 2. What the owner does once (about 30 minutes)
 
 1. Order the server (Ubuntu 24.04) and add your SSH key.
-2. Buy or choose a domain. Create three DNS **A** records to the server's IP: `api.staging`,
-   `admin.staging`, `mail.staging`.
+2. Choose the domain. The owner's `tetrasolusa.com` resolves and can be used: add three DNS **A**
+   records to the server's IP: `api.staging`, `admin.staging`, `mail.staging`. The website and mail
+   records of the domain stay untouched. `aliagroupco.com` cannot be used today: on 2026-12-23 the public
+   .com registry answered that it does not exist, although the hosting account lists it as active.
 3. On **your own computer**: `age-keygen -o dmw-staging-backup-key.txt`. Keep that file offline; you need
    only the line that starts with `age1…`. Without the file no backup can be read.
 

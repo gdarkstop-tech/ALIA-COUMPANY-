@@ -69,6 +69,7 @@ on all four phones, no level 1 or 2 defect is open, one backup was restored, and
 | New network test | After a lost connection the app told people to try again, though the server may have saved the request | New message asks them to check first; writes are never repeated automatically |
 | New network test | No sign that the phone was offline; endless waiting on a dead connection | Offline banner; time limits |
 | Screenshot review | The "test version" banner was cut off before the word "made up" | Shorter text |
+| Repeated security audit | A sign-up could hold another person's phone number, whose owner would then sign in to the wrong account | Library upgraded, and the database refuses unproved numbers ([audit](DEPENDENCY_AUDIT.md)) |
 | Runbook review | Real mail could not be switched on in the staging kit | Fixed; and a real mail service in trap mode is refused at start |
 
 ## 6. Results
