@@ -36,18 +36,18 @@ test('Flow A — a session check that fails offers another try and keeps the per
   // The server is too busy to answer right after a correct sign-in.
   await page.route(check, (route) => route.fulfill({ status: 429, json: { message: 'Too many requests' } }));
   await submitSignIn(page, 'sign-in-submit');
-  await expect(byId(page, 'session-problem')).toBeVisible();
+  await expect(byId(page, 'gate-problem')).toBeVisible();
   await expect(byId(page, 'welcome-screen')).toHaveCount(0);
   await page.unroute(check);
-  await byId(page, 'session-problem').getByRole('button').click();
+  await byId(page, 'gate-problem').getByRole('button').click();
   await expect(byId(page, 'patient-home')).toBeVisible();
 
   // The app is opened again with no connection to the server.
   await page.route(check, (route) => route.abort());
   await page.goto('/');
-  await expect(byId(page, 'session-problem')).toBeVisible();
+  await expect(byId(page, 'gate-problem')).toBeVisible();
   await expect(byId(page, 'welcome-screen')).toHaveCount(0);
   await page.unroute(check);
-  await byId(page, 'session-problem').getByRole('button').click();
+  await byId(page, 'gate-problem').getByRole('button').click();
   await expect(byId(page, 'patient-home')).toBeVisible();
 });

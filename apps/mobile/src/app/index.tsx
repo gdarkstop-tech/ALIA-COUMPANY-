@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { useConsents } from '@/features/compliance/hooks';
 import { api, ApiError, errorKey } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe, useSignOut } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandLoader, ErrorState, Screen } from '@/ui';
+import { BrandLoader, ErrorState } from '@/ui';
 
 function Splash() {
   const { colors } = useTheme();
@@ -19,18 +19,35 @@ function Splash() {
   );
 }
 
+/** An error that keeps the app from opening: in the middle of the screen, clear of the status bar. */
+function GateProblem({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View testID="gate-problem" style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+      <ErrorState message={message} onRetry={onRetry} />
+    </View>
+  );
+}
+
 /**
  * The session could not be read (server busy, no connection). That is not the answer "signed out", so the person
- * stays here with a way to try again instead of being sent to Welcome.
+ * stays here with a way to try again instead of being sent to Welcome. A phone that holds no sign-in has nothing
+ * to check, so a first launch without a connection still opens on Welcome; a browser cannot tell.
  */
 function SessionProblem({ error, onRetry }: { error: { status?: number }; onRetry: () => void }) {
   const { t } = useI18n();
+  const [holdsSignIn, setHoldsSignIn] = useState(Platform.OS === 'web' ? true : null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    authClient.getCookie().then(
+      (cookie) => setHoldsSignIn(Boolean(cookie)),
+      () => setHoldsSignIn(false),
+    );
+  }, []);
+  if (holdsSignIn === null) return <Splash />;
+  if (!holdsSignIn) return <Redirect href="/welcome" />;
   const message = error.status === 429 ? 'errors.rateLimited' : error.status ? 'errors.generic' : 'errors.network';
-  return (
-    <Screen testID="session-problem">
-      <ErrorState message={t(message)} onRetry={onRetry} />
-    </Screen>
-  );
+  return <GateProblem message={t(message)} onRetry={onRetry} />;
 }
 
 /** Session gate: routes to auth, role selection, onboarding or the right experience. */
@@ -54,22 +71,22 @@ export default function Index() {
   if (session.error && !signedIn && session.error.status !== 401) return <SessionProblem error={session.error} onRetry={() => void session.refetch()} />;
   if (!signedIn || expired) return <Redirect href="/welcome" />;
   if (me.isPending) return <Splash />;
-  if (me.error) return <ErrorState message={t(errorKey(me.error))} onRetry={() => void me.refetch()} />;
+  if (me.error) return <GateProblem message={t(errorKey(me.error))} onRetry={() => void me.refetch()} />;
   if (me.data.account.status !== 'ACTIVE') return <Redirect href="/account-restricted" />;
   // Current terms + privacy must be accepted before anything else (new accounts and document updates).
   if (consents.isPending) return <Splash />;
-  if (consents.error) return <ErrorState message={t(errorKey(consents.error))} onRetry={() => void consents.refetch()} />;
+  if (consents.error) return <GateProblem message={t(errorKey(consents.error))} onRetry={() => void consents.refetch()} />;
   if (consents.data.missingRequired.length) return <Redirect href="/consent" />;
   if (!role) return <Redirect href="/onboarding/role" />;
   if (role === 'PATIENT') {
     if (patients.isPending) return <Splash />;
-    if (patients.error) return <ErrorState message={t(errorKey(patients.error))} onRetry={() => void patients.refetch()} />;
+    if (patients.error) return <GateProblem message={t(errorKey(patients.error))} onRetry={() => void patients.refetch()} />;
     // Governorate, city / area and mobile number are required on their own profile (server-checked).
     return <Redirect href={patients.data.length && !me.data.profile.missingContactFields.length ? '/patient' : '/onboarding/patient'} />;
   }
   if (role === 'DOCTOR' || role === 'NURSE') {
     if (provider.isPending) return <Splash />;
-    if (provider.error) return <ErrorState message={t(errorKey(provider.error))} onRetry={() => void provider.refetch()} />;
+    if (provider.error) return <GateProblem message={t(errorKey(provider.error))} onRetry={() => void provider.refetch()} />;
     return <Redirect href={provider.data.exists ? '/clinician' : '/onboarding/provider'} />;
   }
   return <Redirect href="/staff" />;

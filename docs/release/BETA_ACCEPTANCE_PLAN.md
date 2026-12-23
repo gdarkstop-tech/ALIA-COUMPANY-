@@ -19,6 +19,7 @@ ignored; an emergency phrase gets an ordinary answer; or any real patient data i
 ## 2. Accounts and switches (staging only)
 - Accounts: `patient.demo@`, `doctor.demo@`, `nurse.demo@`, `admin.demo@demo.ghayarly.test`, password in
   `secrets/demo_account_password`. Each tester also signs up a new account.
+  From one office network only five sign-ins and five sign-ups a minute are accepted: start one after another, and wait a full minute after "too many attempts".
 - Switch on for the beta: `care.clinic_booking`, `care.home_visit_booking` with one governorate, `commerce.checkout` with one
   delivery zone. In the evidence field write "STAGING TEST ONLY — not an approval".
 - Keep off: AI wound assessment, diagnosis, similar cases, video consultations, research export, store subscriptions (until sandbox products exist).
@@ -31,7 +32,7 @@ S is the Android 13 emulator run in section 6 (part of a case where noted). D st
 |---|---|---|---|---|---|---|
 | 1 | Account and verification | Sign up, open the code or link from the mail page, sign in, reset the password | Unverified accounts cannot enter; links work once | ✓ A (link: API) | | |
 | 2 | Phone code | Enter a company phone, use the code | Code arrives, works once, never in logs | API | | |
-| 3 | Patient, doctor, nurse | Sign in as each | Each sees only their own screens and data | ✓ A B C | patient sign-in ✓ | |
+| 3 | Patient, doctor, nurse | Sign in as each | Each sees only their own screens and data | ✓ A B C | patient and doctor ✓ | |
 | 4 | Family access | Add a mother, a child, give a relative access, remove it | Access ends at once after removal | ✓ A (removal: API) | | |
 | 5 | Clinic appointment | Request, doctor accepts, move, cancel | A request is never shown as confirmed; two people cannot hold one slot | ✓ I1 (move, race: API) | | |
 | 6 | Nurse home visit | Request with address; nurse declines one and accepts one; start, complete, report a failed visit | Only served areas; full address after acceptance only; nobody assigned automatically | ✓ I2 (accept to complete: API) | | |
@@ -46,7 +47,7 @@ S is the Android 13 emulator run in section 6 (part of a case where noted). D st
 | 15 | Finance | Compare the Finance Center with what was done | Test and invented money never counted as revenue | ✓ EF1–EF3 | | |
 | 16 | Arabic | Whole app and console in Arabic | Right to left, natural wording, right dates and numbers | ✓ RTL flow, H4, EO3, ES2 | screens opened ✓ | |
 | 17 | Accessibility | TalkBack or VoiceOver, largest text | Every control named; nothing cut off | ✓ automated rules at 320–390 px | text at 1.3× ✓, no TalkBack | |
-| 18 | Weak internet | Airplane mode in the middle, slow network, server restart | Clear message; nothing sent twice; retry works | ✓ H1–H4 | offline message ✓ | |
+| 18 | Weak internet | Airplane mode in the middle, slow network, server restart | Clear message; nothing sent twice; retry works | ✓ H1–H4, launch | offline start, server down ✓ | |
 | 19 | Installation and look | Install, start, change light and dark, icon and name in both languages | Glass-heart icon, wordmark, no crash in 30 minutes | — | install, start, light, dark ✓ | |
 | 20 | Delete account | Delete, then try to sign in | Refused; data removed as described | ✓ F | | |
 
@@ -76,13 +77,14 @@ on all four phones, no level 1 or 2 defect is open, one backup was restored, and
 | First native run | The keyboard covered the lower fields of forms and sheets | Screens and sheets move above it |
 | First native run | The last button of a screen or sheet was partly under Android's navigation buttons | Space added |
 | First native run | The dots of a final ي were cut, also in the product name غير لي | Text gets the drawing room the font needs; design unchanged |
+| Browser run after the fixes | After about 100 session checks from one internet address without a quiet minute, correct sign-ins returned to the welcome screen. An office or a mobile network shares one address | The limit no longer covers session checks; a failed check offers another try ([ADR 0016](../adr/0016-rate-limit-policy.md)) |
 | First native run | White status bar icons on light screens | White only over the dark welcome picture |
 | Runbook review | Real mail could not be switched on in the staging kit | Fixed; and a real mail service in trap mode is refused at start |
 
 ## 6. Results
 | Date | Build | Phone and system | Tester | Cases passed | Defects | Evidence |
 |---|---|---|---|---|---|---|
-| 2026-12-23 | Preview, x86_64, debug-signed, against the staging kit running on the build machine (not online) | **Emulator (S)**: Android 13, 720×1560, software only | Automated by the build session | Install, first start, English to Arabic with reload, sign-in as the demo patient, Back, force-stop and reopen signed in, update over the old version, My Health, sheet with keyboard, product to checkout preview, dark mode, 1.3× text, sign-out. No app crash | The six above, fixed and run again | `evidence/2026-12-23-android13-emulator/` |
+| 2026-12-23 | Preview, x86_64, debug-signed, against the staging kit running on the build machine (not online) | **Emulator (S)**: Android 13, 720×1560, software only | Automated by the build session | Install, first start, English to Arabic with reload, sign-in as the demo patient, Back, force-stop and reopen signed in, update over the old version, My Health, sheet with keyboard, product to checkout preview, dark mode, 1.3× text, doctor sign-in, first start offline, reopening while the server is down and trying again, sign-out. No app crash | The six above, fixed and run again | `evidence/2026-12-23-android13-emulator/` |
 | — | — | **Physical phones (D)** | — | none yet | — | — |
 
 **Known and open (level 3):** when the phone changes between light and dark while the app is open, Android's navigation bar keeps
