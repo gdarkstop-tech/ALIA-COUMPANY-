@@ -23,7 +23,7 @@
 
 | Check | Result | How |
 |---|---|---|
-| Unit + API tests | **534 passed, 0 skipped** on 2026-12-23 (api 457 · tokens 49 · shared 19 · api-client 5 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto) |
+| Unit + API tests | **535 passed, 0 skipped** on 2026-12-23 (api 458 · tokens 49 · shared 19 · api-client 5 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto) |
 | Production hardening tests (2026-11) | rate limits 6 · photo storage 7 (2 of them on the S3 emulator) · Finance Center 7 · provider states / kill switch 6, included above | `rate-limits.test.ts`, `storage.test.ts`, `finance.test.ts`, `ai-providers.test.ts` (ADR 0016–0019) |
 | Phase 8 business-operations tests | notifications 37 · appointments 31 · orders + payments 21, included above | `notifications.test.ts`, `appointments.test.ts`, `orders.test.ts` (ADR 0020–0023): double booking under concurrency, five buyers racing for three units, idempotent orders, forged / replayed / mismatched Paymob callbacks, refunds, reconciliation, permission splits. **Every provider (SMTP, Twilio, Vonage, Paymob) is a local mock of its documented API — no real or sandbox message or payment was sent** |
 | Phase 9 tests | integration states and staging isolation 17 · live-verify tool 7 · client timeouts and lost answers 5, included above | `integrations.test.ts`, `live-verify.test.ts`, `packages/api-client`. **No provider was contacted:** every key is `NOT_CONFIGURED` |

@@ -3,6 +3,21 @@
 Run `pnpm audit` and `npx expo-doctor` (in `apps/mobile`) before every release candidate and after
 dependency changes. Record the outcome here.
 
+## 2026-12-23: advisories published since the last audit
+
+`pnpm audit` went from 3 to 27 because new advisories were published. **One of them affected our sign-up.**
+
+| Package | Where it runs | Effect on us | Action |
+|---|---|---|---|
+| `better-auth` 1.7.7 (GHSA-q747-mqgr-4gh7, high) | **API sign-in** | **Exposed, proven by a test:** a sign-up could store somebody else's phone number. The real owner, signing in by phone code, would have entered the attacker's account. No account was affected: there are no real users | Upgraded to 1.7.30. Migration 0034 clears unproved numbers and makes the database refuse them. Attack test in `auth.test.ts` |
+| `ws` 8.21.3 (GHSA-37g9-w4hg-h9qr, high) | **API voice relay** | A connected client could exhaust the server's memory | Upgraded to 8.23.2 |
+| `vite`, `cross-spawn`, `semver`, `terser`, `ws` 7, `minimatch` 11, `node-forge` | Build and test tools | Not shipped | Patched releases of the same major line |
+| `domutils`, `css-what` (via `react-native-svg` → `css-select`) | Only the CSS-in-SVG part of the library, which the app does not import | None | Accepted: the fix is in a major version `react-native-svg` does not use yet |
+| `decode-uri-component` 0.2.2, `minimatch` 10 (ESLint) | See the table below | Unchanged | Accepted, tracked |
+
+After: 0 critical, 3 high, 10 moderate, 0 low; all are the accepted rows. Tests: 535 passed.
+**Lesson:** run `pnpm audit` again on the day of every release, not only when dependencies change.
+
 ## 2026-11-25 — Phase 9 M1
 
 **Expo SDK 57 patch updates (8)** applied with `npx expo install --fix`, after reading each

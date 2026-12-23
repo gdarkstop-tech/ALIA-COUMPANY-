@@ -173,6 +173,34 @@ describe('authentication', () => {
     expect(await sessions()).toBe(before);
   });
 
+  // GHSA-q747-mqgr-4gh7: an account must never hold a number its owner has not proved. Otherwise the real
+  // owner of the number, signing in with a valid code, lands inside the attacker's account.
+  it('nobody can claim a phone number before proving it', async () => {
+    const post = (url: string, payload: unknown, cookie?: string) =>
+      app.inject({ method: 'POST', url, headers: { origin: ORIGIN, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, payload: JSON.stringify(payload) });
+    const phone = `+2010${Math.floor(10000000 + Math.random() * 89999999)}`;
+    const attackerEmail = uniqueEmail('claimer');
+    await post('/api/auth/sign-up/email', { email: attackerEmail, password: PASSWORD, name: 'Claimer', phoneNumber: phone });
+    await post('/api/auth/sign-up/email', { email: uniqueEmail('claimer2'), password: PASSWORD, name: 'Claimer', phoneNumber: phone, phoneNumberVerified: true });
+    const attacker = await signUp(app, { email: uniqueEmail('claimer3') });
+    await post('/api/auth/update-user', { phoneNumber: phone }, attacker.cookie);
+    const owner = ownerPool();
+    try {
+      expect((await owner.query(`select id from auth."user" where "phoneNumber" = $1`, [phone])).rowCount).toBe(0);
+      // The database refuses it too, whatever the library does.
+      await expect(owner.query(`update auth."user" set "phoneNumber" = $2, "phoneNumberVerified" = false where id = $1`, [attacker.userId, phone])).rejects.toMatchObject({ code: '23514' });
+
+      // The real owner signs in with a code and gets their own, new account.
+      expect((await post('/api/auth/phone-number/send-otp', { phoneNumber: phone })).statusCode).toBe(200);
+      const code = /\b(\d{6})\b/.exec(app.services.messaging.outbox!.list({ to: phone, purpose: 'auth.phone_otp' }).at(0)!.body)![1]!;
+      expect((await post('/api/auth/phone-number/verify', { phoneNumber: phone, code })).statusCode).toBe(200);
+      const holder = (await owner.query<{ email: string; v: boolean }>(`select email, "phoneNumberVerified" as v from auth."user" where "phoneNumber" = $1`, [phone])).rows;
+      expect(holder).toEqual([{ email: `${phone.slice(1)}@phone.ghayarly.invalid`, v: true }]);
+    } finally {
+      await owner.end();
+    }
+  });
+
   it('rejects phone numbers that are not Egyptian mobiles', async () => {
     const res = await app.inject({
       method: 'POST',

@@ -13,7 +13,18 @@ overrides:
   # Security (2026-11-25 audit): fast-uri is used at runtime by Fastify's ajv compiler — patched
   # releases for both lines in use (GHSA-w74x-v6f9-j3xg, -wjr9-j795-jxcr, -xhq7-xmqj-769h,
   # -333x-w4r6-6crp). node-forge is pulled in only by the Expo CLI (dev server certificates), not by
-  # the app — patched release (13 advisories fixed in 1.4.1–1.4.3; GHSA-86w9-cpqp-85rv has no fix yet).
+  # the app — patched release (GHSA-86w9-cpqp-85rv, GHSA-w73w-hhm4-q25p and earlier).
   "fast-uri@3": 3.1.9
   "fast-uri@4": 4.2.3
-  "node-forge@1": 1.4.3
+  "node-forge@1": 1.4.4
+  # Security (2026-12-23 audit), build and test tools only, patched releases of the same major line:
+  # ws 7 (GHSA-37g9-w4hg-h9qr; the API's own ws 8 is fixed in apps/api), vite (GHSA-p4f5-76q4-ffq7),
+  # cross-spawn (GHSA-ghv9-86vm-4v8m, -m6qr-m48x-3xhh, -w3gc-668g-rf8f), semver (GHSA-rfgr-cjwv-66j6),
+  # terser (GHSA-6jpm-p5cq-9q44), minimatch 11 (GHSA-3924-r96c-gp9w).
+  "ws@7": 7.5.15
+  vite: 8.3.8
+  "cross-spawn@7": 7.1.2
+  "semver@7": 7.8.6
+  "semver@6": 6.3.2
+  "terser@5": 5.51.3
+  "minimatch@11": 11.0.10
