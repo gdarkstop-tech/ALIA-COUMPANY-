@@ -64,7 +64,8 @@ const withReleaseHardening: ConfigPlugin = (cfg) =>
     return c;
   });
 
-const BRAND = { navy: '#0A1F3D', stone: '#FAF7F2', night: '#07152A' } as const;
+/** canvas / night: the app's own page colours (packages/tokens), so the splash hands over without a flash. */
+const BRAND = { navy: '#0A1F3D', canvas: '#F1F4F9', night: '#07152A' } as const;
 /** Soft cream of the official Dress My Wound glass icon (adaptive-icon background fallback colour). */
 const DMW_CREAM = '#FFF7EE';
 
@@ -270,7 +271,7 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
         image: './assets/splash-icon.png',
         imageWidth: 168,
         resizeMode: 'contain',
-        backgroundColor: BRAND.stone,
+        backgroundColor: BRAND.canvas,
         dark: { image: './assets/splash-icon.png', backgroundColor: BRAND.night },
         // iOS has no mask: the tagline-free wordmark, with light lettering in dark mode.
         ios: { image: './assets/splash-wordmark.png', imageWidth: 260, dark: { image: './assets/splash-wordmark-dark.png', backgroundColor: BRAND.night } },

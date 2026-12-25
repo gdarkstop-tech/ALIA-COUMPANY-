@@ -8,10 +8,9 @@ import { Text } from './Text';
 // reserved for selections and the hero action.
 const TINTS = [
   [palette.navy[100], palette.navy[700]],
-  [palette.brass[100], palette.brass[700]],
-  [palette.blue[50], palette.blue[600]],
-  [palette.green[50], palette.green[600]],
-  [palette.stone[100], palette.ink[700]],
+  ['#DCE8FA', palette.blue[600]],
+  ['#D8F0E2', palette.green[600]],
+  ['#D9EEF1', '#175E68'],
 ] as const;
 const DARK_TINTS = [
   ['#14273B', palette.navy[200]],

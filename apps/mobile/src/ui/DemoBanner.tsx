@@ -18,7 +18,7 @@ export function DemoBanner() {
   const { t } = useI18n();
   if (!data?.demoMode) return null;
   return (
-    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: colors.demoSoft, paddingVertical: 5, paddingHorizontal: spacing.lg }}>
+    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingVertical: 5, paddingHorizontal: spacing.lg }}>
       <Icon name="mci:flask-outline" size={13} color="demo" />
       <Text variant="micro" weight="medium" color="demo" numberOfLines={1}>
         {t('app.demoModeBanner')}

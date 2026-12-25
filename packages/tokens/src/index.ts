@@ -6,7 +6,7 @@
  *   - Deep navy carries structure (headers, primary actions, active navigation).
  *   - Signature orange is reserved for deliberate highlights: hero calls-to-action, selections,
  *     progress and brand accents — never as a clinical warning colour.
- *   - Warm stone surfaces and brass hairlines bring the Alia Group architectural character.
+ *   - White cards on a cool canvas; brass hairlines bring the Alia Group architectural character.
  *   - Clinical status colours (success / warning / danger / info) are a SEPARATE scale so a
  *     medical warning always reads as a warning, never as branding.
  *
@@ -92,31 +92,36 @@ export type ColorTokens = {
   skeletonHighlight: string;
 };
 
+/**
+ * Light theme (ADR 0027): white cards on a cool, faintly navy canvas, so a card, a control and the page are
+ * always three clearly different things. The canvas is not brand.hues.stone: warm stone under the blue, yellow
+ * and violet status tints read as five washed-out colours with nothing in front.
+ */
 export const lightColors: ColorTokens = {
-  background: palette.stone[50],
-  backgroundElevated: '#FDFBF8',
-  surface: palette.stone[0],
-  surfaceMuted: palette.stone[100],
-  surfaceSunken: '#EFE9DF',
+  background: '#F1F4F9',
+  backgroundElevated: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EEF2F8',
+  surfaceSunken: '#E1E8F2',
   surfaceInverse: palette.navy[900],
-  border: '#E5DDD0',
-  borderStrong: palette.stone[300],
-  divider: '#EEE8DE',
+  border: '#D5DEEA',
+  borderStrong: '#A9B8CD',
+  divider: '#E6ECF4',
   text: palette.ink[900],
   textSecondary: palette.ink[700],
-  textTertiary: palette.ink[500],
+  textTertiary: '#56647A',
   textInverse: '#F4F6FA',
   primary: palette.navy[800],
   primaryPressed: palette.navy[900],
   textOnPrimary: '#FFFFFF',
-  primarySoft: palette.navy[50],
+  primarySoft: '#E2EAF6',
   primarySoftText: palette.navy[700],
   navy: palette.navy[800],
-  navySoft: palette.navy[50],
+  navySoft: '#E2EAF6',
   accent: palette.orange[500],
   accentPressed: palette.orange[600],
   textOnAccent: palette.navy[900],
-  accentSoft: palette.orange[50],
+  accentSoft: '#FFEDE0',
   accentText: palette.orange[700],
   brass: palette.brass[600],
   brassSoft: palette.brass[100],
@@ -124,22 +129,22 @@ export const lightColors: ColorTokens = {
   heroBackground: palette.navy[900],
   heroText: '#F7F3EC',
   success: palette.green[600],
-  successSoft: palette.green[50],
+  successSoft: '#DDF2E6',
   warning: palette.amber[600],
-  warningSoft: palette.amber[50],
+  warningSoft: '#FFF0C7',
   danger: palette.red[600],
-  dangerSoft: palette.red[50],
+  dangerSoft: '#FDE5E2',
   info: palette.blue[600],
-  infoSoft: palette.blue[50],
+  infoSoft: '#E3EDFB',
   demo: '#5B3F8F',
-  demoSoft: '#F2EEF9',
+  demoSoft: '#ECE5F9',
   focusRing: palette.orange[500],
   overlay: 'rgba(7, 21, 42, 0.5)',
   chart1: palette.blue[600],
   chart2: palette.orange[500],
-  shadow: 'rgba(10, 31, 61, 0.08)',
-  skeleton: '#EDE6DB',
-  skeletonHighlight: '#F6F1EA',
+  shadow: 'rgba(16, 42, 76, 0.10)',
+  skeleton: '#E1E8F2',
+  skeletonHighlight: '#EEF2F8',
 };
 
 export const darkColors: ColorTokens = {
@@ -190,6 +195,26 @@ export const darkColors: ColorTokens = {
   shadow: 'rgba(0, 0, 0, 0.35)',
   skeleton: '#15305A',
   skeletonHighlight: '#1B3A68',
+};
+
+/**
+ * Colours inside a navy hero card, in either theme: everything drawn there uses this set (HeroTheme in the
+ * mobile app), so text, icons, badges and buttons stay readable on navy without special cases.
+ */
+export const heroColors: ColorTokens = {
+  ...darkColors,
+  background: palette.navy[800],
+  backgroundElevated: palette.navy[800],
+  surface: '#1C3B66',
+  surfaceMuted: '#1C3B66',
+  surfaceSunken: '#0C2340',
+  border: '#35568A',
+  borderStrong: '#4A6C9F',
+  divider: '#25456F',
+  textSecondary: '#C6D2E4',
+  textTertiary: '#AFBED4',
+  primarySoft: '#1C3B66',
+  navySoft: '#1C3B66',
 };
 
 /**

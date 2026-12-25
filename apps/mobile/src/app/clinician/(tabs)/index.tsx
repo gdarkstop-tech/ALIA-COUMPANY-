@@ -87,7 +87,7 @@ export default function ClinicianToday() {
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(120).duration(380)}>
-            <Card tone="navy" onPress={() => router.push('/clinician/earnings')} testID="earnings-card">
+            <Card tone="hero" onPress={() => router.push('/clinician/earnings')} testID="earnings-card">
               <View style={{ gap: spacing.md }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text variant="callout" weight="semibold">{t('provider.netEarnings')}</Text>

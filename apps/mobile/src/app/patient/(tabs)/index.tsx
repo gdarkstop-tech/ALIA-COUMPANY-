@@ -71,7 +71,7 @@ export default function PatientHome() {
           ) : null}
 
           <Fade i={0}>
-            <Card tone="navy">
+            <Card tone="hero">
               <View style={{ gap: spacing.md }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text variant="title3">{t('home.todayTitle')}</Text>

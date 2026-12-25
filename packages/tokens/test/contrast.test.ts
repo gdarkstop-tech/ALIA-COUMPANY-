@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandConfig, darkColors, lightColors, semanticColors, type ColorTokens } from '../src';
+import { brandConfig, darkColors, heroColors, lightColors, semanticColors, type ColorTokens } from '../src';
 
 function luminance(hex: string): number {
   const h = hex.replace('#', '');
@@ -34,14 +34,27 @@ const PAIRS: [keyof ColorTokens, keyof ColorTokens, number, string][] = [
   ['primary', 'surface', 3, 'navy icons / active tab'],
   ['accent', 'heroBackground', 3, 'orange accent on hero'],
   ['brass', 'background', 3, 'brass ornament on canvas'],
+  ['text', 'surfaceMuted', 4.5, 'text on tiles'],
+  ['textTertiary', 'surfaceMuted', 4.5, 'captions on tiles'],
+  ['textSecondary', 'surfaceSunken', 4.5, 'inactive segment label'],
+  ['demo', 'surface', 4.5, 'demo strip'],
 ];
 
 describe.each([
   ['light', lightColors],
   ['dark', darkColors],
+  ['hero card', heroColors],
 ] as const)('%s theme contrast (WCAG 2.2 AA)', (_name, colors) => {
   it.each(PAIRS)('%s on %s ≥ %s (%s)', (fg, bg, min) => {
     expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(min);
+  });
+});
+
+describe('light theme layers', () => {
+  it('keeps the page, a card and a control track apart (they used to blend into one pale colour)', () => {
+    expect(contrast(lightColors.surface, lightColors.background)).toBeGreaterThanOrEqual(1.08);
+    expect(contrast(lightColors.background, lightColors.surfaceSunken)).toBeGreaterThanOrEqual(1.08);
+    expect(contrast(lightColors.surface, lightColors.border)).toBeGreaterThanOrEqual(1.3);
   });
 });
 

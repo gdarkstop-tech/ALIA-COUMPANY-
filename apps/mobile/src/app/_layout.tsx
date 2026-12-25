@@ -33,7 +33,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     reportError(error, { fatal: false });
   }, [error]);
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FAF7F2' }} accessibilityRole="alert">
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#F1F4F9' }} accessibilityRole="alert">
       <Text style={{ fontSize: 18, fontWeight: '600', color: '#0A1F3D', textAlign: 'center' }}>Something went wrong · حدث خطأ ما</Text>
       <Pressable accessibilityRole="button" onPress={() => void retry()} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 18, backgroundColor: '#102A4C', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Try again · حاول مرة أخرى</Text>

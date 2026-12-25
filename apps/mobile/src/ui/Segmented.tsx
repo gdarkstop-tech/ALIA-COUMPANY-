@@ -29,7 +29,7 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
               ...(active ? { shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}),
             }}
           >
-            <Text variant="footnote" weight="semibold" color={active ? 'text' : 'textTertiary'}>
+            <Text variant="footnote" weight="semibold" color={active ? 'text' : 'textSecondary'}>
               {o.label}
             </Text>
             {active ? <View style={{ position: 'absolute', bottom: 5, width: 18, height: 3, borderRadius: 2, backgroundColor: colors.accent }} /> : null}

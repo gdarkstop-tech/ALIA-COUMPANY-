@@ -17,7 +17,7 @@ export function Notice({ tone = 'info', icon, title, body, children, testID }: {
   } as const;
   const [bg, fg, defIcon] = map[tone];
   return (
-    <View testID={testID} accessibilityRole="summary" style={{ flexDirection: 'row', gap: spacing.md, backgroundColor: bg, borderRadius: radii.lg, padding: spacing.lg }}>
+    <View testID={testID} accessibilityRole="summary" style={{ flexDirection: 'row', gap: spacing.md, backgroundColor: bg, borderRadius: radii.lg, borderWidth: 1, borderColor: `${colors[fg]}2E`, padding: spacing.lg }}>
       <Icon name={icon ?? (defIcon as IconName)} size={18} color={fg} />
       <View style={{ flex: 1, gap: 2 }}>
         {title ? (
