@@ -35,7 +35,7 @@ export function ShareSheet({ providerUserId, providerName, visible, onClose }: {
   const error = grant.error instanceof ApiError && grant.error.code === 'CLINICIAN_NOT_AVAILABLE' ? t('shares.error_CLINICIAN_NOT_AVAILABLE') : grant.error ? t(errorKey(grant.error)) : null;
   return (
     <Sheet visible={visible} onClose={onClose} title={t('shares.shareTitle', { name: providerName })} testID="share-sheet">
-      <Notice tone="info" icon="mci:shield-lock-outline" body={t('shares.shareBody')} />
+      <Notice tone="info" icon="lock-keyhole" body={t('shares.shareBody')} />
       <Text variant="footnote" weight="semibold" color="textSecondary">{t('shares.profile')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         {(patients.data ?? []).map((p) => (

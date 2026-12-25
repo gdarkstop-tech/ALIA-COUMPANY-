@@ -30,7 +30,18 @@ export function formatNumber(value: number, locale: Locale): string {
 function localizeDigits(value: string | number, locale: Locale): string {
   const s = String(value);
   if (locale !== 'ar' || typeof value !== 'number') return s;
-  return s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
+  return s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d).replace('.', '٫');
+}
+
+/**
+ * Picks the noun that agrees with a number. A template writes `{count:one|two|few|many|other}` in Arabic (few = 3–10,
+ * many = 11–99) and `{count:one|other}` in English, with # where the number goes.
+ */
+function pluralize(forms: string[], n: number, locale: Locale): string {
+  // Written out: Hermes, the engine of the phone apps, has no Intl.PluralRules.
+  const rest = n % 100;
+  const i = locale === 'en' ? (n === 1 ? 0 : 1) : n === 1 || n === 2 ? n - 1 : rest >= 3 && rest <= 10 ? 2 : rest >= 11 ? 3 : 4;
+  return (forms[i] ?? forms[forms.length - 1] ?? '').replace('#', localizeDigits(n, locale));
 }
 
 function lookup(dict: Dictionary, key: string): string | undefined {
@@ -45,7 +56,11 @@ function lookup(dict: Dictionary, key: string): string | undefined {
 export function translate(locale: Locale, key: TranslationKey | string, params?: TranslationParams): string {
   const template = lookup(dictionaries[locale], key) ?? lookup(dictionaries.en, key) ?? key;
   if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => (name in params ? localizeDigits(params[name]!, locale) : `{${name}}`));
+  return template.replace(/\{(\w+)(?::([^}]*))?\}/g, (all, name: string, forms?: string) => {
+    if (!(name in params)) return all;
+    const value = params[name]!;
+    return forms ? pluralize(forms.split('|'), Number(value), locale) : localizeDigits(value, locale);
+  });
 }
 
 export function createTranslator(locale: Locale) {

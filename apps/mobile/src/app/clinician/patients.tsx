@@ -32,7 +32,7 @@ export default function SharedPatients() {
               <View style={{ flex: 1, gap: 3 }}>
                 <Text variant="callout" weight="semibold">{p.displayName}</Text>
                 <Text variant="caption" color="textSecondary">{t('copilot.years', { count: p.ageYears })} · {t(`sex.${p.sex}`)} · {t('copilot.sharedUntil', { date: formatDate(p.expiresAt, locale) })}</Text>
-                {p.aiAllowed ? <Badge label={t('copilot.aiAllowed')} tone="accent" icon="mci:creation" /> : null}
+                {p.aiAllowed ? <Badge label={t('copilot.aiAllowed')} tone="accent" icon="message-circle-question-mark" /> : null}
               </View>
               <Icon name="chevron-right" color="textTertiary" />
             </PressableScale>

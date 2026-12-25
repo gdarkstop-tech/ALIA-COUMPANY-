@@ -5,15 +5,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { ProviderCardView } from '@/features/provider/ProviderCard';
+import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Chip, EmptyState, ErrorState, Header, LoadingScreen, Screen, Segmented, Select, TextField } from '@/ui';
+import { Chip, EmptyState, ErrorState, Header, LoadingScreen, Rows, Screen, Segmented, Select, TextField } from '@/ui';
 
 export default function FindCare() {
   const { t } = useI18n();
   const router = useRouter();
-  const params = useLocalSearchParams<{ type?: string; specialty?: string }>();
+  const params = useLocalSearchParams<{ type?: string; specialty?: string; focus?: string }>();
   const [type, setType] = useState<ProviderType>(params.type === 'NURSE' ? 'NURSE' : 'DOCTOR');
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -44,11 +44,11 @@ export default function FindCare() {
   const results = useQuery({ queryKey: ['providers', query], queryFn: () => api.providers.search(query) });
 
   return (
-    <Screen testID="find-care" header={<Header title={t('care.title')} subtitle={t('care.subtitle')} />} refreshing={results.isRefetching} onRefresh={() => void results.refetch()}>
+    <Screen testID="find-care" header={<Header back title={t('care.title')} subtitle={t('care.subtitle')} />} refreshing={results.isRefetching} onRefresh={() => void results.refetch()}>
       <Segmented testID="care-type" value={type} onChange={setType} options={[{ value: 'DOCTOR', label: t('care.doctors') }, { value: 'NURSE', label: t('care.nurses') }]} />
-      <TextField testID="care-search" label={t('common.search')} placeholder={t('care.searchPlaceholder')} value={q} onChangeText={setQ} returnKeyType="search" />
+      <TextField testID="care-search" label={t('common.search')} placeholder={t('care.searchPlaceholder')} value={q} onChangeText={setQ} returnKeyType="search" autoFocus={params.focus === '1'} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-        <Chip testID="filter-accepting" label={t('care.acceptingOnly')} icon="check-circle" selected={acceptingOnly} onPress={() => setAcceptingOnly((v) => !v)} />
+        <Chip testID="filter-accepting" label={t('care.acceptingOnly')} icon="circle-check" selected={acceptingOnly} onPress={() => setAcceptingOnly((v) => !v)} />
         <Chip label={t('care.female')} selected={gender === 'FEMALE'} onPress={() => setGender((g) => (g === 'FEMALE' ? null : 'FEMALE'))} />
         <Chip label={t('care.male')} selected={gender === 'MALE'} onPress={() => setGender((g) => (g === 'MALE' ? null : 'MALE'))} />
         <Chip label={t('care.sortExperience')} icon="award" selected={sort === 'experience'} onPress={() => setSort((s) => (s === 'experience' ? 'recommended' : 'experience'))} />
@@ -83,10 +83,12 @@ export default function FindCare() {
       ) : results.data.length === 0 ? (
         <EmptyState icon="search" title={t('care.emptyTitle')} body={t('care.emptyBody')} actionLabel={t('common.clear')} onAction={() => { setQ(''); setAcceptingOnly(false); setGender(null); setSpecialty(null); setGovernorate(null); }} />
       ) : (
-        <Animated.View entering={FadeIn.duration(250)} style={{ gap: spacing.md }} testID="provider-results">
-          {results.data.map((p) => (
-            <ProviderCardView key={p.userId} p={p} onPress={() => router.push({ pathname: '/patient/provider/[id]', params: { id: p.userId } })} />
-          ))}
+        <Animated.View entering={FadeIn.duration(250)}>
+          <Rows testID="provider-results">
+            {results.data.map((p) => (
+              <ProviderRow key={p.userId} p={p} onPress={() => router.push({ pathname: '/patient/provider/[id]', params: { id: p.userId } })} />
+            ))}
+          </Rows>
         </Animated.View>
       )}
     </Screen>

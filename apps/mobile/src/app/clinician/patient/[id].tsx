@@ -108,7 +108,7 @@ function NewDraftSheet({ patientId, role, status, visible, onClose }: { patientI
           <Text variant="footnote" color="textSecondary">{t('copilot.generating')}</Text>
         </View>
       ) : (
-        <Button testID="draft-generate" label={t('copilot.generate')} icon="mci:creation" onPress={() => create.mutate()} disabled={notes.trim().length < 10 || status.allowance?.remaining === 0} />
+        <Button testID="draft-generate" label={t('copilot.generate')} icon="message-circle-question-mark" onPress={() => create.mutate()} disabled={notes.trim().length < 10 || status.allowance?.remaining === 0} />
       )}
     </Sheet>
   );
@@ -149,7 +149,7 @@ export default function SharedPatient() {
         ))}
       </Card>
 
-      <Section title={t('copilot.drafts')} testID="clinician-drafts" action={p.aiAllowed && !reason ? <Button testID="draft-new" label={t('copilot.newDraft')} icon="mci:creation" variant="ghost" size="sm" fullWidth={false} onPress={() => setDrafting(true)} /> : undefined}>
+      <Section title={t('copilot.drafts')} testID="clinician-drafts" action={p.aiAllowed && !reason ? <Button testID="draft-new" label={t('copilot.newDraft')} icon="message-circle-question-mark" variant="ghost" size="sm" fullWidth={false} onPress={() => setDrafting(true)} /> : undefined}>
         {reason === 'CLINICIAN_TERMS_REQUIRED' ? <TermsCard /> : null}
         {reason === 'FEATURE_DISABLED' || reason === 'NOT_CONFIGURED' || reason === 'PAUSED' ? <Notice tone="info" body={t('copilot.off')} testID="copilot-off" /> : null}
         {reason === 'NOT_VERIFIED' ? <Notice tone="warning" body={t('copilot.notVerified')} /> : null}

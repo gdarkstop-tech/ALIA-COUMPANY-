@@ -18,15 +18,15 @@ export function Chip({ label, selected, onPress, icon, testID }: { label: string
         gap: 6,
         minHeight: 44,
         paddingHorizontal: spacing.lg,
-        borderRadius: radii.pill,
-        // Selection = TetraSol orange (soft fill + accent outline), never a clinical colour.
-        backgroundColor: selected ? colors.accentSoft : colors.surface,
-        borderWidth: selected ? 1.5 : 1,
-        borderColor: selected ? colors.accent : colors.border,
+        borderRadius: radii.md,
+        // Selected = filled with the role colour, never a clinical colour.
+        backgroundColor: selected ? colors.primary : 'transparent',
+        borderWidth: 1,
+        borderColor: selected ? colors.primary : colors.borderStrong,
       }}
     >
-      {icon ? <Icon name={icon} size={14} tint={selected ? colors.accentText : colors.textSecondary} /> : null}
-      <Text variant="footnote" weight="semibold" style={{ color: selected ? colors.accentText : colors.textSecondary }}>
+      {icon ? <Icon name={icon} size={16} tint={selected ? colors.textOnPrimary : colors.textSecondary} /> : null}
+      <Text variant="footnote" weight="medium" style={{ color: selected ? colors.textOnPrimary : colors.text }}>
         {label}
       </Text>
     </PressableScale>

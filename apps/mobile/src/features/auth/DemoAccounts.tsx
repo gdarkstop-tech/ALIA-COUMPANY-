@@ -8,8 +8,8 @@ import { Chip, Notice } from '@/ui';
 export const DEMO_PASSWORD = 'DressMyWound-Demo-2026';
 const ACCOUNTS = [
   { key: 'patient', email: 'patient.demo@demo.ghayarly.test', icon: 'heart' },
-  { key: 'doctor', email: 'doctor.demo@demo.ghayarly.test', icon: 'mci:stethoscope' },
-  { key: 'nurse', email: 'nurse.demo@demo.ghayarly.test', icon: 'mci:needle' },
+  { key: 'doctor', email: 'doctor.demo@demo.ghayarly.test', icon: 'stethoscope' },
+  { key: 'nurse', email: 'nurse.demo@demo.ghayarly.test', icon: 'syringe' },
 ] as const;
 
 /** Development showcase shortcuts. Staging also runs in demo mode, but refuses this public password. */

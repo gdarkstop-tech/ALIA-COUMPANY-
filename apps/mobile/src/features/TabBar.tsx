@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/providers/theme';
-import { Icon, type IconName } from '@/ui';
+import { Icon, Star, type IconName } from '@/ui';
 
 /** Shared, calm tab bar styling for the patient and clinician experiences. */
 export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOptions'] {
@@ -16,28 +16,31 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
     tabBarInactiveTintColor: colors.textTertiary,
     tabBarStyle: {
       backgroundColor: colors.backgroundElevated,
-      borderTopColor: colors.divider,
-      height: 74 + insets.bottom,
-      paddingTop: 6,
+      borderTopColor: colors.border,
+      height: 76 + insets.bottom,
+      paddingTop: 8,
       paddingBottom: Math.max(insets.bottom, 8),
     },
-    // The navigator draws this text itself: 18 leaves room for the dots of صحتي (see glyphOverflow).
-    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: 18 },
+    // The navigator draws this text itself: 20 leaves room for the dots of صحتي (see glyphOverflow).
+    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: 20 },
     sceneStyle: { backgroundColor: colors.background },
   };
 }
 
-/** Tab icon with the TetraSol orange active indicator (navy tint carries the structure). */
-function TabIcon({ name, color, size, focused }: { name: IconName; color: ColorValue; size: number; focused: boolean }) {
-  const { colors } = useTheme();
+/** Tab icon; a small star sits on the edge of the bar above the open tab. */
+function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ position: 'absolute', top: -8, width: 16, height: 3, borderRadius: 2, backgroundColor: focused ? colors.accent : 'transparent' }} />
-      <Icon name={name} size={size - 2} tint={String(color)} />
+      {focused ? (
+        <View style={{ position: 'absolute', top: -14 }}>
+          <Star size={10} color="accent" />
+        </View>
+      ) : null}
+      <Icon name={name} size={24} weight={focused ? 1.8 : 1.5} tint={String(color)} />
     </View>
   );
 }
 
 export function tabIcon(name: IconName) {
-  return ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => <TabIcon name={name} color={color} size={size} focused={focused} />;
+  return ({ color, focused }: { color: ColorValue; focused: boolean }) => <TabIcon name={name} color={color} focused={focused} />;
 }

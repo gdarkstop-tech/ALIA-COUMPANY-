@@ -63,7 +63,7 @@ export default function Wounds() {
         <Card padded={false}>
           {!wounds.data?.length ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg }}>
-              <Icon name="mci:bandage" color="textTertiary" />
+              <Icon name="bandage" color="textTertiary" />
               <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('wounds.emptyList')}</Text>
             </View>
           ) : (
@@ -88,7 +88,7 @@ export default function Wounds() {
       <PressableScale testID="open-wound-permissions" accessibilityRole="button" accessibilityLabel={t('wounds.permissionsTitle')} onPress={() => router.push('/patient/wounds/permissions')}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name="mci:shield-account-outline" color="primary" />
+            <Icon name="shield-user" color="primary" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="callout" weight="semibold">{t('wounds.permissionsTitle')}</Text>
               <Text variant="footnote" color="textSecondary">{t('wounds.permissionsCardBody')}</Text>

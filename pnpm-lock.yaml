@@ -33,6 +33,9 @@ importers:
       globals:
         specifier: 17.13.0
         version: 17.13.0
+      lucide-static:
+        specifier: 1.96.0
+        version: 1.96.0
       turbo:
         specifier: 2.11.8
         version: 2.11.8
@@ -200,6 +203,9 @@ importers:
       '@better-auth/expo':
         specifier: 1.7.30
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.5))(better-auth@1.7.30(drizzle-orm@0.45.4(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.56.1)(@types/node@25.9.9)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(pg@8.23.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(vitest@5.0.4(@types/node@25.9.9)(vite@8.3.8(@types/node@25.9.9)(esbuild@0.28.2)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))(expo-constants@57.0.25)(expo-linking@57.0.14)(expo-network@57.0.3(expo@57.0.34)(react@19.2.3))(expo-secure-store@57.0.4(expo@57.0.34))(expo-web-browser@57.0.3(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3)))
+      '@expo-google-fonts/alexandria':
+        specifier: 0.4.1
+        version: 0.4.1
       '@expo-google-fonts/ibm-plex-sans-arabic':
         specifier: 0.4.2
         version: 0.4.2
@@ -1189,6 +1195,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@expo-google-fonts/alexandria@0.4.1':
+    resolution: {integrity: sha512-DzPlM6/b/v+EbiFIol7kU34j1532gMoPhecYWOxh38OZWUXmmcaslWRJWoJ5RmQMPr+NllXquSOFb+1fqTftkg==}
 
   '@expo-google-fonts/ibm-plex-sans-arabic@0.4.2':
     resolution: {integrity: sha512-Cx24iSo/4pWBKHVf69tbVLDUiHWCSTHrhKPw/+SYWLDnyiX10WXh+amNWRSo9N3ruwd+qk9AQgDaIY1KO0u1Ig==}
@@ -4008,6 +4017,9 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
+  lucide-static@1.96.0:
+    resolution: {integrity: sha512-xjj8LLed8VFbH0iG45D7SCUkA/kZbGWP0vCwsufIeZE2TaGMJ4b8yKMY6dguauvTaNpliK1ofjAfiIuHY0USzQ==}
+
   magic-string@1.4.3:
     resolution: {integrity: sha512-z12OxmaPGE0F4xlpGdjuAUckipLpQlTAuAmyGhNoD7ODpYUzvDfvtxUbjM/jwznyP178oju/KDdyi220wNJ0RQ==}
 
@@ -6345,6 +6357,8 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@expo-google-fonts/alexandria@0.4.1': {}
+
   '@expo-google-fonts/ibm-plex-sans-arabic@0.4.2': {}
 
   '@expo-google-fonts/material-symbols@0.4.50': {}
@@ -7369,9 +7383,7 @@ snapshots:
       metro-runtime: 0.84.6
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.74.89': {}
 
@@ -9321,6 +9333,8 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-static@1.96.0: {}
 
   magic-string@1.4.3:
     dependencies:

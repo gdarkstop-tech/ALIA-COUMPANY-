@@ -11,7 +11,7 @@ export default function Staff() {
   const signOut = useSignOut();
   return (
     <Screen header={<Header title={t('staff.title')} />}>
-      <EmptyState icon="mci:shield-account-outline" title={t('staff.title')} body={t('staff.body')} />
+      <EmptyState icon="shield-user" title={t('staff.title')} body={t('staff.body')} />
       <Button label={t('roles.addRole')} variant="secondary" onPress={() => router.push('/onboarding/role')} />
       <Button
         label={t('common.signOut')}

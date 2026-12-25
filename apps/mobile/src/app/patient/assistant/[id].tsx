@@ -25,7 +25,7 @@ function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
       {m.kind !== 'MESSAGE' ? (
         <Badge
           tone={emergency ? 'danger' : m.kind === 'SIMULATED' ? 'demo' : 'neutral'}
-          icon={emergency ? 'mci:ambulance' : undefined}
+          icon={emergency ? 'ambulance' : undefined}
           label={t(emergency ? 'assistant.emergencyLabel' : m.kind === 'SIMULATED' ? 'assistant.simulatedLabel' : 'assistant.refusalLabel')}
         />
       ) : null}

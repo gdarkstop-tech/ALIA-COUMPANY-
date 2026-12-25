@@ -1,6 +1,6 @@
-import { radii, spacing, touchTarget } from '@ghayarly/tokens';
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { spacing, touchTarget } from '@ghayarly/tokens';
+import { Children, Fragment, type ReactNode } from 'react';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '@/providers/theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './Pressable';
@@ -19,17 +19,11 @@ type Props = {
 };
 
 export function ListRow({ title, subtitle, icon, leading, trailing, onPress, chevron = Boolean(onPress), testID, danger }: Props) {
-  const { colors } = useTheme();
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget.comfortable, paddingVertical: spacing.sm }}>
-      {leading ??
-        (icon ? (
-          <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: danger ? colors.dangerSoft : colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={icon} size={18} color={danger ? 'danger' : 'primary'} />
-          </View>
-        ) : null)}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="callout" weight="medium" color={danger ? 'danger' : 'text'}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: touchTarget.comfortable, paddingVertical: spacing.sm }}>
+      {leading ?? (icon ? <Icon name={icon} size={24} color={danger ? 'danger' : 'primary'} /> : null)}
+      <View style={{ flex: 1 }}>
+        <Text variant="body" weight="medium" color={danger ? 'danger' : 'text'}>
           {title}
         </Text>
         {subtitle ? (
@@ -39,7 +33,7 @@ export function ListRow({ title, subtitle, icon, leading, trailing, onPress, che
         ) : null}
       </View>
       {trailing}
-      {chevron ? <Icon name="chevron-right" size={18} color="textTertiary" /> : null}
+      {chevron ? <Icon name="chevron-right" size={20} color="textTertiary" /> : null}
     </View>
   );
   return onPress ? (
@@ -54,4 +48,19 @@ export function ListRow({ title, subtitle, icon, leading, trailing, onPress, che
 export function Divider() {
   const { colors } = useTheme();
   return <View style={{ height: 1, backgroundColor: colors.divider }} />;
+}
+
+/** A list drawn straight on the page: hairlines between the rows, no box around them. */
+export function Rows({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const rows = Children.toArray(children);
+  return (
+    <View testID={testID} style={style}>
+      {rows.map((row, i) => (
+        <Fragment key={i}>
+          {i ? <Divider /> : null}
+          {row}
+        </Fragment>
+      ))}
+    </View>
+  );
 }

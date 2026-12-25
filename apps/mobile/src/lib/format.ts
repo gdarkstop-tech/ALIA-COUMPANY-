@@ -32,6 +32,17 @@ export function initials(name: string): string {
   return (parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '');
 }
 
+/** Title and first name: "د. أحمد", "Dr. Ahmed", "مريم". */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.slice(0, /^(د|أ|م|dr|prof|mr|mrs|ms)\.?$/i.test(parts[0] ?? '') || /^(أ\.د)\.?$/.test(parts[0] ?? '') ? 2 : 1).join(' ');
+}
+
+/** The amount alone, for places where the currency is set in smaller type next to it. */
+export function amount(piasters: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 2 }).format(piasters / 100);
+}
+
 /** Wraps left-to-right tokens (blood types, phone numbers, codes) so they render correctly inside RTL text. */
 export function ltr(value: string): string {
   return `\u2066${value}\u2069`;

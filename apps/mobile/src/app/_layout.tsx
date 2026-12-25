@@ -1,3 +1,4 @@
+import { Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium } from '@expo-google-fonts/alexandria';
 import {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
@@ -33,9 +34,9 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     reportError(error, { fatal: false });
   }, [error]);
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#F1F4F9' }} accessibilityRole="alert">
-      <Text style={{ fontSize: 18, fontWeight: '600', color: '#0A1F3D', textAlign: 'center' }}>Something went wrong · حدث خطأ ما</Text>
-      <Pressable accessibilityRole="button" onPress={() => void retry()} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 18, backgroundColor: '#102A4C', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#F7F4EC' }} accessibilityRole="alert">
+      <Text style={{ fontSize: 18, fontWeight: '600', color: '#17263C', textAlign: 'center' }}>Something went wrong · حدث خطأ ما</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retry()} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 14, backgroundColor: '#C24E0C', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Try again · حاول مرة أخرى</Text>
       </Pressable>
     </View>
@@ -74,7 +75,7 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   const [queryClient] = useState(() => {
     // An account suspended or blocked mid-session: refresh /me so the gates show the restriction
     // screen (the API refuses everything else anyway).

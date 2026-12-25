@@ -25,7 +25,7 @@ function DocumentRow({ doc, first, onPress }: { doc: MedicalDocument; first: boo
   return (
     <PressableScale testID={`document-${doc.title}`} accessibilityRole="button" accessibilityLabel={doc.title} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: first ? 0 : 1, borderTopColor: colors.divider }}>
       <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={pdf ? 'mci:file-pdf-box' : 'mci:image-outline'} color="primary" />
+        <Icon name={pdf ? 'file-text' : 'image'} color="primary" />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <Text variant="callout" weight="semibold">{doc.title}</Text>
@@ -73,7 +73,7 @@ export default function Documents() {
           <Card padded={false}>
             {docs.data.length === 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg }}>
-                <Icon name="mci:file-document-outline" color="textTertiary" />
+                <Icon name="file-text" color="textTertiary" />
                 <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('documents.empty')}</Text>
               </View>
             ) : (

@@ -88,7 +88,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
               <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} />
               <Divider />
               <ListRow
-                icon="mci:creation-outline"
+                icon="message-circle-question-mark"
                 title={t('me.assistantName')}
                 subtitle={me.data?.profile.assistantName ?? t('me.assistantNameHint')}
                 onPress={() => {
@@ -101,11 +101,11 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
           ) : null}
           {experience === 'patient' ? (
             <>
-              <ListRow icon="mci:crown-outline" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" />
+              <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" />
               <Divider />
             </>
           ) : null}
-          <ListRow icon="mci:shield-lock-outline" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
+          <ListRow icon="lock-keyhole" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
           <Divider />
           <ListRow icon="lock" title={t('me.security')} subtitle={`${t('me.sessions')} · ${t('me.twoFactor')}`} onPress={() => router.push('/settings/security')} testID="open-security" />
           <Divider />
@@ -113,7 +113,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
         </View>
       </Card>
 
-      <Notice tone="info" icon="mci:shield-lock-outline" title={t('me.privacy')} body={t('me.privacyBody')} />
+      <Notice tone="info" icon="lock-keyhole" title={t('me.privacy')} body={t('me.privacyBody')} />
 
       <Section title={t('roles.switchRole')}>
         <Card padded={false}>

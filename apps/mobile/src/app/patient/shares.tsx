@@ -43,7 +43,7 @@ export default function Shares() {
                   <Badge label={t(`shares.status_${s.status}`)} tone={STATUS_TONE[s.status]} />
                 </View>
                 <Text variant="caption" color="textSecondary">{t('shares.shared', { date: formatDate(s.expiresAt, locale) })}</Text>
-                {s.aiAllowed ? <Badge label={t('shares.aiOn')} tone="accent" icon="mci:creation" /> : null}
+                {s.aiAllowed ? <Badge label={t('shares.aiOn')} tone="accent" icon="message-circle-question-mark" /> : null}
                 {s.status === 'ACTIVE' ? (
                   <Checkbox
                     testID={`share-wounds-${s.providerName}`}
@@ -55,7 +55,7 @@ export default function Shares() {
                   </Checkbox>
                 ) : null}
                 {s.status === 'ACTIVE' ? (
-                  <Button testID={`share-revoke-${s.providerName}`} label={t('shares.revoke')} variant="ghost" size="sm" fullWidth={false} icon="x-circle" onPress={() => confirmDestructive(t('shares.revokeConfirm'), { cancel: t('common.cancel'), confirm: t('shares.revoke') }, () => revoke.mutate(s.id))} />
+                  <Button testID={`share-revoke-${s.providerName}`} label={t('shares.revoke')} variant="ghost" size="sm" fullWidth={false} icon="circle-x" onPress={() => confirmDestructive(t('shares.revokeConfirm'), { cancel: t('common.cancel'), confirm: t('shares.revoke') }, () => revoke.mutate(s.id))} />
                 ) : null}
               </View>
             ))
@@ -74,7 +74,7 @@ export default function Shares() {
             <Card key={n.id} style={{ gap: spacing.sm }} testID={`clinical-note-${n.id}`}>
               <Text variant="callout" weight="semibold">{t(`copilot.doc_${n.docType}`)}</Text>
               <Text variant="caption" color="textSecondary">{t('shares.signedBy', { name: n.authorName ?? '—', date: formatDate(n.signedAt, locale) })}</Text>
-              <Badge label={t('shares.aiAssisted')} tone="accent" icon="mci:creation" />
+              <Badge label={t('shares.aiAssisted')} tone="accent" icon="message-circle-question-mark" />
               {n.simulated ? <Badge label={t('copilot.simulated')} tone="demo" /> : null}
               <NoteView note={n} />
             </Card>

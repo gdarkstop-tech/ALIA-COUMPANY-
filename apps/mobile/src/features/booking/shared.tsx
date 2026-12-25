@@ -1,11 +1,10 @@
 import type { TranslationKey } from '@ghayarly/i18n';
 import type { Appointment, AppointmentStatus } from '@ghayarly/shared';
-import { radii, spacing } from '@ghayarly/tokens';
+import { spacing } from '@ghayarly/tokens';
 import { View } from 'react-native';
 import { ApiError, errorKey } from '@/lib/api';
 import { ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
 import { Badge, Card, Icon, PressableScale, Text, type Tone } from '@/ui';
 
 /** Bookings are always shown in Cairo time (where every provider works), whatever the phone's zone. */
@@ -16,6 +15,20 @@ export const cairoDayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { t
 export const cairoDay = (iso: string, locale: string) => new Intl.DateTimeFormat(tag(locale), { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
 export const cairoShortDay = (iso: string, locale: string) => new Intl.DateTimeFormat(tag(locale), { timeZone: TZ, weekday: 'short', day: 'numeric' }).format(new Date(iso));
 export const cairoTime = (iso: string, locale: string) => new Intl.DateTimeFormat(tag(locale), { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+
+/** "5:00" and "PM" apart, so the hour can be set large. */
+export function cairoClock(iso: string, locale: string): { clock: string; period: string } {
+  const [clock = '', ...period] = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso)).split(/\s+/);
+  return { clock, period: period.join(' ') };
+}
+export const isTodayInCairo = (iso: string) => cairoDayKey(iso) === cairoDayKey(new Date().toISOString());
+
+export const counterpartName = (a: Appointment, locale: string) => (a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn);
+/** "Clinic visit" or, for a home visit, the nursing service itself. */
+export function useVisitTitle() {
+  const { t, locale } = useI18n();
+  return (a: Appointment) => (a.service ? (locale === 'ar' ? a.service.nameAr : a.service.nameEn) : t(`booking.kind_${a.kind}`));
+}
 
 export const STATUS_TONE: Record<AppointmentStatus, Tone> = {
   REQUESTED: 'warning',
@@ -37,32 +50,27 @@ export function bookingErrorKey(err: unknown): TranslationKey {
   return errorKey(err);
 }
 
-export function AppointmentCard({ a, onPress, testID }: { a: Appointment; onPress: () => void; testID?: string }) {
+/** One booking in a list of hairline rows (`Rows`): when, who, what. */
+export function AppointmentRow({ a, onPress, testID }: { a: Appointment; onPress: () => void; testID?: string }) {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
-  const counterpart = a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn;
+  const title = useVisitTitle();
+  const { clock, period } = cairoClock(a.startsAt, locale);
+  const name = counterpartName(a, locale);
   return (
-    <PressableScale testID={testID} accessibilityRole="button" onPress={onPress} scaleTo={0.99}>
-      <Card>
-        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
-          <View style={{ width: 52, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', paddingVertical: spacing.sm }}>
-            <Text variant="caption" color="primarySoftText" align="center">{cairoShortDay(a.startsAt, locale)}</Text>
-            <Text variant="footnote" weight="semibold" color="primarySoftText" align="center">{cairoTime(a.startsAt, locale)}</Text>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="callout" weight="semibold" numberOfLines={1}>{counterpart}</Text>
-            <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-              {t(`booking.kind_${a.kind}`)}
-              {a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : ''}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: 4, flexWrap: 'wrap' }}>
-              <Badge label={t(`booking.status_${a.status}`)} tone={STATUS_TONE[a.status]} />
-              <Badge label={ltr(a.reference)} tone="neutral" />
-            </View>
-          </View>
-          <Icon name="chevron-right" size={18} color="textTertiary" />
-        </View>
-      </Card>
+    <PressableScale testID={testID} accessibilityRole="button" accessibilityLabel={`${name}, ${cairoDay(a.startsAt, locale)} ${cairoTime(a.startsAt, locale)}, ${t(`booking.status_${a.status}`)}`} onPress={onPress} scaleTo={0.99} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', paddingVertical: spacing.lg }}>
+      <View style={{ width: 78 }}>
+        <Text variant="title3" tabular>
+          {clock}
+          <Text variant="caption" color="textTertiary"> {period}</Text>
+        </Text>
+        <Text variant="caption" color="textTertiary">{cairoShortDay(a.startsAt, locale)}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text variant="body" weight="semibold" numberOfLines={1}>{name}</Text>
+        <Text variant="footnote" color="textTertiary" numberOfLines={1}>{title(a)}</Text>
+      </View>
+      {a.status === 'CONFIRMED' ? null : <Badge label={t(`booking.status_${a.status}`)} tone={STATUS_TONE[a.status]} />}
+      <Icon name="chevron-right" size={18} color="textTertiary" />
     </PressableScale>
   );
 }
@@ -71,7 +79,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
   const { t, locale } = useI18n();
   const rows: [string, string, string][] = [
     ['calendar', t('booking.chooseDay'), `${cairoDay(a.startsAt, locale)} · ${cairoTime(a.startsAt, locale)}`],
-    ['mci:stethoscope', t('booking.chooseType'), t(`booking.kind_${a.kind}`) + (a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : '')],
+    ['stethoscope', t('booking.chooseType'), t(`booking.kind_${a.kind}`) + (a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : '')],
     ['user', t('booking.whoFor'), a.patient.displayName],
     ['credit-card', t('booking.price'), money(a.pricePiasters, locale)],
     ['hash', t('booking.reference'), ltr(a.reference)],
@@ -80,7 +88,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
   if (clinic) rows.push(['map-pin', t('booking.clinicAddress'), clinic]);
   if (a.visit) {
     const where = [a.visit.address, a.visit.district, a.visit.city, t(`governorate.${a.visit.governorate}` as TranslationKey)].filter(Boolean).join('، ');
-    rows.push(['home', t('booking.visitAddress'), where]);
+    rows.push(['house', t('booking.visitAddress'), where]);
     if (a.visit.contactPhone) rows.push(['phone', t('booking.contactPhone'), ltr(a.visit.contactPhone)]);
   }
   return (
@@ -88,7 +96,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
       <View style={{ gap: spacing.md }}>
         {rows.map(([icon, label, value]) => (
           <View key={label} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-            <Icon name={icon as 'calendar'} size={18} color="textTertiary" />
+            <Icon name={icon as 'calendar'} size={20} color="textTertiary" />
             <View style={{ flex: 1 }}>
               <Text variant="caption" color="textTertiary">{label}</Text>
               <Text variant="callout">{value}</Text>

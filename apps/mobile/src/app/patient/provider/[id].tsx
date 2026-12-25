@@ -55,7 +55,7 @@ export default function ProviderProfile() {
         <View style={{ alignItems: 'center', gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
             <Text variant="title2" align="center" testID="provider-name">{name}</Text>
-            <Icon name="mci:check-decagram" size={20} color="primary" />
+            <Icon name="badge-check" size={20} color="primary" />
           </View>
           <Text variant="callout" color="textSecondary" align="center">
             {p.specialty ? t(`specialty.${p.specialty}`) : t('roles.NURSE')}
@@ -65,7 +65,7 @@ export default function ProviderProfile() {
         <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'center' }}>
           <Badge label={t('care.verified')} tone="primary" icon="shield" />
           <Badge label={t(`availability.${p.availabilityStatus as 'AWAY'}`)} tone={availabilityTone(p.availabilityStatus, p.acceptingNewPatients)} />
-          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="mci:flask-outline" /> : null}
+          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="flask-conical" /> : null}
         </View>
       </Animated.View>
 
@@ -83,7 +83,7 @@ export default function ProviderProfile() {
         {[
           [t('common.years', { count: p.yearsExperience }), t('provider.yearsExperience'), 'award'],
           [String(p.verifiedCredentialCount), t('care.verifiedCredentials'), 'shield'],
-          [p.completedVisits > 0 ? String(p.completedVisits) : '—', p.completedVisits > 0 ? t('care.completedVisitsLabel') : t('care.newOnPlatform'), 'check-circle'],
+          [p.completedVisits > 0 ? String(p.completedVisits) : '—', p.completedVisits > 0 ? t('care.completedVisitsLabel') : t('care.newOnPlatform'), 'circle-check'],
         ].map(([value, label, icon]) => (
           <Card key={label} style={{ flex: 1, padding: spacing.md, alignItems: 'center' }}>
             <Icon name={icon as 'award'} size={18} color="primary" />
@@ -99,7 +99,7 @@ export default function ProviderProfile() {
             {bio ? <Text variant="callout" color="textSecondary">{bio}</Text> : null}
             {p.currentAffiliation ? (
               <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-                <Icon name="mci:hospital-building" size={18} color="textTertiary" />
+                <Icon name="hospital" size={18} color="textTertiary" />
                 <Text variant="footnote">{p.currentAffiliation}</Text>
               </View>
             ) : null}
@@ -137,7 +137,7 @@ export default function ProviderProfile() {
           <Card padded={false}>
             {p.bookingOptions.filter((o) => o.kind !== 'NURSE_HOME_VISIT').map((o, i) => (
               <View key={o.offeringId} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-                <Icon name={o.kind === 'DOCTOR_CLINIC' ? 'mci:hospital-building' : o.kind === 'DOCTOR_ONLINE' ? 'video' : 'home'} color={o.bookable ? 'primary' : 'textTertiary'} />
+                <Icon name={o.kind === 'DOCTOR_CLINIC' ? 'hospital' : o.kind === 'DOCTOR_ONLINE' ? 'video' : 'house'} color={o.bookable ? 'primary' : 'textTertiary'} />
                 <View style={{ flex: 1 }}>
                   <Text variant="callout" weight="medium">{t(`booking.kind_${o.kind}`)}</Text>
                   <Text variant="caption" color="textTertiary">
@@ -156,7 +156,7 @@ export default function ProviderProfile() {
           <Card padded={false}>
             {p.services.map((s, i) => (
               <View key={s.serviceId} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-                <Icon name="mci:medical-bag" color="primary" />
+                <Icon name="briefcase-medical" color="primary" />
                 <View style={{ flex: 1 }}>
                   <Text variant="callout" weight="medium">{pickL(s, 'name')}</Text>
                   <Text variant="caption" color="textTertiary">{t('common.minutes', { count: s.durationMinutes })}</Text>

@@ -18,7 +18,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
   return (
     <View style={{ gap: spacing.xs + 2 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text variant="footnote" weight="semibold" color="textSecondary">
+        <Text variant="footnote" weight="medium">
           {label}
         </Text>
         {optional ? (
@@ -38,7 +38,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
           minHeight: touchTarget.min + 4,
           borderRadius: radii.md,
           borderWidth: 1,
-          borderColor: error ? colors.danger : colors.border,
+          borderColor: error ? colors.danger : colors.borderControl,
           backgroundColor: colors.surface,
           paddingHorizontal: spacing.lg,
           flexDirection: 'row',
@@ -47,7 +47,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
         }}
       >
         <Text color={current ? 'text' : 'textTertiary'}>{current?.label ?? placeholder ?? '—'}</Text>
-        <Icon name="chevron-down" size={18} color="textTertiary" />
+        <Icon name="chevron-down" size={20} color="textTertiary" />
       </PressableScale>
       {error ? (
         <Text variant="caption" color="danger">
@@ -76,11 +76,11 @@ export function Select<T extends string>({ label, value, options, onChange, plac
                   minHeight: touchTarget.min,
                   paddingHorizontal: spacing.lg,
                   borderRadius: radii.md,
-                  backgroundColor: selected ? colors.accentSoft : 'transparent',
+                  backgroundColor: selected ? colors.primarySoft : 'transparent',
                 }}
               >
                 <View style={{ flex: 1, paddingVertical: spacing.sm }}>
-                  <Text weight={selected ? 'semibold' : 'regular'} color={selected ? 'accentText' : 'text'}>
+                  <Text weight={selected ? 'semibold' : 'regular'} color={selected ? 'primarySoftText' : 'text'}>
                     {o.label}
                   </Text>
                   {o.description ? (
@@ -89,7 +89,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
                     </Text>
                   ) : null}
                 </View>
-                {selected ? <Icon name="check" size={18} color="accentText" /> : null}
+                {selected ? <Icon name="check" size={20} color="primary" /> : null}
               </PressableScale>
             );
           })}

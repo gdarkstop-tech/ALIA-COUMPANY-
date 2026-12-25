@@ -20,11 +20,11 @@ export const TextField = forwardRef<TextInput, Props>(function TextField({ label
   const { t, isRTL } = useI18n();
   const [focused, setFocused] = useState(false);
   const [reveal, setReveal] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.danger : focused ? colors.primary : colors.borderControl;
   return (
     <View style={{ gap: spacing.xs + 2 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text variant="footnote" weight="semibold" color="textSecondary">
+        <Text variant="footnote" weight="medium">
           {label}
         </Text>
         {optional ? (
@@ -79,7 +79,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField({ label
         />
         {secureTextEntry ? (
           <Pressable accessibilityRole="button" accessibilityLabel={reveal ? t('common.hidePassword') : t('common.showPassword')} onPress={() => setReveal((v) => !v)} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={reveal ? 'eye-off' : 'eye'} size={18} color="textTertiary" />
+            <Icon name={reveal ? 'eye-off' : 'eye'} size={20} color="textTertiary" />
           </Pressable>
         ) : null}
       </View>

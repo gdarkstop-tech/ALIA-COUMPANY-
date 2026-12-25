@@ -79,7 +79,7 @@ export default function AddFamilyMember() {
       {basis ? (
         <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Icon name="mci:shield-account-outline" color="primary" />
+            <Icon name="shield-user" color="primary" />
             <Text variant="callout" weight="semibold">{t('family.consentTitle')}</Text>
           </View>
           {!minor ? (

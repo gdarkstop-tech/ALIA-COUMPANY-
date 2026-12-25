@@ -6,8 +6,10 @@ import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
 /**
- * primary  — navy, the default structural action.
- * accent   — TetraSol orange: reserve for the ONE hero call-to-action on a screen.
+ * primary   — the ONE main action of a screen, in the action orange. At size `sm` (repeated in lists) it takes the
+ *             role colour instead, so a list never turns orange.
+ * accent    — the same orange at every size.
+ * secondary — outlined, for everything next to the main action.
  */
 type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger' | 'soft';
 
@@ -29,15 +31,15 @@ export type ButtonProps = {
 export function Button({ label, onPress, variant = 'primary', size = 'lg', icon, iconEnd, loading, disabled, fullWidth = true, style, testID, accessibilityHint }: ButtonProps) {
   const { colors } = useTheme();
   const palette: Record<Variant, { bg: string; fg: keyof typeof colors; border?: string }> = {
-    primary: { bg: colors.primary, fg: 'textOnPrimary' },
+    primary: size === 'sm' ? { bg: colors.primary, fg: 'textOnPrimary' } : { bg: colors.accent, fg: 'textOnAccent' },
     accent: { bg: colors.accent, fg: 'textOnAccent' },
-    secondary: { bg: colors.surface, fg: 'text', border: colors.borderStrong },
+    secondary: { bg: 'transparent', fg: 'text', border: colors.borderStrong },
     ghost: { bg: 'transparent', fg: 'primary' },
     danger: { bg: colors.dangerSoft, fg: 'danger' },
     soft: { bg: colors.primarySoft, fg: 'primarySoftText' },
   };
   const p = palette[variant];
-  // Every size meets the 44 pt minimum (Apple HIG); md/lg follow the 48/56 dp tokens.
+  // Every size meets the 44 pt minimum (Apple HIG); md/lg follow the touch target tokens.
   const height = size === 'lg' ? touchTarget.comfortable : size === 'md' ? touchTarget.min : 44;
   return (
     <PressableScale
@@ -53,7 +55,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'lg', icon,
         {
           minHeight: height,
           paddingHorizontal: size === 'sm' ? spacing.md : spacing.xl,
-          borderRadius: radii.lg,
+          borderRadius: size === 'sm' ? radii.md : radii.lg,
           backgroundColor: p.bg,
           borderWidth: p.border ? 1 : 0,
           borderColor: p.border,
@@ -70,11 +72,11 @@ export function Button({ label, onPress, variant = 'primary', size = 'lg', icon,
         <ActivityIndicator color={colors[p.fg]} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          {icon ? <Icon name={icon} size={size === 'sm' ? 16 : 18} color={p.fg} /> : null}
-          <Text variant={size === 'sm' ? 'footnote' : 'callout'} weight="semibold" color={p.fg}>
+          {icon ? <Icon name={icon} size={size === 'sm' ? 17 : 20} color={p.fg} /> : null}
+          <Text variant={size === 'sm' ? 'footnote' : 'body'} weight="semibold" color={p.fg}>
             {label}
           </Text>
-          {iconEnd ? <Icon name={iconEnd} size={18} color={p.fg} /> : null}
+          {iconEnd ? <Icon name={iconEnd} size={20} color={p.fg} /> : null}
         </View>
       )}
     </PressableScale>

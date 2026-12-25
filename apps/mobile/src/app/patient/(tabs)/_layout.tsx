@@ -9,9 +9,9 @@ export default function PatientTabs() {
   return (
     <InsideTabs.Provider value={true}>
       <Tabs screenOptions={options}>
-        <Tabs.Screen name="index" options={{ title: t('nav.home'), tabBarIcon: tabIcon('home'), tabBarButtonTestID: 'tab-home' }} />
-        <Tabs.Screen name="health" options={{ title: t('nav.health'), tabBarIcon: tabIcon('heart'), tabBarButtonTestID: 'tab-health' }} />
-        <Tabs.Screen name="care" options={{ title: t('nav.care'), tabBarIcon: tabIcon('search'), tabBarButtonTestID: 'tab-care' }} />
+        <Tabs.Screen name="index" options={{ title: t('nav.home'), tabBarIcon: tabIcon('house'), tabBarButtonTestID: 'tab-home' }} />
+        <Tabs.Screen name="health" options={{ title: t('nav.health'), tabBarIcon: tabIcon('heart-pulse'), tabBarButtonTestID: 'tab-health' }} />
+        <Tabs.Screen name="appointments" options={{ title: t('nav.appointments'), tabBarIcon: tabIcon('calendar-days'), tabBarButtonTestID: 'tab-appointments' }} />
         <Tabs.Screen name="store" options={{ title: t('nav.store'), tabBarIcon: tabIcon('shopping-bag'), tabBarButtonTestID: 'tab-store' }} />
         <Tabs.Screen name="me" options={{ title: t('nav.me'), tabBarIcon: tabIcon('user'), tabBarButtonTestID: 'tab-me' }} />
       </Tabs>

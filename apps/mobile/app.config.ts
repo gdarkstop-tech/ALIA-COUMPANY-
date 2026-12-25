@@ -65,7 +65,7 @@ const withReleaseHardening: ConfigPlugin = (cfg) =>
   });
 
 /** canvas / night: the app's own page colours (packages/tokens), so the splash hands over without a flash. */
-const BRAND = { navy: '#0A1F3D', canvas: '#F1F4F9', night: '#07152A' } as const;
+const BRAND = { navy: '#0A1D3D', canvas: '#F7F4EC', night: '#101820' } as const;
 /** Soft cream of the official Dress My Wound glass icon (adaptive-icon background fallback colour). */
 const DMW_CREAM = '#FFF7EE';
 

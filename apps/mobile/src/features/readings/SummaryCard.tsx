@@ -55,7 +55,7 @@ export function SummaryCard({ patientId, days, status, latest }: { patientId: st
   return (
     <Card style={{ gap: spacing.md }} testID="health-summary">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name="mci:creation" color="accent" />
+        <Icon name="message-circle-question-mark" color="accent" />
         <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('readings.summaryTitle')}</Text>
         <Badge label={t('readings.badge_AI')} tone="accent" />
       </View>
@@ -82,7 +82,7 @@ export function SummaryCard({ patientId, days, status, latest }: { patientId: st
               <Text variant="footnote" color="textSecondary">{t('readings.summaryWriting')}</Text>
             </View>
           ) : (
-            <Button testID="health-summary-create" label={t('readings.summaryCreate', { days })} icon="mci:creation" variant="secondary" onPress={() => create.mutate()} disabled={status.allowance?.remaining === 0} />
+            <Button testID="health-summary-create" label={t('readings.summaryCreate', { days })} icon="message-circle-question-mark" variant="secondary" onPress={() => create.mutate()} disabled={status.allowance?.remaining === 0} />
           )}
         </View>
       )}
@@ -90,7 +90,7 @@ export function SummaryCard({ patientId, days, status, latest }: { patientId: st
       {latest?.status === 'REFUSED' ? <Notice tone="info" body={t('readings.summaryStatus_REFUSED')} /> : null}
       {latest?.status === 'COMPLETED' && latest.content ? (
         <View style={{ gap: spacing.md }} testID="health-summary-content">
-          <Notice tone="warning" icon="mci:creation" body={t('readings.summaryLabel')} />
+          <Notice tone="warning" icon="message-circle-question-mark" body={t('readings.summaryLabel')} />
           {latest.simulated ? <Badge label={t('readings.summarySimulated')} tone="demo" testID="health-summary-simulated" /> : null}
           <Text variant="caption" color="textTertiary">{t('readings.summaryWritten', { date: formatDate(latest.createdAt, locale), days: latest.periodDays })}</Text>
           {latest.content.points.map((p, i) => (

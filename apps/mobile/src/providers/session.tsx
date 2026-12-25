@@ -16,6 +16,12 @@ export function activeExperience(me: MeResponse | undefined): Role | null {
   return me.roles.find((r) => r === 'PATIENT' || r === 'DOCTOR' || r === 'NURSE') ?? me.roles[0] ?? null;
 }
 
+/** The store tab of whoever is signed in: patients and clinicians have separate tab bars. */
+export function useStoreHref(): '/patient/store' | '/clinician/store' {
+  const role = activeExperience(useMe().data);
+  return role === 'DOCTOR' || role === 'NURSE' ? '/clinician/store' : '/patient/store';
+}
+
 export function useSignOut() {
   const qc = useQueryClient();
   return useCallback(async () => {

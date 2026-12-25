@@ -15,7 +15,7 @@ export function EmergencyNotice({ compact }: { compact?: boolean }) {
   const number = EMERGENCY_NUMBERS.ambulance;
   return (
     <View testID="emergency-notice" accessibilityRole="summary" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.dangerSoft, borderRadius: radii.lg, padding: compact ? spacing.md : spacing.lg }}>
-      <Icon name="mci:ambulance" size={20} color="danger" />
+      <Icon name="ambulance" size={20} color="danger" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="footnote" weight="semibold" color="danger">
           {t('safety.emergencyTitle')}

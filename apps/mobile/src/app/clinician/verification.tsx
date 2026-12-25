@@ -20,7 +20,7 @@ export default function Verification() {
   const submit = useMutation({ mutationFn: () => api.provider.submit(), onSuccess: async (d) => { await setMine(d); toast(t('provider.submitted')); } });
   const remove = useMutation({ mutationFn: (id: string) => api.provider.removeCredential(id), onSuccess: setMine });
 
-  if (mine.isPending) return <Screen><LoadingScreen /></Screen>;
+  if (mine.isPending) return <Screen header={<Header back title={t('provider.verificationTitle')} />}><LoadingScreen /></Screen>;
   if (mine.error) return <Screen><ErrorState message={t(errorKey(mine.error))} onRetry={() => void mine.refetch()} /></Screen>;
   const m = mine.data;
   if (!m.profile) return <Screen><Button label={t('provider.startOnboarding')} onPress={() => router.replace('/onboarding/provider')} /></Screen>;
@@ -29,11 +29,11 @@ export default function Verification() {
   const tone = verificationTone(status) as Tone;
 
   return (
-    <Screen testID="verification-screen" header={<Header title={t('provider.verificationTitle')} />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
+    <Screen testID="verification-screen" header={<Header back title={t('provider.verificationTitle')} />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
       <Card tone={status === 'APPROVED' ? 'primary' : 'surface'}>
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name={status === 'APPROVED' ? 'mci:check-decagram' : status === 'REJECTED' ? 'x-circle' : 'mci:shield-search'} size={28} color={tone === 'success' ? 'success' : tone === 'danger' ? 'danger' : 'info'} />
+            <Icon name={status === 'APPROVED' ? 'badge-check' : status === 'REJECTED' ? 'circle-x' : 'search-check'} size={28} color={tone === 'success' ? 'success' : tone === 'danger' ? 'danger' : 'info'} />
             <Text variant="title3" style={{ flex: 1 }} testID="verification-status">{t(`provider.status_${status}`)}</Text>
           </View>
           <Text variant="footnote" color="textSecondary">{t(`provider.statusBody_${status}`)}</Text>
@@ -82,13 +82,13 @@ export default function Verification() {
             ))
           )}
         </Card>
-        <Notice tone="info" icon="upload-cloud" body={t('provider.documentNotUploaded')} />
+        <Notice tone="info" icon="cloud-upload" body={t('provider.documentNotUploaded')} />
       </Section>
 
       {submit.error ? <Notice tone="danger" body={t(errorKey(submit.error))} /> : null}
       {m.canSubmit ? <Button testID="submit-verification" label={t('provider.submit')} icon="send" loading={submit.isPending} onPress={() => submit.mutate()} /> : null}
 
-      <Section title={t('provider.profileDetails')} action={<Button label={t('common.edit')} icon="edit-2" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/clinician/profile-edit')} />}>
+      <Section title={t('provider.profileDetails')} action={<Button label={t('common.edit')} icon="pencil" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/clinician/profile-edit')} />}>
         <Card>
           <View style={{ gap: spacing.sm }}>
             <Text variant="callout" weight="semibold">{pickL(p, 'displayName')}</Text>

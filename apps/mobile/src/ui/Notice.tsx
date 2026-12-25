@@ -10,15 +10,15 @@ export function Notice({ tone = 'info', icon, title, body, children, testID }: {
   const { colors } = useTheme();
   const map = {
     info: [colors.infoSoft, 'info', 'info'],
-    warning: [colors.warningSoft, 'warning', 'alert-triangle'],
-    demo: [colors.demoSoft, 'demo', 'mci:flask-outline'],
-    success: [colors.successSoft, 'success', 'check-circle'],
-    danger: [colors.dangerSoft, 'danger', 'alert-octagon'],
+    warning: [colors.warningSoft, 'warning', 'triangle-alert'],
+    demo: [colors.demoSoft, 'demo', 'flask-conical'],
+    success: [colors.successSoft, 'success', 'circle-check'],
+    danger: [colors.dangerSoft, 'danger', 'octagon-alert'],
   } as const;
   const [bg, fg, defIcon] = map[tone];
   return (
     <View testID={testID} accessibilityRole="summary" style={{ flexDirection: 'row', gap: spacing.md, backgroundColor: bg, borderRadius: radii.lg, borderWidth: 1, borderColor: `${colors[fg]}2E`, padding: spacing.lg }}>
-      <Icon name={icon ?? (defIcon as IconName)} size={18} color={fg} />
+      <Icon name={icon ?? (defIcon as IconName)} size={20} color={fg} />
       <View style={{ flex: 1, gap: 2 }}>
         {title ? (
           <Text variant="footnote" weight="semibold" color={fg}>

@@ -83,7 +83,7 @@ function AiCard({ doc, status }: { doc: MedicalDocumentDetail; status: DocumentA
             <Text variant="footnote" color="textSecondary">{t('documents.aiReading')}</Text>
           </View>
         ) : (
-          <Button testID="document-ai-read" label={t('documents.aiRead')} icon="mci:text-recognition" onPress={() => read.mutate()} disabled={status.allowance?.remaining === 0} />
+          <Button testID="document-ai-read" label={t('documents.aiRead')} icon="scan-text" onPress={() => read.mutate()} disabled={status.allowance?.remaining === 0} />
         )}
       </View>
     );
@@ -91,7 +91,7 @@ function AiCard({ doc, status }: { doc: MedicalDocumentDetail; status: DocumentA
   return (
     <Card style={{ gap: spacing.md }} testID="document-ai">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name="mci:creation" color="accent" />
+        <Icon name="message-circle-question-mark" color="accent" />
         <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('documents.aiTitle')}</Text>
       </View>
       {body}
@@ -127,7 +127,7 @@ export default function DocumentDetail() {
     <Screen testID="document-detail" header={<Header back title={d.title} subtitle={t(`documents.kind_${d.kind}`)} />} refreshing={doc.isRefetching} onRefresh={() => void doc.refetch()}>
       <Card style={{ gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Icon name={d.contentType === 'application/pdf' ? 'mci:file-pdf-box' : 'mci:image-outline'} size={28} color="primary" />
+          <Icon name={d.contentType === 'application/pdf' ? 'file-text' : 'image'} size={28} color="primary" />
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="callout" weight="semibold">{d.title}</Text>
             <Text variant="caption" color="textSecondary">
@@ -145,7 +145,7 @@ export default function DocumentDetail() {
 
       {d.results.length ? (
         <Section title={t('documents.reviewTitle')} testID="document-review">
-          <Notice tone="warning" icon="mci:creation" body={t('documents.reviewBody')} />
+          <Notice tone="warning" icon="message-circle-question-mark" body={t('documents.reviewBody')} />
           {x?.simulated ? <Badge label={t('documents.simulated')} tone="demo" testID="document-simulated" /> : null}
           {x?.completedAt ? <Text variant="caption" color="textTertiary">{t('documents.readOn', { date: formatDate(x.completedAt, locale) })}{x.labName ? ` · ${x.labName}` : ''}</Text> : null}
           {review.error ? <Notice tone="danger" body={t(documentErrorKey(review.error))} /> : null}

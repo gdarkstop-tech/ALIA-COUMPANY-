@@ -11,9 +11,9 @@ import { useTheme } from '@/providers/theme';
 import { Badge, Card, Header, Icon, Notice, Screen, Text, type IconName } from '@/ui';
 
 const OPTIONS: { role: SelfSelectableRole; icon: IconName }[] = [
-  { role: 'PATIENT', icon: 'mci:account-heart-outline' },
-  { role: 'DOCTOR', icon: 'mci:stethoscope' },
-  { role: 'NURSE', icon: 'mci:medical-bag' },
+  { role: 'PATIENT', icon: 'heart-handshake' },
+  { role: 'DOCTOR', icon: 'stethoscope' },
+  { role: 'NURSE', icon: 'briefcase-medical' },
 ];
 
 export default function RoleSelection() {

@@ -34,7 +34,7 @@ export default function NurseServices() {
       ) : services.error ? (
         <ErrorState message={t(errorKey(services.error))} onRetry={() => void services.refetch()} />
       ) : services.data.length === 0 ? (
-        <EmptyState icon="mci:medical-bag" title={t('provider.servicesTitle')} body={t('app.comingNext')} />
+        <EmptyState icon="briefcase-medical" title={t('provider.servicesTitle')} body={t('app.comingNext')} />
       ) : (
         <>
           {services.data.some((s) => s.isDemo) ? <Notice tone="demo" body={t('provider.demoPrices')} /> : null}
@@ -49,7 +49,7 @@ export default function NurseServices() {
                     <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', marginTop: 2 }}>
                       <Badge label={t('common.minutes', { count: s.durationMinutes })} />
                       <Badge label={money(s.pricePiasters ?? s.basePricePiasters, locale)} tone="primary" />
-                      {s.requiresClinicalAuthorization ? <Badge label={t('provider.requiresAuthorization')} tone="warning" icon="alert-circle" /> : null}
+                      {s.requiresClinicalAuthorization ? <Badge label={t('provider.requiresAuthorization')} tone="warning" icon="circle-alert" /> : null}
                     </View>
                   </View>
                   <View style={{ paddingTop: 2, borderRadius: radii.pill }}>

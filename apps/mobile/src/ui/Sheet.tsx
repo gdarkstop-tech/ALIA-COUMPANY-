@@ -30,7 +30,7 @@ export function Sheet({ visible, onClose, title, children, testID }: { visible: 
           {/* flexShrink lets the content scroll inside the 85 % cap instead of overflowing past the screen. */}
           <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', flexShrink: 1 }}>
             <View style={{ alignItems: 'center', paddingTop: spacing.sm }}>
-              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
+              <View style={{ width: 44, height: 3, backgroundColor: colors.brass, opacity: 0.7 }} />
             </View>
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.xl, paddingTop: spacing.md }}>

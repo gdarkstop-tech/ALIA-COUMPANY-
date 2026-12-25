@@ -6,6 +6,7 @@ import { useCart } from '@/features/store/hooks';
 import { api, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
+import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
 import { Badge, Button, Card, EmptyState, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Text } from '@/ui';
 
@@ -13,6 +14,7 @@ export default function Cart() {
   const { t, pickL, locale } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
+  const storeHref = useStoreHref();
   const qc = useQueryClient();
   const cart = useCart();
   const update = useMutation({
@@ -42,13 +44,13 @@ export default function Cart() {
       ) : cart.error ? (
         <ErrorState message={t(errorKey(cart.error))} onRetry={() => void cart.refetch()} />
       ) : cart.data.lines.length === 0 ? (
-        <EmptyState icon="shopping-cart" title={t('store.cartEmpty')} actionLabel={t('home.openStore')} onAction={() => router.replace('/patient/store')} />
+        <EmptyState icon="shopping-bag" title={t('store.cartEmpty')} actionLabel={t('home.openStore')} onAction={() => router.replace(storeHref)} />
       ) : (
         cart.data.lines.map((l) => (
           <Card key={l.id} testID={`cart-line-${l.productSlug}`}>
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
               <View style={{ width: 56, height: 56, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="mci:bandage" size={24} color="primary" />
+                <Icon name="bandage" size={24} color="primary" />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text variant="callout" weight="semibold">{pickL(l, 'productName')}</Text>

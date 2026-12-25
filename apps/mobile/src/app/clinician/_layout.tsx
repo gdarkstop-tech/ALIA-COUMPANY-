@@ -1,15 +1,24 @@
 import { Stack } from 'expo-router';
 import { ConsentGate } from '@/features/compliance/ConsentGate';
+import { SessionRoleTheme } from '@/features/RoleLayout';
 import { useTheme } from '@/providers/theme';
 
-export default function ClinicianLayout() {
+function ClinicianStack() {
   const { colors } = useTheme();
   return (
-    <ConsentGate>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="add-credential" options={{ presentation: 'modal' }} />
-      </Stack>
-    </ConsentGate>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="add-credential" options={{ presentation: 'modal' }} />
+    </Stack>
+  );
+}
+
+export default function ClinicianLayout() {
+  return (
+    <SessionRoleTheme>
+      <ConsentGate>
+        <ClinicianStack />
+      </ConsentGate>
+    </SessionRoleTheme>
   );
 }

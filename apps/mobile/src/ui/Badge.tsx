@@ -20,9 +20,9 @@ export function Badge({ label, tone = 'neutral', icon, testID }: { label: string
   } as const;
   const [bg, fg] = map[tone];
   return (
-    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bg, borderRadius: radii.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3, alignSelf: 'flex-start' }}>
-      {icon ? <Icon name={icon} size={12} color={fg} /> : null}
-      <Text variant="caption" weight="semibold" color={fg}>
+    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bg, borderRadius: radii.xs, paddingHorizontal: spacing.sm, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      {icon ? <Icon name={icon} size={13} color={fg} /> : null}
+      <Text variant="caption" weight="medium" color={fg}>
         {label}
       </Text>
     </View>

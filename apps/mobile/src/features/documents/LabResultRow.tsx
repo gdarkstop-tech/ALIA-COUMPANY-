@@ -39,13 +39,13 @@ export function LabResultRow({ result, onConfirm, onCorrect, onReject, busy, fir
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge label={t(`documents.review_${result.reviewStatus}`)} tone={pending ? 'accent' : 'neutral'} />
         {result.provenance ? <Badge label={t(`health.provenance_${result.provenance}`)} tone={provenanceTone(result.provenance)} /> : null}
-        {result.corrected ? <Badge label={t('documents.corrected')} icon="edit-2" /> : null}
+        {result.corrected ? <Badge label={t('documents.corrected')} icon="pencil" /> : null}
       </View>
       {result.printedCritical ? <Notice tone="danger" body={t('documents.critical', { number: EMERGENCY_NUMBERS.ambulance })} testID={`lab-critical-${result.testName}`} /> : null}
       {pending && onConfirm ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radii.md, padding: spacing.sm }}>
           <Button testID={`lab-confirm-${result.testName}`} label={t('documents.confirm')} icon="check" size="sm" fullWidth={false} onPress={onConfirm} disabled={busy} />
-          <Button testID={`lab-correct-${result.testName}`} label={t('documents.correct')} icon="edit-2" variant="secondary" size="sm" fullWidth={false} onPress={onCorrect} disabled={busy} />
+          <Button testID={`lab-correct-${result.testName}`} label={t('documents.correct')} icon="pencil" variant="secondary" size="sm" fullWidth={false} onPress={onCorrect} disabled={busy} />
           <Button testID={`lab-reject-${result.testName}`} label={t('documents.reject')} icon="x" variant="ghost" size="sm" fullWidth={false} onPress={onReject} disabled={busy} />
         </View>
       ) : null}

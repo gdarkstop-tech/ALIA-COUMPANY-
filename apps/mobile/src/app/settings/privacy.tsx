@@ -123,12 +123,12 @@ export default function PrivacyCenter() {
       </Card>
       {record.error ? <Notice tone="danger" body={t(consentErrorKey(record.error))} /> : null}
 
-      <Notice tone="info" icon="mci:shield-lock-outline" title={t('privacy.dataSummaryTitle')} body={t('privacy.dataSummaryBody')} />
+      <Notice tone="info" icon="lock-keyhole" title={t('privacy.dataSummaryTitle')} body={t('privacy.dataSummaryBody')} />
       <Text variant="caption" color="textTertiary">{t('privacy.noTracking')}</Text>
 
       <Card padded={false}>
         <View style={{ paddingHorizontal: spacing.lg }}>
-          <ListRow icon="mci:shield-account-outline" title={t('wounds.permissionsTitle')} subtitle={t('wounds.permissionsCardBody')} onPress={() => router.push('/patient/wounds/permissions' as Href)} testID="open-wound-permissions-privacy" />
+          <ListRow icon="shield-user" title={t('wounds.permissionsTitle')} subtitle={t('wounds.permissionsCardBody')} onPress={() => router.push('/patient/wounds/permissions' as Href)} testID="open-wound-permissions-privacy" />
         </View>
       </Card>
 
@@ -139,7 +139,7 @@ export default function PrivacyCenter() {
             <Divider />
             <ListRow icon="file-text" title={t('legal.terms')} onPress={() => router.push('/legal/terms' as Href)} />
             <Divider />
-            <ListRow icon="mci:medical-bag" title={t('legal.medicalDisclaimer')} onPress={() => router.push('/legal/medical-disclaimer' as Href)} />
+            <ListRow icon="briefcase-medical" title={t('legal.medicalDisclaimer')} onPress={() => router.push('/legal/medical-disclaimer' as Href)} />
           </View>
         </Card>
       </Section>

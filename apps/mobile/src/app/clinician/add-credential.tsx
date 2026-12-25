@@ -42,7 +42,7 @@ export default function AddCredential() {
       <TextField testID="credential-identifier" label={t('provider.credentialIdentifier')} value={identifier} onChangeText={setIdentifier} autoCapitalize="characters" ltr />
       <TextField label={t('provider.issuedOn')} optional placeholder="YYYY-MM-DD" value={issuedOn} onChangeText={(v) => setIssuedOn(maskDate(v))} keyboardType="number-pad" ltr />
       <TextField label={t('provider.expiresOn')} optional placeholder="YYYY-MM-DD" value={expiresOn} onChangeText={(v) => setExpiresOn(maskDate(v))} keyboardType="number-pad" ltr />
-      <Notice tone="info" icon="upload-cloud" body={t('provider.documentNotUploaded')} />
+      <Notice tone="info" icon="cloud-upload" body={t('provider.documentNotUploaded')} />
     </Screen>
   );
 }

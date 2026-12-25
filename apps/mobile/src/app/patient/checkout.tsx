@@ -108,7 +108,7 @@ export default function Checkout() {
         <ErrorState message={t(errorKey(preview.error))} onRetry={() => void preview.refetch()} />
       ) : p ? (
         <>
-          {p.payment.simulated ? <Notice tone="warning" icon="alert-triangle" title={t('store.simulatedTitle')} body={t('store.simulatedBody')} testID="simulated-notice" /> : null}
+          {p.payment.simulated ? <Notice tone="warning" icon="triangle-alert" title={t('store.simulatedTitle')} body={t('store.simulatedBody')} testID="simulated-notice" /> : null}
           {p.notices.includes('CONTAINS_SYNTHETIC_DEMO_ITEMS') ? <Notice tone="demo" body={t('store.demoProductNotice')} /> : null}
           <Section title={t('store.cart')}>
             <Card padded={false}>

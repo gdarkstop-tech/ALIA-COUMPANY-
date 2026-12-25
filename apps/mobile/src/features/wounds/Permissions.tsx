@@ -117,7 +117,7 @@ export function PermissionCard({ patientId, perms, state }: { patientId: string;
                 variant="ghost"
                 size="sm"
                 fullWidth={false}
-                icon="x-circle"
+                icon="circle-x"
                 loading={decide.isPending && decide.variables === 'WITHDRAW'}
                 onPress={() => confirmDestructive(t(`wounds.withdrawConfirm_${state.purpose}`), { cancel: t('common.cancel'), confirm: t('wounds.withdraw') }, () => decide.mutate('WITHDRAW'))}
               />

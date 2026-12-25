@@ -55,7 +55,7 @@ function Request({ r, canDecide }: { r: WoundPresentationView; canDecide: boolea
         </View>
       ) : null}
       {canDecide && open && r.status !== 'AWAITING_PATIENT' ? (
-        <Button testID="wound-request-withdraw" label={t('wounds.withdrawRequest')} variant="ghost" size="sm" fullWidth={false} icon="x-circle" loading={withdraw.isPending} onPress={() => confirmDestructive(t('wounds.withdrawRequestConfirm'), { cancel: t('common.cancel'), confirm: t('wounds.withdraw') }, () => withdraw.mutate())} />
+        <Button testID="wound-request-withdraw" label={t('wounds.withdrawRequest')} variant="ghost" size="sm" fullWidth={false} icon="circle-x" loading={withdraw.isPending} onPress={() => confirmDestructive(t('wounds.withdrawRequestConfirm'), { cancel: t('common.cancel'), confirm: t('wounds.withdraw') }, () => withdraw.mutate())} />
       ) : null}
     </Card>
   );

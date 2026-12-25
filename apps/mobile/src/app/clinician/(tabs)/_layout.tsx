@@ -4,19 +4,19 @@ import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe } from '@/providers/session';
 import { InsideTabs } from '@/ui';
 
+/** Doctors work from their appointments, nurses from their route and services; the rest of the bar is the same. */
 export default function ClinicianTabs() {
   const { t } = useI18n();
   const options = useTabScreenOptions();
-  const me = useMe();
-  const isNurse = activeExperience(me.data) === 'NURSE';
+  const isNurse = activeExperience(useMe().data) === 'NURSE';
   return (
     <InsideTabs.Provider value={true}>
       <Tabs screenOptions={options}>
-        <Tabs.Screen name="index" options={{ title: t('nav.today'), tabBarIcon: tabIcon('sun'), tabBarButtonTestID: 'tab-today' }} />
-        <Tabs.Screen name="services" options={{ title: t('nav.services'), tabBarIcon: tabIcon('mci:medical-bag'), href: isNurse ? undefined : null, tabBarButtonTestID: 'tab-services' }} />
-        <Tabs.Screen name="availability" options={{ title: t('nav.availability'), tabBarIcon: tabIcon('calendar'), tabBarButtonTestID: 'tab-availability' }} />
-        <Tabs.Screen name="earnings" options={{ title: t('nav.earnings'), tabBarIcon: tabIcon('mci:wallet-outline'), tabBarButtonTestID: 'tab-earnings' }} />
-        <Tabs.Screen name="verification" options={{ title: t('nav.verification'), tabBarIcon: tabIcon('shield'), tabBarButtonTestID: 'tab-verification' }} />
+        <Tabs.Screen name="index" options={{ title: t('nav.today'), tabBarIcon: tabIcon(isNurse ? 'route' : 'calendar-days'), tabBarButtonTestID: 'tab-today' }} />
+        <Tabs.Screen name="appointments" options={{ title: t('nav.appointments'), tabBarIcon: tabIcon('clock'), href: isNurse ? null : undefined, tabBarButtonTestID: 'tab-appointments' }} />
+        <Tabs.Screen name="services" options={{ title: t('nav.services'), tabBarIcon: tabIcon('stethoscope'), href: isNurse ? undefined : null, tabBarButtonTestID: 'tab-services' }} />
+        <Tabs.Screen name="store" options={{ title: t('nav.store'), tabBarIcon: tabIcon('shopping-bag'), tabBarButtonTestID: 'tab-store' }} />
+        <Tabs.Screen name="earnings" options={{ title: t('nav.earnings'), tabBarIcon: tabIcon('wallet'), tabBarButtonTestID: 'tab-earnings' }} />
         <Tabs.Screen name="me" options={{ title: t('nav.me'), tabBarIcon: tabIcon('user'), tabBarButtonTestID: 'tab-me' }} />
       </Tabs>
     </InsideTabs.Provider>

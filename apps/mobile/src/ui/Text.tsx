@@ -1,4 +1,4 @@
-import { glyphOverflow, typography, type ColorTokens, type TextVariant } from '@ghayarly/tokens';
+import { glyphOverflow, isDisplayVariant, typography, type ColorTokens, type TextVariant } from '@ghayarly/tokens';
 import { PixelRatio, Platform, Text as RNText, StyleSheet, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { useTheme } from '@/providers/theme';
 
@@ -12,16 +12,22 @@ export type TextProps = RNTextProps & {
   tabular?: boolean;
 };
 
-const DEFAULT_WEIGHT: Partial<Record<TextVariant, Weight>> = { display: 'bold', title1: 'bold', title2: 'semibold', title3: 'semibold' };
+/** Titles are set in Alexandria: large ones light, smaller ones regular, medium when a screen asks for more weight. */
+function family(variant: TextVariant, weight?: Weight): string {
+  const f = typography.fontFamily;
+  if (!isDisplayVariant(variant)) return f[weight ?? 'regular'];
+  if (!weight) return variant === 'hero' || variant === 'display' ? f.displayLight : f.displayRegular;
+  return weight === 'regular' ? f.displayRegular : f.displayMedium;
+}
 
 /**
  * Phones cut text at the edge of its view, which took the dots off a final ي. Padding widens the view by what the
  * glyphs need and an equal negative margin gives it back, so nothing moves. Whole pixels: with a fraction, Android
  * no longer sees the text as fitting and leaves the padding out of the drawing area.
  */
-function drawingRoom(style: TextStyle, maxScale: number): TextStyle | null {
+function drawingRoom(style: TextStyle, maxScale: number, display: boolean): TextStyle | null {
   if (Platform.OS === 'web' || !style.fontSize || !style.lineHeight) return null;
-  const { top, bottom } = glyphOverflow(style.fontSize, style.lineHeight);
+  const { top, bottom } = glyphOverflow(style.fontSize, style.lineHeight, display ? 'display' : 'text');
   const scale = Math.min(PixelRatio.getFontScale(), maxScale);
   const px = (dp: number) => Math.ceil(PixelRatio.getPixelSizeForLayoutSize(dp * scale)) / PixelRatio.get();
   const own = (...values: unknown[]) => values.find((v): v is number => typeof v === 'number') ?? 0;
@@ -35,17 +41,15 @@ function drawingRoom(style: TextStyle, maxScale: number): TextStyle | null {
 
 export function Text({ variant = 'body', weight, color = 'text', align = 'auto', tabular, style, maxFontSizeMultiplier = typography.maxFontSizeMultiplier, ...rest }: TextProps) {
   const { colors } = useTheme();
-  const w = weight ?? DEFAULT_WEIGHT[variant] ?? 'regular';
   const base: TextStyle = {
-    fontFamily: typography.fontFamily[w],
+    fontFamily: family(variant, weight),
     fontSize: typography.size[variant],
     lineHeight: typography.lineHeight[variant],
     color: colors[color],
     textAlign: align,
-    ...(variant === 'display' || variant === 'title1' ? { letterSpacing: typography.letterSpacing.tight } : {}),
     ...(tabular ? { fontVariant: ['tabular-nums'] } : {}),
   };
   // Honour the OS text-size setting (Dynamic Type / font scale) up to a tested ceiling.
-  const room = drawingRoom(StyleSheet.flatten([base, style]), maxFontSizeMultiplier || Infinity);
+  const room = drawingRoom(StyleSheet.flatten([base, style]), maxFontSizeMultiplier || Infinity, isDisplayVariant(variant));
   return <RNText {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[base, style, room]} />;
 }

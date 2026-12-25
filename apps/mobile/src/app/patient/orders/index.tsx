@@ -5,12 +5,14 @@ import { View } from 'react-native';
 import { OrderCard } from '@/features/store/orders';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
+import { useStoreHref } from '@/providers/session';
 import { EmptyState, ErrorState, Header, LoadingScreen, Screen } from '@/ui';
 
 /** The customer's TetraSol orders, newest first. Statuses come from the server only. */
 export default function MyOrders() {
   const { t } = useI18n();
   const router = useRouter();
+  const storeHref = useStoreHref();
   const q = useQuery({ queryKey: ['orders'], queryFn: () => api.store.orders() });
   return (
     <Screen testID="orders-screen" header={<Header back title={t('orders.myOrders')} />}>
@@ -19,7 +21,7 @@ export default function MyOrders() {
       ) : q.error ? (
         <ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} />
       ) : !q.data.length ? (
-        <EmptyState icon="shopping-bag" title={t('orders.none')} body={t('orders.noneBody')} actionLabel={t('nav.store')} onAction={() => router.push('/patient/store')} testID="orders-empty" />
+        <EmptyState icon="shopping-bag" title={t('orders.none')} body={t('orders.noneBody')} actionLabel={t('nav.store')} onAction={() => router.push(storeHref)} testID="orders-empty" />
       ) : (
         <View style={{ gap: spacing.sm }}>
           {q.data.map((o, i) => (

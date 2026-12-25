@@ -49,11 +49,11 @@ export default function ProductDetail() {
     <Screen
       testID="product-detail"
       error={add.error ? t(errorKey(add.error)) : null}
-      header={<Header back title="" large={false} right={<Button label={t('store.cart')} variant="ghost" size="sm" fullWidth={false} icon="shopping-cart" onPress={() => router.push('/patient/cart')} />} />}
+      header={<Header back title="" large={false} right={<Button label={t('store.cart')} variant="ghost" size="sm" fullWidth={false} icon="shopping-bag" onPress={() => router.push('/patient/cart')} />} />}
       footer={
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           <View style={{ flex: 1 }}>
-            <Button testID="add-to-cart" label={t('store.addToCart')} variant="secondary" icon="shopping-cart" disabled={!variant || outOfStock} loading={add.isPending} onPress={() => add.mutate()} />
+            <Button testID="add-to-cart" label={t('store.addToCart')} variant="secondary" icon="shopping-bag" disabled={!variant || outOfStock} loading={add.isPending} onPress={() => add.mutate()} />
           </View>
           <View style={{ flex: 1 }}>
             <Button
@@ -73,7 +73,7 @@ export default function ProductDetail() {
         <Text variant="callout" color="textSecondary">{pickL(p, 'summary')}</Text>
         <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
           {variant ? <Badge label={t(`store.stock_${variant.stockStatus}`)} tone={stockTone(variant.stockStatus)} /> : null}
-          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="mci:flask-outline" /> : null}
+          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="flask-conical" /> : null}
         </View>
       </View>
       {p.isDemo ? <Notice tone="demo" title={t('app.demoData')} body={t('store.demoProductNotice')} testID="product-demo-notice" /> : null}
@@ -129,7 +129,7 @@ export default function ProductDetail() {
       <Section title={t('store.usage')}>
         <Card><Text variant="callout" color="textSecondary">{pickL(p, 'usage')}</Text></Card>
       </Section>
-      {pickL(p, 'warnings') ? <Notice tone="warning" icon="alert-triangle" title={t('store.warnings')} body={pickL(p, 'warnings')} testID="product-warnings" /> : null}
+      {pickL(p, 'warnings') ? <Notice tone="warning" icon="triangle-alert" title={t('store.warnings')} body={pickL(p, 'warnings')} testID="product-warnings" /> : null}
       {PRODUCT_KNOWLEDGE_KINDS.map((kind) => {
         const items = p.knowledge.filter((k) => k.kind === kind);
         return items.length ? (
@@ -152,7 +152,7 @@ export default function ProductDetail() {
           {p.regulatoryNote ? <Text variant="footnote" color="textSecondary">{p.regulatoryNote}</Text> : null}
         </Card>
       </Section>
-      <Notice tone="info" icon="mci:stethoscope" body={t('store.clinicianNote')} />
+      <Notice tone="info" icon="stethoscope" body={t('store.clinicianNote')} />
     </Screen>
   );
 }

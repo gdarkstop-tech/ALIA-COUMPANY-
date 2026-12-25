@@ -57,7 +57,7 @@ export function AppointmentScreen({ id }: { id: string }) {
         {a.status === 'REQUESTED' ? <Badge label={t('booking.respondBy', { time: `${cairoShortDay(a.respondBy, locale)} ${cairoTime(a.respondBy, locale)}` })} tone="warning" icon="clock" /> : null}
       </View>
       {a.statusReason ? <Notice tone="info" title={t('booking.reason')} body={a.statusReason} /> : null}
-      {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="alert-triangle" body={t('booking.notEmergency')} /> : null}
+      {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} /> : null}
       <AppointmentFacts a={a} />
       {a.note && a.viewerRole === 'PROVIDER' ? (
         <Section title={t('booking.note')}>
@@ -77,7 +77,7 @@ export function AppointmentScreen({ id }: { id: string }) {
           </View>
         ) : null}
         {a.can.start ? <Button testID="appointment-start" label={t('booking.start')} icon="play" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'START'), 'booking.saved'])} /> : null}
-        {a.can.complete ? <Button testID="appointment-complete" label={t('booking.complete')} icon="check-circle" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'COMPLETE'), 'booking.saved'])} /> : null}
+        {a.can.complete ? <Button testID="appointment-complete" label={t('booking.complete')} icon="circle-check" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'COMPLETE'), 'booking.saved'])} /> : null}
         {a.can.noShow ? <Button testID="appointment-no-show" label={t('booking.noShow')} variant="secondary" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'NO_SHOW'), 'booking.saved'])} /> : null}
         {a.can.fail ? <Button testID="appointment-fail" label={t('booking.fail')} variant="secondary" onPress={() => setSheet('fail')} /> : null}
         {a.can.reschedule ? <Button testID="appointment-reschedule" label={t('booking.reschedule')} variant="secondary" icon="calendar" onPress={() => { setNewSlot(null); setSheet('reschedule'); }} /> : null}

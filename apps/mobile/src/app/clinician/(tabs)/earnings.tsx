@@ -33,7 +33,7 @@ export default function Earnings() {
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             {[
               [t('provider.thisWeek'), e.weekNetPiasters, 'trending-up', 'week'],
-              [t('provider.availableForPayout'), e.availableForPayoutPiasters, 'mci:bank-outline', 'available'],
+              [t('provider.availableForPayout'), e.availableForPayoutPiasters, 'landmark', 'available'],
               [t('provider.pending'), e.pendingPiasters, 'clock', 'pending'],
             ].map(([label, v, icon, id]) => (
               <Card key={id as string} style={{ flex: 1, padding: spacing.lg, gap: spacing.xs }} testID={`earnings-${id}`}>
@@ -43,17 +43,17 @@ export default function Earnings() {
               </Card>
             ))}
           </View>
-          {!e.payoutsEnabled ? <Notice tone="warning" icon="mci:bank-off-outline" body={t('provider.payoutsNotConfigured')} /> : null}
+          {!e.payoutsEnabled ? <Notice tone="warning" icon="ban" body={t('provider.payoutsNotConfigured')} /> : null}
           <Text variant="caption" color="textTertiary">{t('provider.earningsDisclosure')}</Text>
           <Section title={t('provider.ledgerTitle')}>
             {e.entries.length === 0 ? (
-              <Card><EmptyState compact icon="mci:wallet-outline" title={t('provider.netEarnings')} body={t('provider.earningsEmpty')} /></Card>
+              <Card><EmptyState compact icon="wallet" title={t('provider.netEarnings')} body={t('provider.earningsEmpty')} /></Card>
             ) : (
               <Card padded={false}>
                 {e.entries.map((l, i) => (
                   <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
                     <View style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: l.amountPiasters >= 0 ? colors.successSoft : colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name={l.entryType === 'PAYOUT' ? 'mci:bank-transfer-out' : 'mci:medical-bag'} size={18} color={l.amountPiasters >= 0 ? 'success' : 'textSecondary'} />
+                      <Icon name={l.entryType === 'PAYOUT' ? 'banknote' : 'briefcase-medical'} size={18} color={l.amountPiasters >= 0 ? 'success' : 'textSecondary'} />
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text variant="footnote" weight="semibold">{t(`provider.entry_${l.entryType}`)}</Text>

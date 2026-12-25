@@ -17,7 +17,7 @@ export function ProductCard({ p }: { p: AiProductCard }) {
   return (
     <Card style={{ gap: spacing.sm }} testID={`assistant-product-${p.label}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' }}>
-        <Badge tone="accent" icon="mci:tag-outline" label={t('assistant.productInfo')} />
+        <Badge tone="accent" icon="tag" label={t('assistant.productInfo')} />
         {p.brand === COMMERCE_BRAND ? <TetraSolLogo height={18} testID={`assistant-product-${p.label}-logo`} /> : null}
       </View>
       <Text variant="callout" weight="semibold">[{p.label}] {pickL(p, 'name')}</Text>

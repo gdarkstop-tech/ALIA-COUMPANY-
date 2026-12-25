@@ -4,39 +4,42 @@ import { View, type DimensionValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
+import { Niche } from './brand';
 import { BrandLoader } from './BrandLoader';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+/** Nothing here yet: an empty niche, what will appear in it, and the one useful next step. */
 export function EmptyState({ icon = 'inbox', title, body, actionLabel, onAction, compact, testID }: { icon?: IconName; title: string; body?: string; actionLabel?: string; onAction?: () => void; compact?: boolean; testID?: string }) {
-  const { colors } = useTheme();
+  const [w, h] = compact ? [60, 74] : [112, 146];
   return (
     <View testID={testID} style={{ alignItems: 'center', gap: spacing.md, paddingVertical: compact ? spacing.lg : spacing['3xl'], paddingHorizontal: spacing.lg }}>
-      <View style={{ width: compact ? 52 : 72, height: compact ? 52 : 72, borderRadius: radii.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={compact ? 22 : 30} color="primary" />
-      </View>
-      <Text variant={compact ? 'callout' : 'title3'} weight="semibold" align="center">
-        {title}
-      </Text>
-      {body ? (
-        <Text variant="footnote" color="textSecondary" align="center" style={{ maxWidth: 320 }}>
-          {body}
+      <Niche width={w} height={h} sill={compact ? 6 : 12}>
+        <View style={{ height: h * 0.62, justifyContent: 'center' }}>
+          <Icon name={icon} size={compact ? 24 : 38} weight={compact ? 1.5 : 1.3} color="primary" />
+        </View>
+      </Niche>
+      <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs }}>
+        <Text variant={compact ? 'body' : 'title2'} weight={compact ? 'semibold' : undefined} align="center">
+          {title}
         </Text>
-      ) : null}
-      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} variant="soft" size="md" fullWidth={false} /> : null}
+        {body ? (
+          <Text variant="callout" color="textTertiary" align="center" style={{ maxWidth: 340 }}>
+            {body}
+          </Text>
+        ) : null}
+      </View>
+      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} variant={compact ? 'secondary' : 'primary'} size="md" fullWidth={false} style={{ alignSelf: 'center' }} /> : null}
     </View>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   return (
     <View accessibilityRole="alert" style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing['3xl'] }}>
-      <View style={{ width: 64, height: 64, borderRadius: radii.pill, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="cloud-off" size={26} color="danger" />
-      </View>
+      <Icon name="cloud-off" size={36} weight={1.3} color="danger" />
       <Text variant="callout" align="center" color="textSecondary" style={{ maxWidth: 320 }}>
         {message}
       </Text>

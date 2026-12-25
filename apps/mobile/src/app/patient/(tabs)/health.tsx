@@ -19,10 +19,10 @@ import { useTheme } from '@/providers/theme';
 import { Avatar, Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text, type IconName } from '@/ui';
 
 const SECTION: Record<HealthEntryKind, { title: 'health.allergies' | 'health.conditions' | 'health.medications' | 'health.surgeries'; empty: 'health.emptyAllergies' | 'health.emptyConditions' | 'health.emptyMedications' | 'health.emptySurgeries'; icon: IconName }> = {
-  ALLERGY: { title: 'health.allergies', empty: 'health.emptyAllergies', icon: 'mci:allergy' },
-  CONDITION: { title: 'health.conditions', empty: 'health.emptyConditions', icon: 'mci:heart-pulse' },
-  MEDICATION: { title: 'health.medications', empty: 'health.emptyMedications', icon: 'mci:pill' },
-  SURGERY: { title: 'health.surgeries', empty: 'health.emptySurgeries', icon: 'mci:bandage' },
+  ALLERGY: { title: 'health.allergies', empty: 'health.emptyAllergies', icon: 'flower-2' },
+  CONDITION: { title: 'health.conditions', empty: 'health.emptyConditions', icon: 'heart-pulse' },
+  MEDICATION: { title: 'health.medications', empty: 'health.emptyMedications', icon: 'pill' },
+  SURGERY: { title: 'health.surgeries', empty: 'health.emptySurgeries', icon: 'bandage' },
 };
 
 export default function MyHealth() {
@@ -76,7 +76,7 @@ export default function MyHealth() {
               <Text variant="caption" color="textTertiary">
                 {t('health.emergencyContact')}
               </Text>
-              <Icon name="edit-2" size={14} color="textTertiary" />
+              <Icon name="pencil" size={14} color="textTertiary" />
             </View>
             {active.emergencyContactName ? (
               <>
@@ -142,7 +142,7 @@ export default function MyHealth() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="mci:file-document-outline" color="primary" />
+              <Icon name="file-text" color="primary" />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="callout" weight="semibold">{t('documents.healthCardTitle')}</Text>
@@ -157,7 +157,7 @@ export default function MyHealth() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="mci:bandage" color="primary" />
+              <Icon name="bandage" color="primary" />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="callout" weight="semibold">{t('wounds.healthCardTitle')}</Text>
@@ -172,7 +172,7 @@ export default function MyHealth() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="mci:chart-line-variant" color="primary" />
+              <Icon name="chart-line" color="primary" />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="callout" weight="semibold">{t('readings.healthCardTitle')}</Text>
@@ -187,7 +187,7 @@ export default function MyHealth() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: 44, height: 44, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="mci:stethoscope" color="primary" />
+              <Icon name="stethoscope" color="primary" />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="callout" weight="semibold">{t('shares.healthCardTitle')}</Text>
@@ -203,7 +203,7 @@ export default function MyHealth() {
           <View style={{ gap: spacing.md }}>
             {(['health.timelineTitle'] as const).map((k, i) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <Icon name={(['mci:timeline-clock-outline'] as const)[i]!} color="textTertiary" />
+                <Icon name={(['history'] as const)[i]!} color="textTertiary" />
                 <Text variant="footnote" color="textSecondary" style={{ flex: 1 }}>{t(k)}</Text>
                 <Badge label={t('app.comingNext')} />
               </View>

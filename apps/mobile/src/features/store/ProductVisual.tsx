@@ -25,7 +25,7 @@ export function ProductVisual({ height = 120, demo, imageId, alt, brand = COMMER
             <TetraSolLogo height={Math.round(Math.min(height * 0.22, 48))} plate testID="product-visual-logo" style={{ alignSelf: 'center' }} />
           ) : (
             <>
-              <Icon name="mci:bandage" size={height * 0.28} color="primary" />
+              <Icon name="bandage" size={height * 0.28} color="primary" />
               <Text variant="caption" weight="bold" color="primarySoftText" style={{ letterSpacing: 1.5 }}>
                 {brand.toUpperCase()}
               </Text>

@@ -136,7 +136,7 @@ export default function BookProvider() {
         ) : null
       }
     >
-      <Notice tone="warning" icon="alert-triangle" body={t('booking.notEmergency')} testID="booking-not-emergency" />
+      <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} testID="booking-not-emergency" />
 
       {!options.length ? (
         <EmptyState icon="calendar" title={t(`booking.block_${provider.data.bookingUnavailableReason ?? 'NOT_OFFERED'}` as TranslationKey)} />

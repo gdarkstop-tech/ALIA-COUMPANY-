@@ -62,7 +62,7 @@ export default function AccountRestricted() {
         </View>
       }
     >
-      <Notice tone="danger" icon="alert-triangle" body={account.publicMessage ?? t('accounts.restrictedBody')} testID="restricted-message" />
+      <Notice tone="danger" icon="triangle-alert" body={account.publicMessage ?? t('accounts.restrictedBody')} testID="restricted-message" />
       <Card style={{ gap: spacing.sm }}>
         {account.reason ? <Text variant="callout" weight="semibold">{t(`accounts.reason_${account.reason}`)}</Text> : null}
         {until ? <Text variant="footnote" color="textSecondary">{until}</Text> : null}

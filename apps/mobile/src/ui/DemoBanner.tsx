@@ -12,14 +12,14 @@ export function useSystemStatus() {
 }
 
 /** Persistent strip shown whenever the API runs in demo mode (synthetic data). */
-export function DemoBanner() {
+export function DemoBanner({ background }: { background?: string }) {
   const { data } = useSystemStatus();
   const { colors } = useTheme();
   const { t } = useI18n();
   if (!data?.demoMode) return null;
   return (
-    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingVertical: 5, paddingHorizontal: spacing.lg }}>
-      <Icon name="mci:flask-outline" size={13} color="demo" />
+    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: background ?? colors.surface, borderBottomWidth: 1, borderBottomColor: background ?? colors.divider, paddingVertical: 4, paddingHorizontal: spacing.lg }}>
+      <Icon name="flask-conical" size={14} color="demo" />
       <Text variant="micro" weight="medium" color="demo" numberOfLines={1}>
         {t('app.demoModeBanner')}
       </Text>

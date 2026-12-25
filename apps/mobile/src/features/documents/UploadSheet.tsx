@@ -51,8 +51,8 @@ export function UploadSheet({ patientId, visible, onClose }: { patientId: string
   const dateOk = !date || isValidIsoDate(date);
   return (
     <Sheet visible={visible} onClose={onClose} title={t('documents.uploadTitle')} testID="document-upload-sheet">
-      <Notice tone="info" icon="mci:shield-lock-outline" body={t('documents.uploadHint')} />
-      <Button testID="document-choose" label={t('documents.chooseFile')} icon="mci:paperclip" variant="secondary" onPress={() => void choose()} />
+      <Notice tone="info" icon="lock-keyhole" body={t('documents.uploadHint')} />
+      <Button testID="document-choose" label={t('documents.chooseFile')} icon="paperclip" variant="secondary" onPress={() => void choose()} />
       {file ? <Text variant="footnote" color="textSecondary" testID="document-chosen">{t('documents.chosen', { name: file.name })}</Text> : null}
       {pickError ? <Notice tone="danger" body={t(`documents.${pickError}`)} /> : null}
       <TextField testID="document-title" label={t('documents.docTitle')} value={title} onChangeText={setTitle} maxLength={120} />

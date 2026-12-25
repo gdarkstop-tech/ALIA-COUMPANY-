@@ -42,7 +42,7 @@ function Guidance() {
   return (
     <Card style={{ gap: spacing.sm }}>
       <PressableScale accessibilityRole="button" accessibilityLabel={t('wounds.guidanceTitle')} onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name="mci:camera-outline" color="primary" />
+        <Icon name="camera" color="primary" />
         <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('wounds.guidanceTitle')}</Text>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} color="textTertiary" />
       </PressableScale>
@@ -69,7 +69,7 @@ function PhotoSheet({ image, onClose }: { image: WoundImage | null; onClose: () 
           <Text variant="footnote" color="textSecondary">
             {formatDate(image.capturedAt, locale)} · {t(`wounds.captured_${image.capturedAtSource}`)} · {t(`wounds.photoBy_${image.uploaderRole}`)}
           </Text>
-          {image.metadataRemoved.length ? <Badge label={t('wounds.metadataRemoved')} tone="success" icon="mci:shield-check-outline" /> : null}
+          {image.metadataRemoved.length ? <Badge label={t('wounds.metadataRemoved')} tone="success" icon="shield-check" /> : null}
           {image.note ? <Text variant="footnote">{image.note}</Text> : null}
           {remove.error ? <Notice tone="danger" body={t(woundErrorKey(remove.error))} /> : null}
           {image.canDelete ? (
@@ -243,14 +243,14 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
           {wound.outcome ? <Badge testID="wound-outcome-badge" label={t('wounds.outcomeBadge', { outcome: t(`wounds.outcome_${wound.outcome.outcome}`) })} tone="success" /> : null}
           {wound.status === 'CLOSED' ? <Badge label={t('wounds.closed')} tone="neutral" /> : null}
         </View>
-        <Notice tone="info" icon="mci:robot-off-outline" testID="wound-ai-off" body={t('wounds.aiOff')} />
+        <Notice tone="info" icon="bot-off" testID="wound-ai-off" body={t('wounds.aiOff')} />
       </Card>
 
       {clinician ? (
         <Card style={{ gap: spacing.sm }} testID="wound-clinician-actions">
           <Text variant="callout" weight="semibold">{t('wounds.clinicianTitle')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <Button testID="wound-confirm-category" label={t('wounds.confirmCategory')} size="sm" fullWidth={false} icon="check-circle" onPress={() => setReview('category')} />
+            <Button testID="wound-confirm-category" label={t('wounds.confirmCategory')} size="sm" fullWidth={false} icon="circle-check" onPress={() => setReview('category')} />
             <Button testID="wound-record-outcome" label={t('wounds.recordOutcome')} variant="secondary" size="sm" fullWidth={false} icon="flag" disabled={!wound.clinical} onPress={() => setReview('outcome')} />
           </View>
         </Card>

@@ -67,7 +67,7 @@ export default function Readings() {
       ) : analytics.data.series.length === 0 ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name="mci:chart-line-variant" color="textTertiary" />
+            <Icon name="chart-line" color="textTertiary" />
             <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('readings.empty')}</Text>
           </View>
         </Card>

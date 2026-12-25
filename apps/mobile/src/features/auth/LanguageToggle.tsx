@@ -13,10 +13,10 @@ export function LanguageToggle() {
       accessibilityRole="button"
       accessibilityLabel={t('common.language')}
       onPress={() => setLocale(next)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, minHeight: 44, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, minHeight: 44, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderStrong }}
     >
-      <Icon name="globe" size={14} color="textSecondary" />
-      <Text variant="footnote" weight="semibold" color="textSecondary">
+      <Icon name="globe" size={17} color="textSecondary" />
+      <Text variant="footnote" weight="medium" color="textSecondary">
         {next === 'ar' ? t('common.arabic') : t('common.english')}
       </Text>
     </PressableScale>

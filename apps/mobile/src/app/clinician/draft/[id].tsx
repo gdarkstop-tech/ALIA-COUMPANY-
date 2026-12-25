@@ -47,11 +47,11 @@ export default function DraftEditor() {
     <Screen testID="draft-editor" header={<Header back title={t(`copilot.doc_${d.docType}`)} subtitle={d.signedAt ? t('copilot.signed', { date: formatDate(d.signedAt, locale) }) : formatDate(d.createdAt, locale)} />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge label={t(`copilot.status_${d.status}`)} tone={d.status === 'SIGNED' ? 'success' : d.status === 'DRAFT' ? 'accent' : 'neutral'} testID="draft-status" />
-        {d.edited ? <Badge label={t('copilot.edited')} icon="edit-2" /> : null}
+        {d.edited ? <Badge label={t('copilot.edited')} icon="pencil" /> : null}
         {d.simulated ? <Badge label={t('copilot.simulated')} tone="demo" testID="draft-simulated" /> : null}
       </View>
       {d.status === 'FAILED' ? <Notice tone="warning" body={d.failure === 'REFUSED' ? t('copilot.status_FAILED') : t('copilot.error_CLINICAL_DRAFT_REJECTED')} /> : null}
-      {editable ? <Notice tone="warning" icon="mci:creation" body={t('copilot.draftLabel')} testID="draft-label" /> : null}
+      {editable ? <Notice tone="warning" icon="message-circle-question-mark" body={t('copilot.draftLabel')} testID="draft-label" /> : null}
       {checks.length ? (
         <Notice tone="info" title={t('copilot.checksTitle')} body={checks.map((c) => `• ${c}`).join('\n')} testID="draft-checks" />
       ) : null}
@@ -87,7 +87,7 @@ export default function DraftEditor() {
       {act.error ? <Notice tone="danger" body={t(copilotErrorKey(act.error))} testID="draft-action-error" /> : null}
       {editable ? (
         <View style={{ gap: spacing.sm }}>
-          <Button testID="draft-sign" label={t('copilot.sign')} icon="check-circle" loading={act.isPending && act.variables === 'SIGN'} onPress={() => confirmDestructive(t('copilot.signConfirm'), { cancel: t('common.cancel'), confirm: t('copilot.sign') }, () => act.mutate('SIGN'))} />
+          <Button testID="draft-sign" label={t('copilot.sign')} icon="circle-check" loading={act.isPending && act.variables === 'SIGN'} onPress={() => confirmDestructive(t('copilot.signConfirm'), { cancel: t('common.cancel'), confirm: t('copilot.sign') }, () => act.mutate('SIGN'))} />
           <Button testID="draft-save" label={t('copilot.save')} variant="secondary" loading={act.isPending && act.variables === 'SAVE'} onPress={() => act.mutate('SAVE')} />
           <Button testID="draft-discard" label={t('copilot.discard')} variant="ghost" icon="trash-2" onPress={() => confirmDestructive(t('copilot.discardConfirm'), { cancel: t('common.cancel'), confirm: t('copilot.discard') }, () => act.mutate('DISCARD'))} />
         </View>

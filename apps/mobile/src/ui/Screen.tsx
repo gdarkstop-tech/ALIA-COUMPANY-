@@ -1,12 +1,14 @@
-import { layout, spacing } from '@ghayarly/tokens';
-import { useRouter } from 'expo-router';
+import { layout, spacing, walls } from '@ghayarly/tokens';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useContext, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
+import { HeroTheme, useTheme } from '@/providers/theme';
 import { InsideTabs, useBottomInset } from './bottomInset';
-import { Wordmark } from './brand/BrandMark';
+import { Wall, Wordmark } from './brand';
 import { DemoBanner } from './DemoBanner';
 import { Icon } from './Icon';
 import { Notice } from './Notice';
@@ -16,6 +18,9 @@ import { Text } from './Text';
 type ScreenProps = {
   children: ReactNode;
   scroll?: boolean;
+  /** Content of the role's wall at the top (home screens). It scrolls with the page; the system bar keeps its colour. */
+  wall?: ReactNode;
+  wallStyle?: StyleProp<ViewStyle>;
   header?: ReactNode;
   footer?: ReactNode;
   /** Why the footer's action failed. Shown right above it, so it is in view wherever the page is scrolled. */
@@ -27,9 +32,13 @@ type ScreenProps = {
   testID?: string;
 };
 
-/** Page container: safe areas, warm background, centred max-width column on large screens. */
-export function Screen({ children, scroll = true, header, footer, error, errorTestID, refreshing, onRefresh, contentStyle, testID }: ScreenProps) {
-  const { colors } = useTheme();
+/** Page container: safe areas, ivory background, centred max-width column on large screens. */
+export function Screen({ children, scroll = true, wall, wallStyle, header, footer, error, errorTestID, refreshing, onRefresh, contentStyle, testID }: ScreenProps) {
+  const { colors, role, base } = useTheme();
+  const focused = useIsFocused();
+  const online = useOnline();
+  const material = wall ? walls[role][base] : null;
+  const darkWall = material?.ink === 'light';
   const insideTabs = useContext(InsideTabs);
   const bottomInset = useBottomInset();
   const bottom = insideTabs ? 0 : bottomInset;
@@ -40,7 +49,7 @@ export function Screen({ children, scroll = true, header, footer, error, errorTe
   const content = (
     // Without page scrolling the content takes the remaining height, so an inner list (e.g. a chat)
     // scrolls within it instead of running under the footer.
-    <View style={[{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, gap: spacing.xl, paddingBottom: (scroll ? spacing['4xl'] : 0) + (hasFooter ? 0 : bottom) }, scroll ? null : { flex: 1, minHeight: 0 }, contentStyle]}>
+    <View style={[{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, gap: spacing.xl, paddingTop: wall ? spacing.xxl : 0, paddingBottom: (scroll ? spacing['4xl'] : 0) + (hasFooter ? 0 : bottom) }, scroll ? null : { flex: 1, minHeight: 0 }, contentStyle]}>
       {children}
     </View>
   );
@@ -50,18 +59,26 @@ export function Screen({ children, scroll = true, header, footer, error, errorTe
       testID={testID}
       edges={['top']}
       onLayout={() => root.current?.measureInWindow((_x, y) => setTop(y))}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: material?.from ?? colors.background }}
     >
+      {darkWall && focused && online ? <StatusBar style="light" /> : null}
       {/* Android too: edge to edge, the system no longer shrinks the window for the keyboard. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={top}>
-        <DemoBanner />
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior="padding" keyboardVerticalOffset={top}>
+        {darkWall ? (
+          <HeroTheme>
+            <DemoBanner background={material?.from} />
+          </HeroTheme>
+        ) : (
+          <DemoBanner background={material?.from} />
+        )}
         {header ? <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding }}>{header}</View> : null}
         {scroll ? (
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingTop: spacing.sm }}
+            contentContainerStyle={{ paddingTop: wall ? 0 : spacing.sm }}
             refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}
           >
+            {wall ? <Wall style={wallStyle}>{wall}</Wall> : null}
             {content}
           </ScrollView>
         ) : (
@@ -109,7 +126,7 @@ export function Header({ title, subtitle, back, right, large = true, eyebrow, br
       {brand ? <Wordmark width={184} /> : null}
       <View style={{ gap: spacing.xs }}>
         {eyebrow ? (
-          <Text variant="footnote" weight="semibold" color="primary">
+          <Text variant="footnote" color="textTertiary">
             {eyebrow}
           </Text>
         ) : null}
@@ -132,7 +149,7 @@ export function Section({ title, action, children, testID }: { title?: string; a
       {title || action ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {title ? (
-            <Text variant="title3" accessibilityRole="header">
+            <Text variant="title3" accessibilityRole="header" style={{ flexShrink: 1 }}>
               {title}
             </Text>
           ) : (

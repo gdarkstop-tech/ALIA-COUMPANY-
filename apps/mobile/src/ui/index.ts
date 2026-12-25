@@ -13,6 +13,7 @@ export * from './ListRow';
 export * from './Notice';
 export * from './OfflineBanner';
 export * from './Pressable';
+export * from './Rating';
 export * from './Screen';
 export * from './Segmented';
 export * from './Select';

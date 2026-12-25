@@ -1,29 +1,25 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import type { ColorTokens } from '@ghayarly/tokens';
-import type { ComponentProps } from 'react';
+import { iconPaths, type ColorTokens, type IconGlyph } from '@ghayarly/tokens';
+import Svg, { Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
-type FeatherName = ComponentProps<typeof Feather>['name'];
-type MciName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+export type IconName = IconGlyph;
 
-export type IconName = FeatherName | `mci:${MciName}`;
-
-const MIRRORED: Partial<Record<string, string>> = {
+const MIRRORED: Partial<Record<IconName, IconName>> = {
   'chevron-right': 'chevron-left',
   'chevron-left': 'chevron-right',
   'arrow-right': 'arrow-left',
   'arrow-left': 'arrow-right',
 };
 
-/** Icon with automatic mirroring of directional glyphs in RTL. `mci:` prefix uses MaterialCommunityIcons. */
-export function Icon({ name, size = 20, color = 'text', tint }: { name: IconName; size?: number; color?: keyof ColorTokens; tint?: string }) {
+/** One family of thin outline icons (packages/tokens/src/icons.ts). Arrows turn around by themselves in Arabic. */
+export function Icon({ name, size = 20, color = 'text', tint, weight = 1.5 }: { name: IconName; size?: number; color?: keyof ColorTokens; tint?: string; /** Line width in points, the same at every size. */ weight?: number }) {
   const { colors } = useTheme();
   const { isRTL } = useI18n();
-  const c = tint ?? colors[color];
-  if (name.startsWith('mci:')) {
-    return <MaterialCommunityIcons name={name.slice(4) as MciName} size={size} color={c} />;
-  }
-  const resolved = (isRTL ? (MIRRORED[name] ?? name) : name) as FeatherName;
-  return <Feather name={resolved} size={size} color={c} />;
+  const glyph = isRTL ? (MIRRORED[name] ?? name) : name;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <Path d={iconPaths[glyph]} fill="none" stroke={tint ?? colors[color]} strokeWidth={(weight * 24) / size} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
 }

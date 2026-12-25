@@ -44,7 +44,7 @@ export default function AssistantHome() {
           subtitle={t('assistant.subtitle')}
           right={
             <PressableScale testID="assistant-open-settings" accessibilityRole="button" accessibilityLabel={t('assistant.settings')} onPress={() => router.push('/patient/assistant/settings' as Href)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="sliders" />
+              <Icon name="sliders-horizontal" />
             </PressableScale>
           }
         />

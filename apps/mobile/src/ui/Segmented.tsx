@@ -1,13 +1,14 @@
-import { radii, spacing } from '@ghayarly/tokens';
+import { spacing } from '@ghayarly/tokens';
 import { View } from 'react-native';
 import { useTheme } from '@/providers/theme';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
+/** Tabs on a hairline; an orange line under the open one. */
 export function Segmented<T extends string>({ options, value, onChange, testID }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; testID?: string }) {
   const { colors } = useTheme();
   return (
-    <View testID={testID} accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.surfaceSunken, borderRadius: radii.lg, padding: 4, gap: 4 }}>
+    <View testID={testID} accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.borderStrong }}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -17,22 +18,13 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
             accessibilityRole="tab"
             aria-selected={active}
             onPress={() => onChange(o.value)}
-            scaleTo={0.98}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: radii.md,
-              backgroundColor: active ? colors.surface : 'transparent',
-              paddingHorizontal: spacing.sm,
-              ...(active ? { shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}),
-            }}
+            scaleTo={0.99}
+            style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs }}
           >
-            <Text variant="footnote" weight="semibold" color={active ? 'text' : 'textSecondary'}>
+            <Text variant="callout" weight={active ? 'semibold' : 'regular'} color={active ? 'primary' : 'textTertiary'} align="center">
               {o.label}
             </Text>
-            {active ? <View style={{ position: 'absolute', bottom: 5, width: 18, height: 3, borderRadius: 2, backgroundColor: colors.accent }} /> : null}
+            <View style={{ position: 'absolute', bottom: -2, start: spacing.sm, end: spacing.sm, height: 3, backgroundColor: active ? colors.accent : 'transparent' }} />
           </PressableScale>
         );
       })}

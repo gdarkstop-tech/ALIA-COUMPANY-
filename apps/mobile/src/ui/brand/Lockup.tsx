@@ -4,7 +4,7 @@ import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Text } from '../Text';
 import { Wordmark } from './BrandMark';
-import { BrassRule } from './Ornaments';
+import { Rule } from './Ornaments';
 
 /**
  * Brand hierarchy lockup: the official Dress My Wound wordmark (tagline-free), the Arabic name
@@ -27,7 +27,7 @@ export function Lockup({ inverse, compact, showMark = true }: { inverse?: boolea
       <Text variant={locale === 'ar' ? (compact ? 'title2' : 'title1') : 'callout'} weight={locale === 'ar' ? 'semibold' : 'medium'} align="center" style={{ color: locale === 'ar' ? main : inverse ? colors.heroText : colors.textSecondary, opacity: locale === 'ar' ? 1 : 0.85 }}>
         {brandConfig.product.nameAr}
       </Text>
-      <BrassRule width={compact ? 96 : 132} color={inverse ? colors.ornament : colors.brass} />
+      <Rule style={{ width: compact ? 96 : 132 }} />
       <Text variant="micro" weight="semibold" align="center" style={{ color: inverse ? colors.ornament : colors.brass, letterSpacing: typography.letterSpacing.eyebrow, textTransform: 'uppercase' }}>
         {t('app.endorsement')}
       </Text>
