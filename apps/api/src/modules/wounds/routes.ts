@@ -312,6 +312,7 @@ export async function runWoundMaintenance(app: FastifyInstance) {
 
 export function startWoundMaintenance(app: FastifyInstance) {
   const timer = setInterval(() => {
+    if (app.backgroundResting()) return;
     runWoundMaintenance(app).catch((err) => app.log.warn({ err: (err as Error).message }, 'wound maintenance failed'));
   }, 5 * 60_000);
   timer.unref();

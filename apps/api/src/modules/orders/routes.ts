@@ -210,7 +210,7 @@ export function startOrderWorker(app: FastifyInstance) {
   let running = false;
   let lastReconcile = 0;
   const timer = setInterval(() => {
-    if (running) return;
+    if (running || app.backgroundResting()) return;
     running = true;
     const reconcile = Date.now() - lastReconcile > 10 * 60_000 ? ((lastReconcile = Date.now()), reconcilePayments(app)) : Promise.resolve(null);
     Promise.all([runOrderMaintenance(app), reconcile])

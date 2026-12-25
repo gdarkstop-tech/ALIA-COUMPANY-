@@ -117,6 +117,7 @@ export const en = {
     resetTitle: 'Reset your password',
     resetSubtitle: "Enter your email and we'll send you a reset link.",
     resetSent: 'If an account exists for that email, a reset link is on its way.',
+    resetNoMail: 'This version cannot send emails yet, so no reset link would arrive. Please create a new account for now.',
     newPassword: 'New password',
     resetToken: 'Reset code',
     setNewPassword: 'Set new password',

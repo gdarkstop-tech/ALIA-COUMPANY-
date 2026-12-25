@@ -51,3 +51,15 @@ test('Flow A — a session check that fails offers another try and keeps the per
   await byId(page, 'gate-problem').getByRole('button').click();
   await expect(byId(page, 'patient-home')).toBeVisible();
 });
+
+/** A server without a mail service (the free test link) must not promise a reset link that never arrives. */
+test('Flow A — password reset says so when this version cannot send mail', async ({ page }) => {
+  await page.route('**/v1/system/status', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    await route.fulfill({ response: res, json: { ...body, integrations: { ...body.integrations, email: 'NOT_CONFIGURED' } } });
+  });
+  await page.goto('/forgot-password');
+  await expect(byId(page, 'reset-no-mail')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Send code|إرسال الرمز)$/ })).toBeDisabled();
+});

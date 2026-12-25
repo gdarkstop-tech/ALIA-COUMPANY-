@@ -1,6 +1,6 @@
 # ADR 0026 — Link-only test website and a single owner
 
-- Status: accepted (2026-12-25), decided by the owner. Built and rehearsed locally; **not deployed** (no server yet).
+- Status: accepted (2026-12-25), decided by the owner. The staging server is **not deployed** yet; a free interim link is live (below).
 - Code: `infra/staging/web.Dockerfile`, `web.Caddyfile`, `Caddyfile`, `init-secrets.sh`; migration
   `0035_single_owner.sql`; `apps/api/src/ops/set-owner.ts`; `apps/api/src/db/seed.ts`.
 - Tests: `owner.test.ts`, `integrations.test.ts`, `infra/staging/verify.sh`.
@@ -28,6 +28,12 @@ invitation. Whoever does not have the link must not find it. Nobody but the owne
 6. **Demo staff are not for testers.** Before this decision all demo accounts on staging, the administrator included,
    shared one password, so a tester could have signed in as administrator and enrolled the second step first. Now the demo
    administrator has no login and no role there, and the other demo staff have a separate password.
+
+## Interim (2026-12-25)
+Until the server is paid for, the owner asked for a free link. One Node.js process on the existing web hosting serves the
+gate, the website and the API, with a free PostgreSQL project ([TEST_LINK_HOSTING.md](../operations/TEST_LINK_HOSTING.md)). The gate and rules above are
+the same; it has no mail, console or owner. Two settings exist only for it and are refused outside staging: `SINGLE_INSTANCE`
+(limits counted in memory, no Redis) and `BACKGROUND_IDLE_MINUTES` (background jobs rest so the free database can sleep).
 
 ## Consequences
 - Real health information must not be typed into staging. A notice asks for this; nothing can enforce it.

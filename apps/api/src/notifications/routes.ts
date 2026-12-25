@@ -97,7 +97,7 @@ export function startNotificationWorker(app: FastifyInstance) {
   let running = false;
   let lastRetention = 0;
   const timer = setInterval(() => {
-    if (running) return;
+    if (running || app.backgroundResting()) return;
     running = true;
     const { notifier } = app.services;
     const retention = Date.now() - lastRetention > 3_600_000 ? ((lastRetention = Date.now()), notifier.applyRetention()) : Promise.resolve(0);

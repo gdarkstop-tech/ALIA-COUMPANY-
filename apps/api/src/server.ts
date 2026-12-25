@@ -83,6 +83,8 @@ export type Services = {
 declare module 'fastify' {
   interface FastifyInstance {
     services: Services;
+    /** True while background jobs should leave the database alone (BACKGROUND_IDLE_MINUTES, staging only). */
+    backgroundResting: () => boolean;
   }
 }
 
@@ -111,6 +113,9 @@ export async function buildServer(
   });
 
   const pools = createPools(env);
+  // An idle connection closed by the database (restart, failover, a sleeping free database) is replaced on the
+  // next query. Without a listener the 'error' event would end the whole process.
+  for (const pool of [pools.appPool, pools.authPool]) pool.on('error', (err) => app.log.warn({ err: err.message }, 'idle database connection lost'));
   await assertRlsEffective(pools.appPool);
   const db = createDb(pools.appPool);
   const messaging = createMessaging(env);
@@ -126,6 +131,12 @@ export async function buildServer(
   const counters = createWindowCounter(redis);
   const rateLimits = rateLimitPolicy(env);
   app.decorate('services', { env, db, pools, auth, messaging, notifier, payments, stores, ai, realtime, objects, mediaKey: mediaLinkKey(env), voiceTiming: overrides.voiceTiming, counters, rateLimits });
+
+  // Background jobs ask first: on the test link they rest while nobody is using it.
+  const idleMs = (env.BACKGROUND_IDLE_MINUTES ?? 0) * 60_000;
+  let lastRequestAt = Date.now();
+  if (idleMs) app.addHook('onRequest', async () => void (lastRequestAt = Date.now()));
+  app.decorate('backgroundResting', () => idleMs > 0 && Date.now() - lastRequestAt > idleMs);
 
   app.addHook('onClose', async () => {
     await Promise.allSettled([pools.appPool.end(), pools.authPool.end(), redis?.quit()]);

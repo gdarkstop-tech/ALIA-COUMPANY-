@@ -6,6 +6,8 @@ and passes the 17 checks of `verify.sh`. `server-setup.sh` was rehearsed on a cl
 (a local container, not Hostinger): it hardened the server, waited for code access and DNS, deployed by
 itself, survived a restart, an update and three failed attempts. Synthetic data only, always.
 
+A free, smaller test link runs meanwhile: [TEST_LINK_HOSTING.md](TEST_LINK_HOSTING.md).
+
 ## 1. Go live after the payment
 
 What the order needs, read from the Hostinger account on 2026-12-23 (prices exclude VAT):

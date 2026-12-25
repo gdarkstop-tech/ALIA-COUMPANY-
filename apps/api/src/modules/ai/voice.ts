@@ -425,6 +425,7 @@ export async function voiceRoutes(app: FastifyInstance) {
 
   // Abandoned sessions (lost connections, a restarted server) are settled from their last heartbeat.
   const reaper = setInterval(() => {
+    if (app.backgroundResting()) return;
     void withContext(db, { userId: null, demoMode: env.DEMO_MODE }, (tx) => tx.execute(sql`select app.ai_voice_reap(null)`)).catch(() => undefined);
   }, 60_000);
   reaper.unref();

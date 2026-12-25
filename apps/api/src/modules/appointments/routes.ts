@@ -231,7 +231,7 @@ export async function runAppointmentMaintenance(app: FastifyInstance): Promise<n
 export function startAppointmentWorker(app: FastifyInstance) {
   let running = false;
   const timer = setInterval(() => {
-    if (running) return;
+    if (running || app.backgroundResting()) return;
     running = true;
     runAppointmentMaintenance(app)
       .catch((err) => app.log.warn({ err: (err as Error).message }, 'appointment maintenance failed'))

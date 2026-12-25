@@ -30,6 +30,7 @@ are not rate limits and are untouched.
   refuses to start without it). If Redis becomes unreachable, the ceiling and allowances count in
   the instance's memory (still enforced per instance) instead of failing open; the general limiter
   is skipped for that request.
+  Exception (2026-12-25): the one-process test link sets `SINGLE_INSTANCE`, accepted on staging only, and counts in memory.
 - **Session checks (2026-12-23).** Better Auth's default rule (100 per path and address, counted until the
   address is quiet for a whole minute) also covered `/get-session` and `/sign-out`, so a busy shared address was
   refused and the app showed Welcome to people who had just signed in. Both paths are now exempt from layer 4;

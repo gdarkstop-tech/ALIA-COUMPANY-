@@ -32,6 +32,13 @@ const schema = z.object({
   DATABASE_URL_OWNER: z.string().optional(),
 
   REDIS_URL: z.string().optional(),
+  /**
+   * Staging only: exactly one API process exists (the temporary test link on shared hosting, ADR 0026), so
+   * its own memory holds the rate-limit counters. Sign-in limits are counted in PostgreSQL either way.
+   */
+  SINGLE_INSTANCE: bool(false),
+  /** Staging only: background jobs rest after this many minutes without a request, so a free database can sleep. */
+  BACKGROUND_IDLE_MINUTES: z.coerce.number().int().min(1).max(1440).optional(),
 
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
   AUTH_REQUIRE_EMAIL_VERIFICATION: bool(false),
@@ -225,7 +232,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     // Staging (synthetic data, link-only test site, trapped mail) lets testers in without it: ADR 0026.
     if (!env.AUTH_REQUIRE_EMAIL_VERIFICATION && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('AUTH_REQUIRE_EMAIL_VERIFICATION must be true in production');
     if (env.AUTH_SIGNIN_RATE_LIMIT && env.AUTH_SIGNIN_RATE_LIMIT > 10) problems.push('AUTH_SIGNIN_RATE_LIMIT must be ≤ 10 in production');
-    if (!env.REDIS_URL) problems.push('REDIS_URL is required in production (rate-limit counters shared by every API instance)');
+    if (env.SINGLE_INSTANCE && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('SINGLE_INSTANCE is for staging only');
+    if (env.BACKGROUND_IDLE_MINUTES && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('BACKGROUND_IDLE_MINUTES is for staging only (reminders and expiries must run on time)');
+    if (!env.REDIS_URL && !env.SINGLE_INSTANCE) problems.push('REDIS_URL is required in production (rate-limit counters shared by every API instance)');
     if (env.DATABASE_URL_OWNER) problems.push('DATABASE_URL_OWNER must not be provided to the production server process');
     if (/change-me|dev-only/i.test(env.BETTER_AUTH_SECRET)) problems.push('BETTER_AUTH_SECRET looks like a development placeholder');
     if (!env.MEDIA_LINK_SECRET) problems.push('MEDIA_LINK_SECRET is required in production (signs medical image links)');
