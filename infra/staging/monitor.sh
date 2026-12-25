@@ -16,6 +16,7 @@ echo '{"monitor":"started"}'
 while true; do
   c=$(curlp "api.$STAGING_DOMAIN" /ready); [ "$c" = 200 ] && report api ok "HTTP $c" || report api fail "HTTP $c"
   c=$(curlp "admin.$STAGING_DOMAIN" /login); [ "$c" = 401 ] && report admin ok "gate active" || report admin fail "expected the gate (401), got HTTP $c"
+  c=$(curlp "app.$STAGING_DOMAIN" /); [ "$c" = 404 ] && report website ok "private link active" || report website fail "expected 404 without the link, got HTTP $c"
   end=$(echo | openssl s_client -connect proxy:443 -servername "api.$STAGING_DOMAIN" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
   days=$(( ($(date -d "${end:-1970-01-01}" +%s 2>/dev/null || echo 0) - $(date +%s)) / 86400 ))
   if [ -n "${MONITOR_INSECURE:-}" ] || [ "$days" -ge 10 ]; then report certificate ok "$days days left"; else report certificate fail "$days days left"; fi

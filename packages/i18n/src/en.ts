@@ -124,6 +124,7 @@ export const en = {
     termsNotice: 'By continuing you agree to the Terms of Service and acknowledge the Privacy Notice.',
     twoFactorTitle: 'Two-step verification',
     twoFactorSubtitle: 'Enter the 6-digit code from your authenticator app.',
+    testSiteNotice: 'This is a test version. Use invented details only, never real health information. Accounts may be deleted at any time.',
     demoAccounts: 'Demo accounts',
     demoAccountsHint: 'Synthetic accounts for the development showcase.',
   },

@@ -5,6 +5,8 @@
 # read and DNS points here, and deploys. Afterwards it stays installed as `dmw-server`:
 #   dmw-server status    where things stand, in plain words
 #   dmw-server deploy    fetch the branch and deploy it again (data is kept)
+#   dmw-server owner x@y make that account the only owner
+#   dmw-server new-link  replace the link of the test website; the old one stops working
 set -euo pipefail
 
 REPO_HTTPS=https://github.com/gdarkstop-tech/ALIA-COUMPANY-.git
@@ -108,7 +110,7 @@ dns_ready() {
   local ip name
   ip="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
   resolvectl flush-caches 2>/dev/null || true
-  for name in api admin mail; do
+  for name in api app admin mail; do
     if ! getent ahostsv4 "$name.$DOMAIN" | awk '{print $1}' | grep -qx "$ip"; then
       say "WAITING for DNS: $name.$DOMAIN must be an A record for $ip."
       return 1
@@ -131,10 +133,31 @@ deploy_stack() {
   ( umask 077; ./init-secrets.sh > "$ACCESS.new" )
   if [ ! -s "$ACCESS" ]; then
     { grep '^Gate' "$ACCESS.new" || echo "Gate password: shown once when it was created; not stored here."
-      echo "Demo accounts password: $(cat secrets/demo_account_password)"; } | ( umask 077; cat > "$ACCESS" )
+      echo "Demo patients and clinicians: $(cat secrets/demo_account_password)"
+      echo "Demo staff (not for testers): $(cat secrets/demo_staff_password)"; } | ( umask 077; cat > "$ACCESS" )
   fi
   rm -f "$ACCESS.new"
   ./deploy.sh
+}
+
+stack() { cd "$APP/infra/staging"; export RELEASE; RELEASE="$(git -C "$APP" rev-parse --short HEAD)"; }
+
+# The link is made to be passed on, so unlike the passwords it is part of the status.
+running() {
+  say "RUNNING. Test website, only through this link: https://app.$DOMAIN/go/$(cat "$APP/infra/staging/secrets/app_link_token") - staff: https://admin.$DOMAIN and https://mail.$DOMAIN (passwords: cat $ACCESS) - version $(git -C "$APP" rev-parse --short HEAD)."
+}
+
+set_owner() {
+  stack
+  docker compose --env-file staging.env run --rm -T migrate node --import tsx src/ops/set-owner.ts "$1"
+}
+
+new_link() {
+  stack
+  rm -f secrets/app_link_token secrets/app_link.caddy
+  ./init-secrets.sh > /dev/null
+  docker compose --env-file staging.env up -d --wait --force-recreate --no-deps proxy
+  running
 }
 
 deploy() {
@@ -152,7 +175,7 @@ deploy() {
   if [ "$rc" = 0 ]; then
     rm -f "$STATE/attempts"
     systemctl disable --now dmw-deploy.timer 2>/dev/null || true
-    say "RUNNING: https://admin.$DOMAIN and https://mail.$DOMAIN (passwords: cat $ACCESS), API https://api.$DOMAIN. Version $(git -C "$APP" rev-parse --short HEAD)."
+    running
   elif [ "$1" = auto ] && [ "$tries" -lt "$MAX_ATTEMPTS" ]; then
     say "The deployment failed (attempt $tries of $MAX_ATTEMPTS) and will be tried again. Details: $LOG"
   else
@@ -165,6 +188,8 @@ deploy() {
 case "${1:-setup}" in
   setup) setup ;;
   auto | deploy) deploy "$1" ;;
+  owner) [ -n "${2:-}" ] || { echo "Usage: dmw-server owner <e-mail of your account>" >&2; exit 2; }; set_owner "$2" ;;
+  new-link) new_link ;;
   status) cat "$STATE/status.txt" 2>/dev/null || echo "Nothing has run yet." ;;
-  *) echo "Usage: dmw-server status | deploy" >&2; exit 2 ;;
+  *) echo "Usage: dmw-server status | deploy | owner <e-mail> | new-link" >&2; exit 2 ;;
 esac

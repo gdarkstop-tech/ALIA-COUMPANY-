@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!packages/**
+!apps/mobile/**
+!infra/staging/web.Caddyfile
+**/node_modules
+**/.env*
+**/.expo
+apps/mobile/android
+apps/mobile/ios

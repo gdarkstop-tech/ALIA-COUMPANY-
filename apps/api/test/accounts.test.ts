@@ -11,7 +11,6 @@ import { clientFor, createTestServer, grantRole, ownerPool, signIn, signUp, type
 let app: FastifyInstance;
 let owner: pg.Pool;
 let admin: Client;
-let admin2: Client;
 let tns: Client;
 let support: Client;
 
@@ -23,8 +22,6 @@ beforeAll(async () => {
   owner = ownerPool();
   admin = await signUp(app);
   await grantRole(admin.userId, 'ADMIN');
-  admin2 = await signUp(app);
-  await grantRole(admin2.userId, 'ADMIN');
   tns = await signUp(app);
   await grantRole(tns.userId, 'TRUST_AND_SAFETY');
   support = await signUp(app);
@@ -180,9 +177,9 @@ describe('appeals', () => {
     const self = await admin.req({ method: 'POST', url: `/v1/admin/appeals/${appeal.json.id}/decision`, body: { decision: 'GRANTED', note: 'Reviewed the thread again' } });
     expect(self.status).toBe(403);
     expect(self.json.error.code).toBe('APPEAL_REVIEWER_MUST_DIFFER');
-    const open = await admin2.req({ method: 'GET', url: '/v1/admin/appeals' });
+    const open = await tns.req({ method: 'GET', url: '/v1/admin/appeals' });
     expect(open.json.some((a: { id: string }) => a.id === appeal.json.id)).toBe(true);
-    const granted = await admin2.req({ method: 'POST', url: `/v1/admin/appeals/${appeal.json.id}/decision`, body: { decision: 'GRANTED', note: 'Context shows no violation' } });
+    const granted = await tns.req({ method: 'POST', url: `/v1/admin/appeals/${appeal.json.id}/decision`, body: { decision: 'GRANTED', note: 'Context shows no violation' } });
     expect(granted.json.status).toBe('GRANTED');
     expect((await c.req({ method: 'GET', url: '/v1/me' })).json.account.status).toBe('ACTIVE');
     expect((await c.req({ method: 'GET', url: '/v1/patients' })).status).toBe(200);

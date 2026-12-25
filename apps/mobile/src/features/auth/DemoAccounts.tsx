@@ -12,11 +12,11 @@ const ACCOUNTS = [
   { key: 'nurse', email: 'nurse.demo@demo.ghayarly.test', icon: 'mci:needle' },
 ] as const;
 
-/** Development showcase shortcuts — rendered only when the API reports demo mode. */
+/** Development showcase shortcuts. Staging also runs in demo mode, but refuses this public password. */
 export function DemoAccounts({ onPick }: { onPick: (email: string, password: string) => void }) {
   const { t } = useI18n();
   const status = useQuery({ queryKey: ['system-status'], queryFn: () => api.system.status(), staleTime: 60_000 });
-  if (!status.data?.demoMode) return null;
+  if (!status.data?.demoMode || status.data.environment === 'production') return null;
   return (
     <Notice tone="demo" title={t('auth.demoAccounts')} body={t('auth.demoAccountsHint')}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>

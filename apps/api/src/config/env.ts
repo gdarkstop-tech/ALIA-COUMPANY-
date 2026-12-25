@@ -178,6 +178,8 @@ const schema = z.object({
   EMAIL_TRAP: bool(false),
   /** Password for the synthetic demo accounts on staging (the development one is public in the repository). */
   DEMO_ACCOUNT_PASSWORD: z.string().min(16).optional(),
+  /** Staging only: a separate password for the synthetic STAFF accounts. Unset: they cannot sign in. */
+  DEMO_STAFF_PASSWORD: z.string().min(16).optional(),
   /** Receives {service, environment, code, route, requestId} for unexpected errors. Never a message or personal data. */
   ERROR_ALERT_WEBHOOK_URL: z.string().url().optional(),
   OWNER_TEST_PHONES: z.string().regex(/^\+[1-9][0-9]{7,14}(,\+[1-9][0-9]{7,14})*$/, 'OWNER_TEST_PHONES is a comma-separated list of E.164 numbers').optional(),
@@ -220,7 +222,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (env.ERROR_ALERT_WEBHOOK_URL && !env.ERROR_ALERT_WEBHOOK_URL.startsWith('https://')) problems.push('ERROR_ALERT_WEBHOOK_URL must use https in production');
     if (env.DEV_TOOLS_ENABLED) problems.push('DEV_TOOLS_ENABLED must be false in production');
     if (env.MFA_ENFORCEMENT !== 'required') problems.push('MFA_ENFORCEMENT must be "required" in production');
-    if (!env.AUTH_REQUIRE_EMAIL_VERIFICATION) problems.push('AUTH_REQUIRE_EMAIL_VERIFICATION must be true in production');
+    // Staging (synthetic data, link-only test site, trapped mail) lets testers in without it: ADR 0026.
+    if (!env.AUTH_REQUIRE_EMAIL_VERIFICATION && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('AUTH_REQUIRE_EMAIL_VERIFICATION must be true in production');
     if (env.AUTH_SIGNIN_RATE_LIMIT && env.AUTH_SIGNIN_RATE_LIMIT > 10) problems.push('AUTH_SIGNIN_RATE_LIMIT must be ≤ 10 in production');
     if (!env.REDIS_URL) problems.push('REDIS_URL is required in production (rate-limit counters shared by every API instance)');
     if (env.DATABASE_URL_OWNER) problems.push('DATABASE_URL_OWNER must not be provided to the production server process');

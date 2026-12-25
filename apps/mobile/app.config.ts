@@ -220,7 +220,7 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
       : {}),
   },
   web: {
-    // Development/E2E harness only — the product ships as native iOS and Android apps.
+    // Development, E2E and the link-only test website (ADR 0026) — the product ships as native iOS and Android apps.
     output: 'single',
     bundler: 'metro',
     favicon: './assets/favicon.png',

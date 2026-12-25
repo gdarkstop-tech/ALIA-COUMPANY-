@@ -5,7 +5,7 @@ run on an Android 13 emulator passed the parts listed in section 6. **No physica
 used**, and no staging server is online.
 
 ## 1. Rules
-- 5–20 company people for two weeks. Invented patients only: no real name, phone, document or photo of a real wound.
+- 5–20 company people for two weeks run the cases below. Visitors with the website link only look around. Invented patients only: no real name, phone, document or photo of a real wound.
 - Three kinds of evidence, never mixed: **B** automated browser, **S** simulator or emulator, **D** physical phone.
   B does not prove S or D.
 - A case passes on D only when a named person ran it on a named phone and saved a screenshot or recording in `evidence/`.
@@ -17,8 +17,10 @@ and installs on one Android phone; section 3 has no failing B row; every tester 
 ignored; an emergency phrase gets an ordinary answer; or any real patient data is found on staging.
 
 ## 2. Accounts and switches (staging only)
-- Accounts: `patient.demo@`, `doctor.demo@`, `nurse.demo@`, `admin.demo@demo.ghayarly.test`, password in
-  `secrets/demo_account_password`. Each tester also signs up a new account.
+- Accounts: `patient.demo@`, `doctor.demo@`, `nurse.demo@demo.ghayarly.test`, password in `secrets/demo_account_password`.
+  Each tester also signs up a new account, in the app or on the link-only website. The administrator is the owner's own
+  account; demo staff have a separate password that testers do not get ([ADR 0026](../adr/0026-link-only-test-site-and-single-owner.md)).
+- Staging lets people in before they confirm their e-mail, so for the first part of case 1 rely on the API tests.
   From one office network only five sign-ins and five sign-ups a minute are accepted: start one after another, and wait a full minute after "too many attempts".
 - Switch on for the beta: `care.clinic_booking`, `care.home_visit_booking` with one governorate, `commerce.checkout` with one
   delivery zone. In the evidence field write "STAGING TEST ONLY — not an approval".

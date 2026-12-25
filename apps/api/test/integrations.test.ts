@@ -245,6 +245,12 @@ describe('staging isolation and secret files', () => {
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging', EMAIL_SMTP_URL: 'smtps://mail.example.test', EMAIL_FROM: 'a@example.test' })).toThrow(/OWNER_TEST_EMAILS/);
   });
 
+  it('only staging may accept unverified e-mail addresses', () => {
+    const prod = { ...process.env, NODE_ENV: 'production', DEMO_MODE: 'false', DEV_TOOLS_ENABLED: 'false', MFA_ENFORCEMENT: 'required', AUTH_REQUIRE_EMAIL_VERIFICATION: 'false', DATABASE_URL_OWNER: '', BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz', REDIS_URL: 'redis://redis.internal:6379', MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef' };
+    expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'production' })).toThrow(/AUTH_REQUIRE_EMAIL_VERIFICATION must be true/);
+    expect(loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'staging' }).AUTH_REQUIRE_EMAIL_VERIFICATION).toBe(false);
+  });
+
   it('staging may show synthetic data and catch mail; production may do neither', async () => {
     const prod = { ...process.env, NODE_ENV: 'production', DEMO_MODE: 'true', DEV_TOOLS_ENABLED: 'false', MFA_ENFORCEMENT: 'required', AUTH_REQUIRE_EMAIL_VERIFICATION: 'true', DATABASE_URL_OWNER: '', BETTER_AUTH_SECRET: 'prod-like-secret-0123456789abcdefghijklmnopqrstuvwxyz', REDIS_URL: 'redis://redis.internal:6379', MEDIA_LINK_SECRET: 'prod-like-media-secret-0123456789abcdef', EMAIL_TRAP: 'true', EMAIL_SMTP_URL: `smtp://127.0.0.1:${smtpPort}`, EMAIL_FROM: 'a@example.test' };
     expect(() => loadEnv({ ...prod, DEPLOYMENT_ENVIRONMENT: 'production' })).toThrow(/DEMO_MODE must be false[\s\S]*EMAIL_TRAP is for staging only/);

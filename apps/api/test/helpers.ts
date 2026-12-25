@@ -101,10 +101,14 @@ export async function signIn(app: FastifyInstance, email: string, password = PAS
   return { status: res.statusCode, cookie: cookieHeader(res.headers['set-cookie']), body: res.body ? JSON.parse(res.body) : null };
 }
 
-/** Grants an internal role directly as the schema owner (simulates an admin bootstrap). */
+/**
+ * Grants an internal role directly as the schema owner. There is one ADMIN at a time (migration
+ * 0035), so granting it moves it here from whichever test account held it before.
+ */
 export async function grantRole(userId: string, role: string) {
   const pool = ownerPool();
   try {
+    if (role === 'ADMIN') await pool.query("update app.user_roles set revoked_at = now() where role = 'ADMIN' and revoked_at is null and user_id <> $1", [userId]);
     await pool.query('insert into app.user_roles (user_id, role) values ($1, $2) on conflict do nothing', [userId, role]);
   } finally {
     await pool.end();

@@ -15,10 +15,9 @@ DC=(docker compose --env-file staging.env)
 "${DC[@]}" run --rm seed
 "${DC[@]}" up -d --wait --remove-orphans
 "${DC[@]}" exec -T backup /ops/backup.sh once
-if [ -z "${LOCAL:-}" ]; then
-  echo "Waiting for the HTTPS certificates (first start only)…"
-  for name in api admin mail; do
-    for _ in $(seq 60); do curl -s -o /dev/null -m 5 "https://$name.$STAGING_DOMAIN/" && break; sleep 5; done
-  done
-fi
+echo "Waiting for HTTPS (certificates are issued on the first start)…"
+C=(curl -s -o /dev/null -m 5); [ -n "${LOCAL:-}" ] && C+=(-k --noproxy '*' --connect-to "::127.0.0.1:${HTTPS_PORT:-443}")
+for name in api app admin mail; do
+  for _ in $(seq 60); do "${C[@]}" "https://$name.$STAGING_DOMAIN/" && break; sleep 5; done
+done
 ./verify.sh

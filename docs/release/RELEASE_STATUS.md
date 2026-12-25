@@ -1,6 +1,6 @@
 # Release status — Dress My Wound | غير لي
 
-**Verified on:** 2026-12-23 (first published 2026-10-15) · **Branch:** `claude/confident-babbage-ab865a`
+**Verified on:** 2026-12-25 (first published 2026-10-15) · **Branch:** `claude/confident-babbage-ab865a`
 **Scope:** native iOS + Android apps (Expo SDK 57 / React Native 0.86), API, admin console and the public support site.
 
 > **Bottom line:** neither app is `READY_FOR_SUBMISSION`. The code, native configuration and release tooling are in place and the Android build is verified, but submission is blocked by developer accounts, approved legal texts, regulatory evidence, a business decision on subscription benefits, and on-device testing. No staging server is online yet: the kit is ready and was rehearsed locally ([deployment guide](../operations/STAGING_DEPLOYMENT.md)). What the owner must supply, in order: [owner checklist](OWNER_LAUNCH_CHECKLIST.md). Nothing has been `DEVICE_TESTED`, `SUBMITTED` or `APPROVED`.
@@ -23,11 +23,12 @@
 
 | Check | Result | How |
 |---|---|---|
-| Unit + API tests | **547 passed, 0 skipped** on 2026-12-23 (api 459 · tokens 60 · shared 19 · api-client 5 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto) |
+| Unit + API tests | **554 passed, 0 skipped** on 2026-12-25 (api 466 · tokens 60 · shared 19 · api-client 5 · i18n 4) | `pnpm check` (typecheck + lint + test) against PostgreSQL 16 with RLS and an S3 emulator (`S3_TEST_ENDPOINT`, moto) |
 | Production hardening tests (2026-11) | rate limits 7 · photo storage 7 (2 of them on the S3 emulator) · Finance Center 7 · provider states / kill switch 6, included above | `rate-limits.test.ts`, `storage.test.ts`, `finance.test.ts`, `ai-providers.test.ts` (ADR 0016–0019) |
 | Phase 8 business-operations tests | notifications 37 · appointments 31 · orders + payments 21, included above | `notifications.test.ts`, `appointments.test.ts`, `orders.test.ts` (ADR 0020–0023): double booking under concurrency, five buyers racing for three units, idempotent orders, forged / replayed / mismatched Paymob callbacks, refunds, reconciliation, permission splits. **Every provider (SMTP, Twilio, Vonage, Paymob) is a local mock of its documented API — no real or sandbox message or payment was sent** |
 | Phase 9 tests | integration states and staging isolation 17 · live-verify tool 7 · client timeouts and lost answers 5, included above | `integrations.test.ts`, `live-verify.test.ts`, `packages/api-client`. **No provider was contacted:** every key is `NOT_CONFIGURED` |
-| Staging rehearsal | 13/13 checks on this machine with local certificates (2026-12-23) | `infra/staging/verify.sh`: HTTPS, gate in front of admin and mailbox, no database ports, development tools and passwords refused, encrypted backup present. **Not a public deployment**  |
+| Staging rehearsal | 17/17 checks on this machine with local certificates (2026-12-25) | `infra/staging/verify.sh`: HTTPS, gate in front of admin and mailbox, test website invisible without its link, no usable demo administrator, no database ports, development tools and passwords refused, encrypted backup present. **Not a public deployment** |
+| Link-only website and single owner | passed on the same rehearsal (2026-12-25) | Real browser: 404 without the link, sign-up with it; `dmw-server new-link` shuts out the old link; `dmw-server owner` refuses an unconfirmed e-mail and an account without two-step verification (ADR 0026) |
 | Rate-limit load test | all expectations met (2026-10-29, two API instances on one Redis) | `scripts/load/rate-limit-load.mjs`: 12 accounts on one IP never throttled; one account capped at 600/min across both instances; anonymous flood capped; per-IP ceiling refuses even an unused account (ADR 0016) |
 | Photo storage verification | **VERIFIED on an S3 emulator only** (signature-enforcing moto); negative control FAILED as expected | `pnpm --filter @ghayarly/api storage:verify` (ADR 0017). No cloud bucket exists |
 | Database backup / restore drill | passed on development data (2026-10-29) | `scripts/ops/db-backup-restore-drill.sh`: age-encrypted dump, restore 9.2 s, 95 tables / 9 424 rows / RLS / 150 policies / 213 functions / 27 migrations identical, RLS enforced in the copy |

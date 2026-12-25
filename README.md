@@ -74,7 +74,7 @@ All use password `DressMyWound-Demo-2026`. Emails use the reserved `.test` TLD.
 | Patient | `patient.demo@demo.ghayarly.test` | Self + mother profiles, health baseline |
 | Doctor | `doctor.demo@demo.ghayarly.test` | Verified (synthetic credentials) |
 | Nurse | `nurse.demo@demo.ghayarly.test` | Verified; synthetic ledger shows the earnings UI |
-| Admin + clinical reviewer | `admin.demo@demo.ghayarly.test` | Admin console |
+| Admin + clinical reviewer (development only, ADR 0026) | `admin.demo@demo.ghayarly.test` | Admin console |
 | Pending doctor / nurse | `doctor.pending@…`, `nurse.pending@…` | Waiting in the verification queue |
 
 Phone OTP and password-reset messages are **not delivered** in development: they appear in the API

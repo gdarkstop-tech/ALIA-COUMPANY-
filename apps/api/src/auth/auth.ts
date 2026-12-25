@@ -58,7 +58,10 @@ export function createAuth(env: Env, authPool: Pool, notifier: SecretSender) {
       expiresIn: 60 * 60 * 24,
       sendVerificationEmail: async ({ user, url }) => {
         if (user.email.endsWith(`@${PHONE_ONLY_EMAIL_DOMAIN}`)) return;
-        await sendOrRefuse(() => notifier.sendSecret({ channel: 'EMAIL', to: user.email, userId: user.id, purpose: 'auth.email_verification', vars: { url } }));
+        const link = new URL(url);
+        // The link opens in a browser: without this the person confirms and then sees a JSON error.
+        link.searchParams.set('callbackURL', '/email-confirmed');
+        await sendOrRefuse(() => notifier.sendSecret({ channel: 'EMAIL', to: user.email, userId: user.id, purpose: 'auth.email_verification', vars: { url: link.toString() } }));
       },
     },
     session: {

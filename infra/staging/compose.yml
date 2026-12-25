@@ -1,5 +1,5 @@
 # Dress My Wound — staging (ADR 0025). SYNTHETIC DATA ONLY.
-# One small server: HTTPS proxy, API + workers, admin console, PostgreSQL, Redis, mail catcher,
+# One small server: HTTPS proxy, API + workers, test website, admin console, PostgreSQL, Redis, mail catcher,
 # encrypted backups, monitor. Start with ./deploy.sh (docs/operations/STAGING_DEPLOYMENT.md).
 name: dmw-staging
 
@@ -16,10 +16,12 @@ x-api-env: &api-env
   DEV_TOOLS_ENABLED: 'false'
   LOG_LEVEL: info
   API_PUBLIC_URL: https://api.${STAGING_DOMAIN:?set STAGING_DOMAIN in staging.env}
-  WEB_ORIGINS: https://admin.${STAGING_DOMAIN}
+  WEB_ORIGINS: https://admin.${STAGING_DOMAIN},https://app.${STAGING_DOMAIN}
   # The beta app (APP_VARIANT=preview) signs in from this scheme.
   MOBILE_SCHEME: dressmywound-staging
-  AUTH_REQUIRE_EMAIL_VERIFICATION: 'true'
+  # Anyone with the test link may create an account, and test mail never leaves this server, so nobody
+  # outside could open a verification link (ADR 0026). Production refuses to start with this setting.
+  AUTH_REQUIRE_EMAIL_VERIFICATION: 'false'
   MFA_ENFORCEMENT: required
   TRUST_PROXY_HOPS: '1'
   EMAIL_TRAP: ${EMAIL_TRAP:-true}
@@ -47,11 +49,12 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    secrets: [admin_gate]
+    secrets: [admin_gate, app_link]
     networks: [edge]
     depends_on:
       api: { condition: service_healthy }
       admin: { condition: service_healthy }
+      web: { condition: service_healthy }
     mem_limit: 128m
 
   api:
@@ -81,6 +84,14 @@ services:
     networks: [edge]
     mem_limit: 512m
 
+  web:
+    <<: *hardened
+    build: { context: ../.., dockerfile: infra/staging/web.Dockerfile, args: { STAGING_DOMAIN: '${STAGING_DOMAIN}' } }
+    image: dmw-web:${RELEASE:-local}
+    read_only: true
+    networks: [edge]
+    mem_limit: 64m
+
   # One-off jobs (deploy.sh runs them): schema migrations and the synthetic showcase data.
   migrate:
     image: dmw-api:${RELEASE:-local}
@@ -98,7 +109,8 @@ services:
       <<: *api-env
       DATABASE_URL_OWNER_FILE: /run/secrets/database_url_owner
       DEMO_ACCOUNT_PASSWORD_FILE: /run/secrets/demo_account_password
-    secrets: [database_url_owner, database_url_app, database_url_auth, redis_url, better_auth_secret, media_link_secret, demo_account_password]
+      DEMO_STAFF_PASSWORD_FILE: /run/secrets/demo_staff_password
+    secrets: [database_url_owner, database_url_app, database_url_auth, redis_url, better_auth_secret, media_link_secret, demo_account_password, demo_staff_password]
     networks: [data]
     depends_on: { postgres: { condition: service_healthy } }
 
@@ -170,6 +182,7 @@ volumes: { pgdata: {}, redisdata: {}, backups: {}, caddy_data: {}, caddy_config:
 
 secrets:
   admin_gate: { file: secrets/admin_gate.caddy }
+  app_link: { file: secrets/app_link.caddy }
   database_url_app: { file: secrets/database_url_app }
   database_url_auth: { file: secrets/database_url_auth }
   database_url_owner: { file: secrets/database_url_owner }
@@ -182,3 +195,4 @@ secrets:
   better_auth_secret: { file: secrets/better_auth_secret }
   media_link_secret: { file: secrets/media_link_secret }
   demo_account_password: { file: secrets/demo_account_password }
+  demo_staff_password: { file: secrets/demo_staff_password }

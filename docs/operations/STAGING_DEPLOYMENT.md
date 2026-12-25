@@ -1,8 +1,8 @@
 # Staging: hosting and deployment
 
-**State on 2026-12-23: not deployed, nothing bought.** The owner chose **Hostinger KVM 2**; everything that
-is free is ready and only the payment is missing (section 1). The kit in `infra/staging/` runs 8 services
-and passes the 13 checks of `verify.sh`. `server-setup.sh` was rehearsed on a clean Ubuntu 24.04 machine
+**State on 2026-12-25: not deployed, nothing bought.** The owner chose **Hostinger KVM 2**; everything that
+is free is ready and only the payment is missing (section 1). The kit in `infra/staging/` runs 9 services
+and passes the 17 checks of `verify.sh`. `server-setup.sh` was rehearsed on a clean Ubuntu 24.04 machine
 (a local container, not Hostinger): it hardened the server, waited for code access and DNS, deployed by
 itself, survived a restart, an update and three failed attempts. Synthetic data only, always.
 
@@ -18,7 +18,7 @@ What the order needs, read from the Hostinger account on 2026-12-23 (prices excl
 | Hostname | `staging.tetrasolusa.com` |
 | Post-install script | the content of `infra/staging/server-setup.sh`. It holds no secrets |
 | Firewall `dmw-staging` | accept TCP 80 and TCP 443 from anywhere; everything else is dropped. No SSH port: Hostinger's Web Console connects from inside |
-| DNS on `tetrasolusa.com` | three new **A** records to the server, TTL 300: `api.staging`, `admin.staging`, `mail.staging`. Checked: the names are free, Hostinger accepts the format, no CAA record blocks certificates. Existing website and mail records stay untouched |
+| DNS on `tetrasolusa.com` | four new **A** records to the server, TTL 300: `api.staging`, `app.staging`, `admin.staging`, `mail.staging`. Checked: the names are free, Hostinger accepts the format, no CAA record blocks certificates. Existing website and mail records stay untouched |
 
 Firewall and script sections answer "403 Unauthorized" while the account has no server, so they are created
 right after the payment. Steps, all possible from the connected Hostinger account:
@@ -27,14 +27,16 @@ right after the payment. Steps, all possible from the connected Hostinger accoun
    nothing and expires after 7 days). **The owner opens it, checks the total with VAT, and pays.**
 2. The server appears in state `initial`. Create the post-install script and the firewall with its two rules.
 3. `vps_virtual-machines_setup` with the values above (weekly backups on), then activate the firewall.
-4. Add the three DNS records with `dns_records_add` (it only adds).
+4. Add the four DNS records with `dns_records_add` (it only adds).
 5. If the GitHub repository is private: the server creates its own read-only key and shows it. The owner adds it
    under repository > Settings > Deploy keys, without write access. A public repository needs no key.
 6. The server retries every two minutes and deploys by itself. The first image build took about five minutes
    on 4 cores; on 2 vCPU it was not measured and will take longer.
-7. Owner: Hostinger > VPS > Web Console shows the state at sign-in. `cat /root/dmw-access.txt` prints the gate and
-   demo passwords: store them in the password manager.
-8. Install the beta app built for `https://api.staging.tetrasolusa.com` and run the
+7. Owner: Hostinger > VPS > Web Console shows the state at sign-in, with **the link of the test website**. Send that
+   link to whoever may try the product. `cat /root/dmw-access.txt` prints the gate and demo passwords: store them in the
+   password manager.
+8. Owner: become the only owner (section 4).
+9. Install the beta app built for `https://api.staging.tetrasolusa.com` and run the
    [device test guide](../release/DEVICE_TEST_GUIDE.md).
 
 The state can also be read without the console, by deploying this one-off project with `vps_docker_create` and
@@ -53,7 +55,7 @@ services:
 to the owner as a file; no copy is on the server or in Git. It opens synthetic staging backups only.
 **Production needs a new key made offline on the owner's own computer** (`age-keygen`).
 
-**Undo:** delete the three DNS records, turn off auto-renewal of the plan in Hostinger.
+**Undo:** delete the four DNS records, turn off auto-renewal of the plan in Hostinger.
 
 ## 2. Why this server
 
@@ -80,22 +82,37 @@ the server and run it as root. Password logins over SSH are switched off, so add
 | Command on the server | Does |
 |---|---|
 | `dmw-server status` | Says what it is waiting for, or that it is running |
-| `dmw-server deploy` | Fetches the branch and deploys it again; migrates first, keeps data and passwords |
+| `dmw-server deploy` | Fetches the branch and deploys it again; migrates first, keeps data, passwords and the link |
+| `dmw-server owner <e-mail>` | Makes that account the only owner (section 4) |
+| `dmw-server new-link` | Replaces the link of the test website; the old link and everyone who used it are shut out |
 
 Settings are in `/opt/dmw/infra/staging/staging.env`, the full log in `/var/log/dmw-deploy.log`.
 
 | Address | Who | Protection |
 |---|---|---|
+| `https://app.staging.<domain>/go/<secret>` | Anyone you send the link to | Without the link: an empty 404 page, hidden from search engines. With it: open sign-up |
 | `https://api.staging.<domain>` | Beta app, Paymob test callbacks | Public HTTPS; app login |
 | `https://admin.staging.<domain>` | Staff | Gate password, then login, then two-step verification |
 | `https://mail.staging.<domain>` | Testers | Gate password. All e-mail lands here; nothing is sent out |
 
-Demo accounts (`patient.demo@demo.ghayarly.test`, `doctor.demo@…`, `nurse.demo@…`, `admin.demo@…`) use the
-password in `secrets/demo_account_password`. The development password from the repository is refused.
+Demo patients and clinicians (`patient.demo@demo.ghayarly.test`, `doctor.demo@…`, `nurse.demo@…`) use the password in
+`secrets/demo_account_password`; demo staff such as `reviewer.demo@…` use `secrets/demo_staff_password`. `admin.demo@…` cannot
+sign in: the only administrator is the owner. The development password from the repository is refused.
+
+**Sign-up needs no e-mail confirmation on staging**, because test mail never leaves the server. Production refuses to
+start that way ([ADR 0026](../adr/0026-link-only-test-site-and-single-owner.md)). Visitors must use invented details only.
 
 ## 4. Daily operation
 
 Run these in `/opt/dmw/infra/staging`.
+
+- **Become the only owner (once):**
+  1. Open the link and create your own account.
+  2. Open `https://mail.staging.<domain>` with the gate password and press the confirmation link in the message.
+  3. In the app: Settings > Security, turn on two-step verification and keep the backup codes.
+  4. On the server: `dmw-server owner <your e-mail>`, then sign in again. The console is at `https://admin.staging.<domain>`.
+
+  The role moves; there are never two owners, and nothing in the app or the console can give it to somebody else.
 
 - **Logs:** `docker compose --env-file staging.env logs -f api`. They hold no message bodies, codes or tokens.
 - **Alerts:** set `ALERT_WEBHOOK_URL` (chat webhook) for a stopped API, open admin gate, expiring certificate,

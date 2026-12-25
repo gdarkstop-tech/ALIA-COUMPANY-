@@ -7,7 +7,10 @@
  * - TetraSol items are placeholders (slug `demo-*`, PENDING_APPROVAL) with no therapeutic claims;
  *   the real catalog must come from the brand owner.
  * - Refuses to run in production or when DEMO_MODE is not enabled. On staging (a public address) it
- *   needs DEMO_ACCOUNT_PASSWORD: the development password is public in this repository.
+ *   needs DEMO_ACCOUNT_PASSWORD: the development password is public in this repository. There the
+ *   testers' password opens patient and clinician accounts only: staff accounts have their own
+ *   (DEMO_STAFF_PASSWORD), and the demo administrator has no login and no role, because the only
+ *   administrator is the owner's own account (`owner:set`, ADR 0026).
  */
 import pg from 'pg';
 import { createAuth } from '../auth/auth';
@@ -41,6 +44,8 @@ export const DEMO_ACCOUNTS = {
   woundResearcher: { email: 'wound.researcher@demo.ghayarly.test', name: 'Wound Researcher (internal test)' },
   woundReviewer: { email: 'wound.reviewer@demo.ghayarly.test', name: 'Wound Clinical Reviewer (internal test)' },
 } as const;
+
+const DEMO_STAFF: readonly (keyof typeof DEMO_ACCOUNTS)[] = ['reviewer', 'woundPresenter', 'woundApprover', 'woundResearcher', 'woundReviewer'];
 
 const CENTROIDS: Record<string, [number, number]> = {
   CAIRO: [31.2357, 30.0444],
@@ -125,6 +130,13 @@ export async function seed(log: (line: string) => void = console.log) {
   const password = env.DEMO_ACCOUNT_PASSWORD ?? DEMO_PASSWORD;
   if (staging && password === DEMO_PASSWORD) throw new Error('Refusing to seed staging: set DEMO_ACCOUNT_PASSWORD (the development password is public)');
 
+  if (staging && env.DEMO_STAFF_PASSWORD === password) throw new Error('Refusing to seed staging: DEMO_STAFF_PASSWORD must differ from DEMO_ACCOUNT_PASSWORD');
+  const passwordFor = (key: keyof typeof DEMO_ACCOUNTS): string | null => {
+    if (!staging) return password;
+    if (key === 'admin') return null;
+    return DEMO_STAFF.includes(key) ? (env.DEMO_STAFF_PASSWORD ?? null) : password;
+  };
+
   const pools = createPools(env);
   const owner = new pg.Pool({ connectionString: ownerUrl });
   // The seed creates demo accounts only: no message is ever sent from here.
@@ -138,7 +150,7 @@ export async function seed(log: (line: string) => void = console.log) {
       await owner.query('update auth."user" set "emailVerified" = true where id = $1', [res.user.id]);
       return res.user.id;
     }
-    // Listing-only synthetic providers: an identity row without any credential → cannot sign in.
+    // Listing-only synthetic people: an identity row without any credential → cannot sign in.
     const id = `demo-${email.split('@')[0]}`;
     await owner.query('insert into auth."user" (id, name, email, "emailVerified") values ($1, $2, $3, false)', [id, name, email]);
     return id;
@@ -148,7 +160,7 @@ export async function seed(log: (line: string) => void = console.log) {
   try {
     const ids: Record<keyof typeof DEMO_ACCOUNTS, string> = {} as never;
     for (const [key, acct] of Object.entries(DEMO_ACCOUNTS) as [keyof typeof DEMO_ACCOUNTS, { email: string; name: string }][]) {
-      ids[key] = await ensureUser(acct.email, acct.name, password);
+      ids[key] = await ensureUser(acct.email, acct.name, passwordFor(key));
     }
 
     await client.query('BEGIN');
@@ -207,8 +219,10 @@ export async function seed(log: (line: string) => void = console.log) {
     await profile(ids.doctor, 'د. أحمد فتحي', 'DOCTOR');
     await role(ids.nurse, 'NURSE');
     await profile(ids.nurse, 'مريم عادل', 'NURSE');
-    await role(ids.admin, 'ADMIN');
-    await role(ids.admin, 'CLINICAL_REVIEWER');
+    if (!staging) {
+      await role(ids.admin, 'ADMIN');
+      await role(ids.admin, 'CLINICAL_REVIEWER');
+    }
     await profile(ids.admin, 'Platform Admin', 'ADMIN', 'en');
     await role(ids.pendingDoctor, 'DOCTOR');
     await profile(ids.pendingDoctor, 'د. كريم نبيل', 'DOCTOR');

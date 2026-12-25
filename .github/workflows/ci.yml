@@ -73,6 +73,7 @@ jobs:
           docker build -f infra/staging/api.Dockerfile -t dmw-api:ci .
           docker build -f infra/staging/admin.Dockerfile -t dmw-admin:ci .
           docker build -f infra/staging/ops.Dockerfile -t dmw-ops:ci .
+          docker build -f infra/staging/web.Dockerfile --build-arg STAGING_DOMAIN=ci-check.invalid -t dmw-web:ci .
 
   # Native compile of the Android release (AAB) with 16 KB page-size verification. Debug-signed:
   # the result is a compile/packaging check only — store builds are produced and signed by EAS.

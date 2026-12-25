@@ -33,6 +33,27 @@ describe('authentication', () => {
     expect(again.cookie).toContain('ghayarly.session_token');
   });
 
+  it('the e-mail confirmation link works in a browser and ends on a readable page', async () => {
+    const email = uniqueEmail('confirm');
+    const client = await signUp(app, { email });
+    const message = app.services.messaging.outbox!.list({ to: email, purpose: 'auth.email_verification' }).at(0)!;
+    const link = new URL(/https?:\/\/\S+/.exec(message.body)![0]);
+    const opened = await app.inject({ method: 'GET', url: link.pathname + link.search });
+    expect(opened.statusCode).toBe(302);
+    expect((await client.req({ method: 'GET', url: '/v1/me' })).json.user.emailVerified).toBe(true);
+    const page = await app.inject({ method: 'GET', url: opened.headers.location as string });
+    expect([page.statusCode, page.headers['content-type']]).toEqual([200, 'text/html; charset=utf-8']);
+    expect(page.body).toContain('تم تأكيد بريدك الإلكتروني');
+
+    link.searchParams.set('token', 'broken');
+    const refused = await app.inject({ method: 'GET', url: link.pathname + link.search });
+    const sorry = await app.inject({ method: 'GET', url: refused.headers.location as string });
+    expect(sorry.body).toContain('هذا الرابط غير صالح');
+    expect(sorry.body).not.toContain('تم تأكيد');
+    // Nothing from the address is ever printed on the page.
+    expect((await app.inject({ method: 'GET', url: '/email-confirmed?error=%3Cscript%3Ex' })).body).not.toContain('<script');
+  });
+
   it('rejects a wrong password without revealing whether the account exists', async () => {
     const email = uniqueEmail('wrongpw');
     await signUp(app, { email });

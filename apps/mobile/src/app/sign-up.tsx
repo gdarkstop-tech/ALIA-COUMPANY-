@@ -7,11 +7,13 @@ import { LanguageToggle } from '@/features/auth/LanguageToggle';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { useEnterApp } from '@/providers/session';
-import { Button, Header, Notice, Screen, Text, TextField } from '@/ui';
+import { Button, Header, Notice, Screen, Text, TextField, useSystemStatus } from '@/ui';
 
 export default function SignUp() {
   const enterApp = useEnterApp();
   const { t } = useI18n();
+  const status = useSystemStatus();
+  const testSite = status.data?.demoMode && status.data.environment === 'production';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,6 +42,7 @@ export default function SignUp() {
 
   return (
     <Screen testID="sign-up-screen" header={<Header back brand title={t('auth.signUpTitle')} subtitle={t('auth.signUpSubtitle')} right={<LanguageToggle />} />}>
+      {testSite ? <Notice tone="demo" body={t('auth.testSiteNotice')} testID="sign-up-test-site" /> : null}
       {error ? <Notice tone="danger" body={error} /> : null}
       <View style={{ gap: spacing.lg }}>
         <TextField testID="sign-up-name" label={t('auth.fullName')} value={name} onChangeText={setName} autoComplete="name" textContentType="name" error={errs.name} />

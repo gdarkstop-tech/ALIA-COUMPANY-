@@ -40,6 +40,21 @@ api.{$STAGING_DOMAIN} {
 	reverse_proxy api:4000
 }
 
+# The test website. Opening the private link once lets a browser in for 30 days; everybody else gets an
+# empty 404, so neither a guess nor a search engine finds anything here.
+app.{$STAGING_DOMAIN} {
+	import common
+	route {
+		import /run/secrets/app_link
+		@api path /v1/* /api/auth/*
+		request_body @api {
+			max_size 30MB
+		}
+		reverse_proxy @api api:4000
+		reverse_proxy web:8080
+	}
+}
+
 # Admin console and mailbox: a shared gate password first, then the console's own login and two-step
 # verification. The API answers on the console's origin so its session cookie stays first-party.
 admin.{$STAGING_DOMAIN} {
