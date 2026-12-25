@@ -15,8 +15,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "1.7.30",
-    "@expo-google-fonts/alexandria": "0.4.1",
-    "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
+    "@expo-google-fonts/alyamama": "0.4.0",
     "@expo/metro-runtime": "~57.0.19",
     "@expo/vector-icons": "^15.0.2",
     "@ghayarly/api-client": "workspace:*",

@@ -2,11 +2,12 @@
  * Dress My Wound (غير لي) design tokens — the single source of visual truth for iOS, Android, the web
  * and the admin console.
  *
- * Visual system: MAQAM | مقام, the owner's contemporary Arab design language, in its medical form
- * (ADR 0029, docs/design/MAQAM.md).
- *   - Warm ivory paper, limestone and hairlines; space does the work that boxes and shadows used to do.
- *   - Navy ink. One orange action per screen. Brass only as a thin architectural detail.
- *   - Each role has its own wall: navy for doctors, deep emerald for nurses, lit limestone for patients.
+ * Visual system: MAQAM | مقام, the owner's contemporary Arab design language, in its medical form: Arabic letters
+ * and gauze (ADR 0029, docs/design/MAQAM.md).
+ *   - Warm ivory paper and hairlines; space does the work that boxes and shadows used to do.
+ *   - Dark navy ink. Orange is gauze: the strip of the one main action, the wrap on a portrait, the mark of what is open.
+ *   - Each role has its own wall with one giant woven word: navy طب for doctors, orange غيار for nurses, ivory سلامتك
+ *     for patients.
  *   - Clinical status colours (success / warning / danger / info) are a SEPARATE scale so a
  *     medical warning always reads as a warning, never as branding.
  *
@@ -18,17 +19,18 @@ import { brandConfig } from './brand';
 
 export { brandConfig } from './brand';
 export type { BrandConfig } from './brand';
-export { dmwArtwork } from './dmw-artwork';
-export { dmwAspect, dmwBox, dmwColors, dmwGradients, dmwParts, dmwSvg } from './dmw';
-export type { DmwArtwork, DmwPaintOptions, DmwPart } from './dmw';
+export { markArtwork } from './mark-artwork';
+export { markAspect, markBox, markColors, markPaint, markShapes, markSvg } from './mark';
+export type { MarkPaint, MarkPart } from './mark';
+export { dee, ghayn, penPaths, sweeps, type PenDrawing, type PenPart, type PenPaths } from './gauze-pen';
 export { iconPaths } from './icons';
 export type { IconGlyph } from './icons';
-export { archPath, crossPath, dressingPaths, latticePath, starPath } from './geometry';
+export { nuqtaPath, spiralPath, starPath, stemPath, wrapPaths } from './geometry';
 
 export const palette = {
   navy: { 950: '#060F20', 900: '#0A1D3D', 800: '#0F2648', 700: '#173664', 600: '#264B80', 500: '#4A6C99', 400: '#7089AD', 300: '#9DB0C9', 200: '#C3CFDD', 100: '#DCE3EA', 50: '#EAEEF2' },
-  emerald: { 950: '#0E211A', 900: '#173B31', 800: '#1D4438', 700: '#275446', 600: '#34695A', 300: '#9CC4B3', 200: '#C2DACF', 100: '#DDE8E1' },
-  orange: { 700: '#A8430A', 600: '#C24E0C', 500: brandConfig.hues.orange, 400: '#E8742A', 300: '#F2A06B', 200: '#F6C6A4', 100: '#F9E8D9' },
+  /** Gauze. 500 always carries navy, never white; as text on paper use 700. */
+  orange: { 800: '#8F3606', 700: '#B9450A', 600: '#D9590F', 500: brandConfig.hues.orange, 400: '#F58345', 300: '#FFB48A', 200: '#F9CDB0', 100: '#FBE8DB' },
   /** Ivory, architectural cream, limestone and sand (the paper the interface is drawn on). */
   stone: { 0: '#FFFEFB', 50: '#F7F4EC', 100: '#F1EBE0', 200: '#E9E1D3', 300: '#DDD2BF', 400: '#C3B395', 500: '#998769' },
   brass: { 700: '#7A5B2C', 600: '#8F6D3A', 500: brandConfig.hues.brass, 400: '#C9AC77', 300: '#DBC69C', 100: '#F1E8D7' },
@@ -56,7 +58,7 @@ export type ColorTokens = {
   textSecondary: string;
   textTertiary: string;
   textInverse: string;
-  /** Structural primary: navy, or emerald for nurses (roleColors). */
+  /** Structural primary: navy. Also what is selected (radio, checkbox, switch). */
   primary: string;
   primaryPressed: string;
   textOnPrimary: string;
@@ -64,13 +66,13 @@ export type ColorTokens = {
   primarySoftText: string;
   navy: string;
   navySoft: string;
-  /** The action colour: the one main button of a screen, the marker of what is selected. */
+  /** Gauze orange: the strip of the one main action, small marks. Too light for text or icons on paper: accentText. */
   accent: string;
   accentPressed: string;
   textOnAccent: string;
   accentSoft: string;
   accentText: string;
-  /** Alia Group brass — hairlines, ornament, endorsement. */
+  /** Alia Group brass: the endorsement line only. */
   brass: string;
   brassSoft: string;
   ornament: string;
@@ -115,16 +117,16 @@ export const lightColors: ColorTokens = {
   textSecondary: palette.ink[700],
   textTertiary: palette.ink[500],
   textInverse: '#F4EFE6',
-  primary: palette.navy[800],
-  primaryPressed: palette.navy[900],
+  primary: palette.navy[900],
+  primaryPressed: palette.navy[950],
   textOnPrimary: '#FFFFFF',
   primarySoft: palette.navy[50],
   primarySoftText: palette.navy[700],
-  navy: palette.navy[800],
+  navy: palette.navy[900],
   navySoft: palette.navy[50],
-  accent: palette.orange[600],
-  accentPressed: palette.orange[700],
-  textOnAccent: '#FFFFFF',
+  accent: palette.orange[500],
+  accentPressed: palette.orange[600],
+  textOnAccent: palette.navy[900],
   accentSoft: palette.orange[100],
   accentText: palette.orange[700],
   brass: palette.brass[500],
@@ -142,7 +144,7 @@ export const lightColors: ColorTokens = {
   infoSoft: palette.blue[50],
   demo: '#5B3F8F',
   demoSoft: '#ECE6F2',
-  focusRing: palette.orange[600],
+  focusRing: palette.orange[700],
   overlay: 'rgba(24, 20, 14, 0.46)',
   chart1: palette.blue[600],
   chart2: palette.orange[500],
@@ -174,9 +176,9 @@ export const darkColors: ColorTokens = {
   primarySoftText: '#C9D5E6',
   navy: '#C9D5E6',
   navySoft: '#1C2C3F',
-  accent: palette.orange[400],
-  accentPressed: palette.orange[300],
-  textOnAccent: '#1A0E05',
+  accent: palette.orange[500],
+  accentPressed: palette.orange[400],
+  textOnAccent: palette.navy[900],
   accentSoft: '#33211A',
   accentText: palette.orange[300],
   brass: palette.brass[400],
@@ -203,54 +205,47 @@ export const darkColors: ColorTokens = {
   skeletonHighlight: '#273642',
 };
 
-/** What changes between the people who use the app. Everything not listed here is shared. */
+/** The people who use the app. Colours are shared; each has a wall and a home screen of their own. */
 export type Role = 'doctor' | 'nurse' | 'patient';
-const emeraldLight: Partial<ColorTokens> = {
-  primary: palette.emerald[800],
-  primaryPressed: palette.emerald[900],
-  primarySoft: '#E4ECE5',
-  primarySoftText: palette.emerald[700],
-  heroBackground: palette.emerald[900],
-};
-const emeraldDark: Partial<ColorTokens> = {
-  primary: '#BFDACE',
-  primaryPressed: '#D6E8DF',
-  textOnPrimary: palette.emerald[950],
-  primarySoft: '#1A2F28',
-  primarySoftText: '#BFDACE',
-  heroBackground: '#17352B',
-};
-export const roleColors: Record<Role, { light: ColorTokens; dark: ColorTokens }> = {
-  doctor: { light: lightColors, dark: darkColors },
-  nurse: { light: { ...lightColors, ...emeraldLight }, dark: { ...darkColors, ...emeraldDark } },
-  patient: { light: lightColors, dark: darkColors },
-};
 
 /**
- * The wall at the top of a home screen: two stops of its surface, the colour of the light that falls on it
- * through a mashrabiya, and how strong that light is. `ink` says which text set is readable on it.
+ * The wall at the top of a home screen: one flat colour with a single sweep of gauze laid across it by the pen
+ * (./gauze-pen.ts). `cloth` is the strength of the fabric and `weave` of its threads; it never competes with the text on
+ * it. `ink` names the text set that is readable on the wall: the page's own, the dark set (heroColors) or navy on
+ * orange (gauzeColors).
  */
-export type Wall = { from: string; to: string; light: string; lightOpacity: number; ink: 'light' | 'dark' };
-export const walls: Record<Role, { light: Wall; dark: Wall }> = {
+export type Wall = { base: string; thread: string; cloth: number; weave: number; ink: 'page' | 'hero' | 'gauze' };
+export const walls: Record<Role | 'store', { light: Wall; dark: Wall }> = {
   doctor: {
-    light: { from: '#15305A', to: '#0A1D3D', light: '#6E94C4', lightOpacity: 0.2, ink: 'light' },
-    dark: { from: '#10243F', to: '#081427', light: '#7FA6D6', lightOpacity: 0.14, ink: 'light' },
+    light: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.1, weave: 0.17, ink: 'hero' },
+    dark: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.08, weave: 0.14, ink: 'hero' },
   },
   nurse: {
-    light: { from: '#275446', to: '#173B31', light: '#8FC0A9', lightOpacity: 0.18, ink: 'light' },
-    dark: { from: '#1B3B30', to: '#0F231C', light: '#8FC0A9', lightOpacity: 0.12, ink: 'light' },
+    light: { base: palette.orange[500], thread: '#FFFFFF', cloth: 0.15, weave: 0.3, ink: 'gauze' },
+    dark: { base: '#E5631A', thread: '#FFFFFF', cloth: 0.12, weave: 0.24, ink: 'gauze' },
   },
   patient: {
-    light: { from: '#F6F1E7', to: '#EAE1D1', light: '#FFFEFA', lightOpacity: 1, ink: 'dark' },
-    dark: { from: '#1E2A34', to: '#121B23', light: '#C9AC77', lightOpacity: 0.1, ink: 'light' },
+    light: { base: '#EFE8DA', thread: '#0A1D3D', cloth: 0.035, weave: 0.1, ink: 'page' },
+    dark: { base: '#1B2731', thread: '#F4EFE6', cloth: 0.04, weave: 0.1, ink: 'page' },
+  },
+  /** The TetraSol store: its own white and orange, in our cloth. */
+  store: {
+    light: { base: '#FFFFFF', thread: palette.orange[500], cloth: 0.12, weave: 0.3, ink: 'page' },
+    dark: { base: '#141E27', thread: palette.orange[500], cloth: 0.12, weave: 0.26, ink: 'page' },
   },
 };
 
-/** Recessed niche (photo, product, empty state): plaster, inner shade and the sill that catches the light. */
-export const nicheColors = {
-  light: { top: '#DCCFB8', bottom: '#F3ECDF', shade: 'rgba(70, 48, 20, 0.34)', sill: '#C3B395', ink: '#0A1D3D' },
-  dark: { top: '#19242E', bottom: '#24313C', shade: 'rgba(0, 0, 0, 0.55)', sill: '#C9AC77', ink: '#EFE7D6' },
+/** A gauze pad (doors, the visit a nurse is on, pictures of empty screens) and the plain back of a portrait. */
+export const padColors = {
+  light: { fill: '#FFFDF7', thread: 'rgba(10, 29, 61, 0.09)', edge: '#CDBFA6', portrait: '#DCE1E8', ink: '#0A1D3D' },
+  dark: { fill: '#1D2933', thread: 'rgba(244, 239, 230, 0.07)', edge: '#3D4D5A', portrait: '#2B3947', ink: '#F4EFE6' },
 } as const;
+
+/** The navy tape a nurse's day hangs on. */
+export const routeTape = { light: palette.navy[900], dark: '#2D4B78' } as const;
+
+/** Orange gauze and its underside, the same in both themes. */
+export const gauze = { face: palette.orange[500], fold: palette.orange[700], stitch: 'rgba(10, 29, 61, 0.34)', ink: palette.navy[900] } as const;
 
 /**
  * Colours inside a dark card or wall, in either theme: everything drawn there uses this set (HeroTheme in the
@@ -258,37 +253,46 @@ export const nicheColors = {
  */
 export const heroColors: ColorTokens = {
   ...darkColors,
-  background: palette.navy[800],
-  backgroundElevated: palette.navy[800],
+  background: palette.navy[900],
+  backgroundElevated: palette.navy[900],
   surface: '#1A3560',
   surfaceMuted: '#1A3560',
-  surfaceSunken: '#0A1B36',
+  surfaceSunken: '#071630',
   border: '#345384',
   borderStrong: '#54708F',
   borderControl: '#8397AE',
   divider: '#24406D',
-  textSecondary: '#D3D6D9',
+  text: '#FFFFFF',
+  textSecondary: '#D3DCEB',
   textTertiary: '#BCC5CF',
   primarySoft: '#1A3560',
   navySoft: '#1A3560',
   heroBackground: palette.navy[900],
 };
-/** The same on the emerald wall of nurses. */
-export const heroColorsNurse: ColorTokens = {
-  ...heroColors,
-  ...emeraldDark,
-  background: palette.emerald[800],
-  backgroundElevated: palette.emerald[800],
-  surface: '#2A5547',
-  surfaceMuted: '#2A5547',
-  surfaceSunken: '#153329',
-  border: '#457463',
-  borderStrong: '#5F8D7C',
-  borderControl: '#8CB0A1',
-  divider: '#335F50',
-  textTertiary: '#BFCFC6',
-  primarySoft: '#2A5547',
-  heroBackground: palette.emerald[900],
+
+/** Navy on the orange wall of nurses, in either theme. Status is said in words there, so its colours are navy too. */
+export const gauzeColors: ColorTokens = {
+  ...lightColors,
+  background: palette.orange[500],
+  backgroundElevated: palette.orange[500],
+  surface: palette.orange[500],
+  surfaceMuted: palette.orange[500],
+  border: '#B9450A',
+  borderStrong: palette.navy[900],
+  borderControl: palette.navy[900],
+  divider: '#C94F0C',
+  text: palette.navy[900],
+  textSecondary: palette.navy[900],
+  textTertiary: palette.navy[900],
+  primary: palette.navy[900],
+  accent: palette.navy[900],
+  textOnAccent: '#FFFFFF',
+  accentText: palette.navy[900],
+  success: palette.navy[900],
+  warning: palette.navy[900],
+  danger: palette.navy[900],
+  info: palette.navy[900],
+  focusRing: palette.navy[900],
 };
 
 /**
@@ -313,25 +317,22 @@ export type SpacingToken = keyof typeof spacing;
 export const radii = { xs: 6, sm: 10, md: 12, lg: 14, xl: 18, xxl: 26, pill: 999 } as const;
 
 /**
- * Two voices: Alexandria (light and regular) for titles, names and numbers; IBM Plex Sans Arabic for everything
- * that is read or typed. Arabic letters are joined, so nothing here ever adds letter spacing.
+ * One typeface for Arabic, English and numbers: Alyamama, cut from Arabic handwriting (SIL OFL 1.1). Large titles are
+ * light, small ones medium. Arabic letters are joined, so nothing here ever adds letter spacing.
  */
 export const typography = {
   fontFamily: {
-    regular: 'IBMPlexSansArabic_400Regular',
-    medium: 'IBMPlexSansArabic_500Medium',
-    semibold: 'IBMPlexSansArabic_600SemiBold',
-    bold: 'IBMPlexSansArabic_700Bold',
-    displayLight: 'Alexandria_300Light',
-    displayRegular: 'Alexandria_400Regular',
-    displayMedium: 'Alexandria_500Medium',
-    webStack: "'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
-    webDisplayStack: "'Alexandria', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    light: 'Alyamama_300Light',
+    regular: 'Alyamama_400Regular',
+    medium: 'Alyamama_500Medium',
+    semibold: 'Alyamama_600SemiBold',
+    bold: 'Alyamama_600SemiBold',
+    webStack: "'Alyamama', 'Noto Naskh Arabic', Georgia, 'Times New Roman', serif",
   },
-  size: { hero: 46, display: 34, title1: 27, title2: 22, title3: 19, body: 16, callout: 15, footnote: 14, caption: 13, micro: 12 },
-  lineHeight: { hero: 70, display: 50, title1: 41, title2: 34, title3: 30, body: 26, callout: 24, footnote: 21, caption: 20, micro: 18 },
-  /** Variants set in Alexandria. */
-  displayVariants: ['hero', 'display', 'title1', 'title2', 'title3'],
+  size: { hero: 48, display: 36, title1: 28, title2: 23, title3: 19, body: 17, callout: 16, footnote: 15, caption: 14, micro: 13 },
+  lineHeight: { hero: 68, display: 53, title1: 42, title2: 35, title3: 29, body: 27, callout: 26, footnote: 23, caption: 21, micro: 19 },
+  /** Weight of a variant when a screen does not ask for one. */
+  weight: { hero: 'light', display: 'light', title1: 'regular', title2: 'medium', title3: 'medium', body: 'regular', callout: 'regular', footnote: 'regular', caption: 'regular', micro: 'regular' },
   letterSpacing: { tight: 0, normal: 0, wide: 0, eyebrow: 1.2 },
   /** Dynamic Type: text scales with the OS setting up to this multiplier (layouts are tested at it). */
   maxFontSizeMultiplier: 1.8,
@@ -356,19 +357,14 @@ export const touchTarget = { min: 48, comfortable: 56 } as const;
 
 export const layout = { maxContentWidth: 720, maxWideWidth: 1200, screenPadding: 20 } as const;
 
-/**
- * Architectural details. Light through a mashrabiya falls on a wall at the top of a home screen, never behind
- * paragraphs, forms, tables or numbers.
- */
+/** Details of gauze, in points. */
 export const ornament = {
-  /** Size of one opening of the mashrabiya, in points. */
-  latticeCell: 50,
-  /** How far the light is slanted. */
-  lightAngle: -26,
-  /** Height of the shoulders of a niche arch relative to its width. */
-  archShoulder: 0.42,
+  /** Distance between two threads of a gauze pad. */
+  padThread: 5,
+  /** Height of the strip of the main action; its roll is as wide. */
+  strip: 60,
+  stitch: [4, 3],
   hairline: 1,
-  sill: 3,
 } as const;
 
 export const theme = { light: lightColors, dark: darkColors } as const;
@@ -382,25 +378,19 @@ export function cssVariables(colors: ColorTokens): string {
 }
 
 /**
- * How far each typeface draws from the baseline, in units of the font size. Measured by shaping every Arabic word
- * of the app in every weight used. Plex: highest أُ (أُوقفت), lowest ٍ (جارٍ). Alexandria: أُ (أُغلق), ٍ (متبقٍ).
+ * How far Alyamama draws from the baseline, in units of the font size. Measured by shaping every Arabic word of the
+ * app in every weight used: highest أُ (أُغلق), lowest ٍ under غ (ألغِ).
  */
-const GLYPH = {
-  text: { ascent: 1.085, descent: 0.415, highest: 1.268, lowest: 0.641 },
-  display: { ascent: 0.968, descent: 0.251, highest: 1.38, lowest: 0.594 },
-} as const;
+const GLYPH = { ascent: 0.9, descent: 0.53, highest: 1.077, lowest: 0.5 } as const;
 
 /**
  * Space the glyphs need above and below a line box. Phones cut text at the edge of its view (browsers do not),
- * so without it a last line loses the dots of its final ي or its tanween.
+ * so without it a first line loses its hamza and damma.
  */
-export function glyphOverflow(size: number, lineHeight: number, face: keyof typeof GLYPH = 'text'): { top: number; bottom: number } {
-  const g = GLYPH[face];
-  const halfLeading = (lineHeight - (g.ascent + g.descent) * size) / 2;
+export function glyphOverflow(size: number, lineHeight: number): { top: number; bottom: number } {
+  const halfLeading = (lineHeight - (GLYPH.ascent + GLYPH.descent) * size) / 2;
   return {
-    top: Math.max(0, (g.highest - g.ascent) * size - halfLeading),
-    bottom: Math.max(0, (g.lowest - g.descent) * size - halfLeading),
+    top: Math.max(0, (GLYPH.highest - GLYPH.ascent) * size - halfLeading),
+    bottom: Math.max(0, (GLYPH.lowest - GLYPH.descent) * size - halfLeading),
   };
 }
-
-export const isDisplayVariant = (variant: TextVariant): boolean => (typography.displayVariants as readonly TextVariant[]).includes(variant);

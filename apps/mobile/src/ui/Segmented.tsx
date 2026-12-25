@@ -4,7 +4,7 @@ import { useTheme } from '@/providers/theme';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
-/** Tabs on a hairline; an orange line under the open one. */
+/** Tabs on a hairline; a strip of gauze under the open one. */
 export function Segmented<T extends string>({ options, value, onChange, testID }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; testID?: string }) {
   const { colors } = useTheme();
   return (

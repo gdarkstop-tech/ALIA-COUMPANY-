@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, PersonNiche, PressableScale, RatingLine, Text, type Tone } from '@/ui';
+import { Badge, Portrait, PressableScale, RatingLine, Text, type Tone } from '@/ui';
 
 export function availabilityTone(status: string, accepting: boolean): Tone {
   if (status === 'FULLY_BOOKED') return 'warning';
@@ -14,7 +14,7 @@ export function availabilityTone(status: string, accepting: boolean): Tone {
   return accepting ? 'success' : 'neutral';
 }
 
-/** A doctor or nurse in a list: portrait in its niche, what they do and where, what patients say, the price. */
+/** A doctor or nurse in a list: portrait, what they do and where, what patients say, the price. */
 export function ProviderRow({ p, onPress }: { p: Card; onPress: () => void }) {
   const { t, pickL, locale } = useI18n();
   const { colors } = useTheme();
@@ -22,7 +22,7 @@ export function ProviderRow({ p, onPress }: { p: Card; onPress: () => void }) {
   const open = p.acceptingNewPatients && p.availabilityStatus !== 'AWAY' && p.availabilityStatus !== 'FULLY_BOOKED';
   return (
     <PressableScale onPress={onPress} scaleTo={0.99} accessibilityRole="button" testID={`provider-card-${p.userId}`} accessibilityLabel={name} style={{ flexDirection: 'row', gap: spacing.xl, alignItems: 'center', paddingVertical: spacing.lg, paddingStart: 4 }}>
-      <PersonNiche name={name} photoId={p.photoId} width={62} height={78} sill={4} />
+      <Portrait name={name} photoId={p.photoId} width={62} height={78} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="title3" numberOfLines={2}>{name}</Text>
         <Text variant="footnote" color="textSecondary">

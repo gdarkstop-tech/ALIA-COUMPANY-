@@ -52,6 +52,7 @@ import { devRoutes } from './modules/dev/routes';
 import { meRoutes } from './modules/me/routes';
 import { patientRoutes } from './modules/patients/routes';
 import { providerRoutes } from './modules/providers/routes';
+import { promotionRoutes } from './modules/promotions/routes';
 import { reviewRoutes } from './modules/reviews/routes';
 import { serviceRoutes } from './modules/services/routes';
 import { storeRoutes } from './modules/store/routes';
@@ -278,6 +279,7 @@ export async function buildServer(
   await app.register(notificationRoutes, { prefix: '/v1' });
   await app.register(appointmentRoutes, { prefix: '/v1' });
   await app.register(reviewRoutes, { prefix: '/v1' });
+  await app.register(promotionRoutes, { prefix: '/v1' });
   await app.register(orderRoutes, { prefix: '/v1' });
   await app.register(integrationRoutes, { prefix: '/v1' });
   if (env.NODE_ENV !== 'test') startWoundMaintenance(app);

@@ -1,11 +1,4 @@
-import { Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium } from '@expo-google-fonts/alexandria';
-import {
-  IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_500Medium,
-  IBMPlexSansArabic_600SemiBold,
-  IBMPlexSansArabic_700Bold,
-  useFonts,
-} from '@expo-google-fonts/ibm-plex-sans-arabic';
+import { Alyamama_300Light, Alyamama_400Regular, Alyamama_500Medium, Alyamama_600SemiBold, useFonts } from '@expo-google-fonts/alyamama';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -77,7 +70,7 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Alyamama_300Light, Alyamama_400Regular, Alyamama_500Medium, Alyamama_600SemiBold });
   const [queryClient] = useState(() => {
     // An account suspended or blocked mid-session: refresh /me so the gates show the restriction
     // screen (the API refuses everything else anyway).

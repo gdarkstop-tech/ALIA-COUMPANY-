@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, RefreshControl, ScrollView, View, type StyleProp,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
-import { HeroTheme, useTheme } from '@/providers/theme';
+import { useTheme, WallTheme } from '@/providers/theme';
 import { InsideTabs, useBottomInset } from './bottomInset';
 import { Wall, Wordmark } from './brand';
 import { DemoBanner } from './DemoBanner';
@@ -38,7 +38,6 @@ export function Screen({ children, scroll = true, wall, wallStyle, header, foote
   const focused = useIsFocused();
   const online = useOnline();
   const material = wall ? walls[role][base] : null;
-  const darkWall = material?.ink === 'light';
   const insideTabs = useContext(InsideTabs);
   const bottomInset = useBottomInset();
   const bottom = insideTabs ? 0 : bottomInset;
@@ -59,17 +58,17 @@ export function Screen({ children, scroll = true, wall, wallStyle, header, foote
       testID={testID}
       edges={['top']}
       onLayout={() => root.current?.measureInWindow((_x, y) => setTop(y))}
-      style={{ flex: 1, backgroundColor: material?.from ?? colors.background }}
+      style={{ flex: 1, backgroundColor: material?.base ?? colors.background }}
     >
-      {darkWall && focused && online ? <StatusBar style="light" /> : null}
+      {material && material.ink !== 'page' && focused && online ? <StatusBar style={material.ink === 'hero' ? 'light' : 'dark'} /> : null}
       {/* Android too: edge to edge, the system no longer shrinks the window for the keyboard. */}
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior="padding" keyboardVerticalOffset={top}>
-        {darkWall ? (
-          <HeroTheme>
-            <DemoBanner background={material?.from} />
-          </HeroTheme>
+        {material ? (
+          <WallTheme>
+            <DemoBanner background={material.base} />
+          </WallTheme>
         ) : (
-          <DemoBanner background={material?.from} />
+          <DemoBanner />
         )}
         {header ? <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding }}>{header}</View> : null}
         {scroll ? (
@@ -123,7 +122,7 @@ export function Header({ title, subtitle, back, right, large = true, eyebrow, br
           {right ?? <View />}
         </View>
       ) : null}
-      {brand ? <Wordmark width={184} /> : null}
+      {brand ? <Wordmark width={148} /> : null}
       <View style={{ gap: spacing.xs }}>
         {eyebrow ? (
           <Text variant="footnote" color="textTertiary">

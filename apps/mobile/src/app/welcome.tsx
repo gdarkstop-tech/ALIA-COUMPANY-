@@ -1,16 +1,17 @@
-import { layout, spacing } from '@ghayarly/tokens';
+import { heroColors, layout, spacing } from '@ghayarly/tokens';
 import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LanguageToggle } from '@/features/auth/LanguageToggle';
+import { letterHeight, WelcomeLetter } from '@/features/welcome/WelcomeLetter';
 import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
-import { HeroTheme, useTheme } from '@/providers/theme';
-import { Button, Lockup, Text } from '@/ui';
+import { HeroTheme } from '@/providers/theme';
+import { Button, Text, Wordmark } from '@/ui';
 
-/** Welcome: the name, one sentence about what the app does, and two ways in. Always on deep navy, in either theme. */
+/** Welcome: the first letter of the name in gauze, one sentence and two ways in. Always on deep navy, in either theme. */
 export default function Welcome() {
   const online = useOnline();
   const focused = useIsFocused();
@@ -24,28 +25,39 @@ export default function Welcome() {
   );
 }
 
+/** Height of everything but the letter: the bar above it, the button and the link under it. */
+const AROUND = 60 + 60 + 52 + spacing.xl * 2;
+
 function WelcomeContent() {
   const router = useRouter();
-  const { t } = useI18n();
-  const { colors } = useTheme();
+  const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const column = Math.min(width, 440);
+  // The letter takes the room that is left. On a very short screen it stops shrinking and the page scrolls.
+  const room = height - insets.top - insets.bottom - AROUND;
+  const w = Math.min(column, Math.max(300, (room / letterHeight(locale, 390)) * 390));
+  const s = w / 390;
   return (
-    <ScrollView testID="welcome-screen" style={{ flex: 1, backgroundColor: colors.heroBackground }} contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
-      <View style={{ flex: 1, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+    <ScrollView testID="welcome-screen" bounces={false} style={{ flex: 1, backgroundColor: heroColors.background }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 440, paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md }}>
+        <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding }}>
+          <Wordmark width={92} inverse />
           <LanguageToggle />
         </View>
-        <Animated.View entering={FadeInDown.duration(500)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing['4xl'] }}>
-          <Lockup inverse />
-        </Animated.View>
-        <Animated.View entering={FadeInDown.delay(150).duration(450)} style={{ gap: spacing.sm, marginBottom: spacing['3xl'] }}>
-          <Text variant="display">{t('auth.welcomeTitle')}</Text>
-          <Text variant="body" color="textSecondary">{t('auth.welcomeBody')}</Text>
-        </Animated.View>
-        <Animated.View entering={FadeInDown.delay(300).duration(450)} style={{ gap: spacing.md }}>
-          <Button testID="welcome-get-started" variant="accent" label={t('auth.getStarted')} onPress={() => router.push('/sign-up')} />
-          <Button testID="welcome-sign-in" label={t('auth.haveAccount')} variant="secondary" onPress={() => router.push('/sign-in')} />
-        </Animated.View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <View>
+            <WelcomeLetter locale={locale} width={w} />
+            <Animated.View key={locale} entering={reduced ? undefined : FadeIn.delay(850).duration(450)} style={{ position: 'absolute', top: (locale === 'ar' ? 384 : 300) * s, start: (locale === 'ar' ? 26 : 124) * s }}>
+              <Text variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ fontSize: 35 * s, lineHeight: 51 * s }}>{t('auth.welcomeTitle')}</Text>
+            </Animated.View>
+          </View>
+        </View>
+        <View style={{ paddingHorizontal: layout.screenPadding, gap: spacing.sm }}>
+          <Button testID="welcome-get-started" variant="accent" label={t('auth.getStarted')} onPress={() => router.push('/sign-up')} unroll />
+          <Button testID="welcome-sign-in" variant="ghost" size="md" label={t('auth.haveAccount')} onPress={() => router.push('/sign-in')} />
+        </View>
       </View>
     </ScrollView>
   );

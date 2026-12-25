@@ -24,7 +24,7 @@ export function RatingLine({ average, count, large }: { average: number | null; 
   if (average === null || !count) return null;
   return (
     <View accessible accessibilityLabel={`${t('reviews.outOfFive', { value: average })}, ${t('reviews.count', { count })}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Star size={large ? 16 : 13} />
+      <Star size={large ? 18 : 14} />
       <Text variant={large ? 'title2' : 'footnote'} weight={large ? undefined : 'semibold'}>
         {formatNumber(average, locale)}
       </Text>

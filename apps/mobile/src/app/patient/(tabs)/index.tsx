@@ -2,9 +2,10 @@ import { spacing } from '@ghayarly/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { AdSlot } from '@/features/ads/AdSlot';
 import { useAssistantStatus, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
-import { HealthSnapshot, NextAppointment, PatientArcade, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
+import { FindField, HealthSnapshot, NextAppointment, PatientDoors, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
 import { useActivePatient } from '@/features/patient/hooks';
 import { ProfileSwitcher, relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { ProviderRow } from '@/features/provider/ProviderCard';
@@ -34,22 +35,20 @@ export default function PatientHome() {
 
   return (
     <Screen testID="patient-home" refreshing={dash.isRefetching} onRefresh={refresh} wall={<PatientWall />}>
-      <PatientArcade />
+      <PatientDoors />
+      <AdSlot placement="PATIENT_HOME" />
       {dash.isPending ? (
         <LoadingScreen />
       ) : dash.error ? (
         <ErrorState message={t(errorKey(dash.error))} onRetry={refresh} />
       ) : d ? (
         <>
-          {next ? (
-            <>
-              <NextAppointment a={next} />
-              <Rule />
-            </>
-          ) : null}
+          {next ? <NextAppointment a={next} /> : null}
+          <Rule />
 
           {d.suggestedProviders.length ? (
             <Section title={t('home.suggestedTitle')} action={<Button label={t('common.seeAll')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/patient/care')} />}>
+              <FindField />
               <Rows>
                 {d.suggestedProviders.slice(0, 3).map((p) => (
                   <ProviderRow key={p.userId} p={p} onPress={() => router.push({ pathname: '/patient/provider/[id]', params: { id: p.userId } })} />

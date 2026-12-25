@@ -35,7 +35,7 @@ function Half({ children, label, onPress, testID, start }: { children: ReactNode
   const { colors } = useTheme();
   return (
     <PressableScale testID={testID} accessibilityRole="button" onPress={onPress} scaleTo={0.99} style={{ flex: 1, paddingVertical: spacing.md, paddingStart: start ? 0 : spacing.xl, borderStartWidth: start ? 0 : 1, borderStartColor: colors.border }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>{children}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{children}</View>
       <Text variant="footnote" color="textTertiary">{label}</Text>
     </PressableScale>
   );
@@ -54,7 +54,7 @@ export function RatingAndEarnings({ d, rating, period }: { d: ClinicianDashboard
           {rating?.count ? (
             <>
               <Text variant="title1" weight="regular" tabular>{formatNumber(rating.average ?? 0, locale)}</Text>
-              <Star size={15} />
+              <Star size={18} />
             </>
           ) : (
             <Text variant="title3" color="textTertiary" style={{ lineHeight: 41 }}>{t('provider.noRating')}</Text>

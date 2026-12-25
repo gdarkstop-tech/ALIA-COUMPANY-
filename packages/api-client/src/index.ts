@@ -1,4 +1,10 @@
 import type {
+  AdminPromotion,
+  Promotion,
+  PromotionBody,
+  PromotionPatchBody,
+  PromotionPlacement,
+  PromotionTargets,
   AdminReview,
   MyProviderReview,
   OwnReview,
@@ -349,6 +355,12 @@ export function createApiClient(options: ApiClientOptions) {
         get<{ last30Days: Record<string, number>; appointments: OpsAppointment[] }>('/v1/admin/ops/appointments', q),
       cancelAppointment: (id: string, reason: string) => post<Appointment>(`/v1/admin/ops/appointments/${id}/cancel`, { reason }),
       reviews: (show: 'reported' | 'hidden' | 'all' = 'reported') => get<{ waiting: number; reviews: AdminReview[] }>('/v1/admin/ops/reviews', { show }),
+      promotions: () => get<AdminPromotion[]>('/v1/admin/promotions'),
+      promotionTargets: () => get<PromotionTargets>('/v1/admin/promotions/targets'),
+      createPromotion: (body: PromotionBody) => post<AdminPromotion>('/v1/admin/promotions', body),
+      updatePromotion: (id: string, body: PromotionPatchBody) => patch<AdminPromotion>(`/v1/admin/promotions/${id}`, body),
+      approvePromotion: (id: string) => post<AdminPromotion>(`/v1/admin/promotions/${id}/approve`),
+      deletePromotion: (id: string) => del<{ ok: true }>(`/v1/admin/promotions/${id}`),
       moderateReview: (id: string, body: { hide: boolean; note?: string }) => post<{ ok: true }>(`/v1/admin/ops/reviews/${id}/moderate`, body),
       incidents: (q: { status?: 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED' | 'UNRESOLVED'; domain?: 'CARE' | 'COMMERCE' | 'PLATFORM' } = {}) => get<OpsIncident[]>('/v1/admin/ops/incidents', q),
       acknowledgeIncident: (id: string) => post<{ ok: true }>(`/v1/admin/ops/incidents/${id}/acknowledge`),
@@ -387,6 +399,8 @@ export function createApiClient(options: ApiClientOptions) {
       earnings: () => get<EarningsSummary>('/v1/provider/me/earnings'),
     },
     services: { list: () => get<NursingService[]>('/v1/services') },
+    /** Ads of one place. Chosen by place only, never by who is looking. */
+    promotions: (placement: PromotionPlacement) => get<Promotion[]>('/v1/promotions', { placement }),
     store: {
       products: () => get<ProductCard[]>('/v1/store/products'),
       product: (slug: string) => get<ProductDetail>(`/v1/store/products/${slug}`),

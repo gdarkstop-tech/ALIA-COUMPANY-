@@ -65,7 +65,7 @@ export default function Family() {
           {data.map((p) => (
             <Card key={p.id} testID={`family-member-${p.relationship}`}>
               <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>
-                <Avatar name={p.displayName} size={52} ring={p.id === active?.id} />
+                <Avatar name={p.displayName} size={52} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text variant="callout" weight="semibold">{p.displayName}</Text>
                   <Text variant="footnote" color="textSecondary">

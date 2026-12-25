@@ -1,6 +1,6 @@
 export * from './BrandMark';
+export * from './Gauze';
 export * from './Lockup';
-export * from './Niche';
 export * from './Ornaments';
 export * from './TetraSolLogo';
-export * from './Wall';
+export { GauzeSweep, Wall } from './Wall';

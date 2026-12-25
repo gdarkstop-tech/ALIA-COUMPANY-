@@ -91,7 +91,7 @@ function AiCard({ doc, status }: { doc: MedicalDocumentDetail; status: DocumentA
   return (
     <Card style={{ gap: spacing.md }} testID="document-ai">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name="message-circle-question-mark" color="accent" />
+        <Icon name="message-circle-question-mark" color="accentText" />
         <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('documents.aiTitle')}</Text>
       </View>
       {body}

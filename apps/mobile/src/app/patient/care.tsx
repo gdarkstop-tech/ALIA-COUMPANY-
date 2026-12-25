@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { AdSlot } from '@/features/ads/AdSlot';
 import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
@@ -76,6 +77,7 @@ export default function FindCare() {
         </View>
       </View>
 
+      <AdSlot placement="CARE" />
       {results.isPending ? (
         <LoadingScreen />
       ) : results.error ? (

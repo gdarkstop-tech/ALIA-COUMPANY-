@@ -55,7 +55,7 @@ export function SummaryCard({ patientId, days, status, latest }: { patientId: st
   return (
     <Card style={{ gap: spacing.md }} testID="health-summary">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Icon name="message-circle-question-mark" color="accent" />
+        <Icon name="message-circle-question-mark" color="accentText" />
         <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('readings.summaryTitle')}</Text>
         <Badge label={t('readings.badge_AI')} tone="accent" />
       </View>

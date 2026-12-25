@@ -23,6 +23,9 @@ export function cairoClock(iso: string, locale: string): { clock: string; period
 }
 export const isTodayInCairo = (iso: string) => cairoDayKey(iso) === cairoDayKey(new Date().toISOString());
 
+/** Whole days from today to the day of `iso`, both in Cairo. */
+export const daysFromToday = (iso: string) => Math.round((Date.parse(cairoDayKey(iso)) - Date.parse(cairoDayKey(new Date().toISOString()))) / 864e5);
+
 export const counterpartName = (a: Appointment, locale: string) => (a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn);
 /** "Clinic visit" or, for a home visit, the nursing service itself. */
 export function useVisitTitle() {

@@ -23,12 +23,12 @@ export const brandConfig = {
   commerce: { name: 'TetraSol', officialAssetsReceived: false },
   /** Core brand hues (provisional). */
   hues: {
-    /** TetraSol direction: deep navy — principal structural colour. */
-    navy: '#0A1F3D',
-    /** TetraSol direction: signature orange — deliberate highlights and key actions only. */
-    orange: '#EE6B1F',
-    /** Alia Group direction: warm limestone surface. */
-    stone: '#FAF7F2',
+    /** Dark navy: ink and structure (chosen by the owner, 2026-12). */
+    navy: '#0A1D3D',
+    /** Gauze orange: the main action and small marks. */
+    orange: '#F26A1B',
+    /** Warm ivory paper. */
+    stone: '#F7F4EC',
     /** Alia Group direction: brushed brass detailing. */
     brass: '#A8844E',
   },
@@ -37,12 +37,10 @@ export const brandConfig = {
    *   - Logos are NEVER drawn or imitated. TetraSol: the supplied file is rendered as is (backdrop
    *     removed only) by TetraSolLogo in the mobile app and the admin console, in TetraSol contexts
    *     only. Alia Group: no file yet, so the name renders as plain text.
-   *   - Dress My Wound product identity: OFFICIAL artwork supplied by the project owner on
-   *     2026-10-28 (brand usage board + full wordmark, store/assets/official/dmw/reference). It is
-   *     vectorised by scripts/brand/trace-dmw-reference.py (./dmw-artwork.ts) and painted by ./dmw.ts;
-   *     scripts/brand/generate-assets.ts renders the app icons, splash and store assets from it.
-   *     The handoff archive with the original vector files was not received: re-trace or replace
-   *     ./dmw-artwork.ts when it arrives (docs/release/BRAND_IDENTITY.md §11).
+   *   - Dress My Wound product identity: drawn for this project and approved by the project owner on 2026-12-25. It
+   *     replaces the emblem supplied on 2026-10-28 (archived in store/assets/official/dmw/reference). Outlines come from
+   *     scripts/brand/build-mark.py, are painted by ./mark.ts and rendered by scripts/brand/generate-assets.ts. A
+   *     trademark search has not been done yet (docs/release/BRAND_IDENTITY.md).
    */
   assets: {
     tetrasolLogo: 'store/assets/official/tetrasol/tetrasol-logo-supplied.png' as string | null,
@@ -50,8 +48,8 @@ export const brandConfig = {
     loaderArtwork: 'store/assets/official/tetrasol/loader-swirl-supplied.png' as string | null,
     aliaGroupLogo: null as string | null,
     productMark: 'OFFICIAL' as 'TEMPORARY_PLACEHOLDER' | 'OFFICIAL',
-    /** Where the official product mark comes from (traced from the supplied raster references). */
-    productMarkSource: 'store/assets/official/dmw/reference' as string | null,
+    /** What the product mark is built from. */
+    productMarkSource: 'scripts/brand/build-mark.py' as string | null,
   },
 } as const;
 

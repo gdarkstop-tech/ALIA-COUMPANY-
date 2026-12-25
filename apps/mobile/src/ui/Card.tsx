@@ -1,4 +1,4 @@
-import { heroColors, heroColorsNurse, radii, spacing } from '@ghayarly/tokens';
+import { heroColors, radii, spacing } from '@ghayarly/tokens';
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { HeroTheme, useTheme } from '@/providers/theme';
@@ -9,7 +9,7 @@ type Props = {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
-  /** `hero`: solid in the role's dark colour, for the ONE card that leads a screen. Its content switches to light by itself. */
+  /** `hero`: solid navy, for the ONE card that leads a screen. Its content switches to light by itself. */
   tone?: 'surface' | 'muted' | 'primary' | 'accent' | 'hero';
   testID?: string;
   accessibilityLabel?: string;
@@ -17,8 +17,8 @@ type Props = {
 
 /** A flat sheet on the paper: a hairline, no shadow. Lists of rows use `Rows`, not a card. */
 export function Card({ children, onPress, style, padded = true, tone = 'surface', testID, accessibilityLabel }: Props) {
-  const { colors, role } = useTheme();
-  const bg = { surface: colors.surface, muted: colors.surfaceMuted, primary: colors.primarySoft, accent: colors.accentSoft, hero: role === 'nurse' ? heroColorsNurse.background : heroColors.background }[tone];
+  const { colors } = useTheme();
+  const bg = { surface: colors.surface, muted: colors.surfaceMuted, primary: colors.primarySoft, accent: colors.accentSoft, hero: heroColors.background }[tone];
   const base: ViewStyle = {
     backgroundColor: bg,
     borderRadius: radii.xl,

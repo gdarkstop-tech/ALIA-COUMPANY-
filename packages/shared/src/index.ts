@@ -20,5 +20,6 @@ export * from './wounds';
 export * from './finance';
 export * from './appointments';
 export * from './reviews';
+export * from './promotions';
 export * from './orders';
 export * from './integrations';

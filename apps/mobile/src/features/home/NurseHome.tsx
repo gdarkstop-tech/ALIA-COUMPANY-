@@ -1,5 +1,5 @@
 import type { Appointment } from '@ghayarly/shared';
-import { spacing } from '@ghayarly/tokens';
+import { padColors, radii, routeTape, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { cairoClock, cairoDay, isTodayInCairo, useVisitTitle } from '@/features/booking/shared';
@@ -7,7 +7,7 @@ import { greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { ArchPanel, Button, EmptyState, PressableScale, Star, Text } from '@/ui';
+import { Button, EmptyState, Icon, PadPanel, PressableScale, Roll, Text } from '@/ui';
 import { ClinicianLinks, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
 export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; status: string }) {
@@ -17,7 +17,7 @@ export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; statu
   return (
     <View style={{ paddingBottom: spacing.xxl }}>
       <WallTop status={status} />
-      <Text variant="title1" style={{ marginTop: spacing.sm }} testID="clinician-greeting">{t(greetingKey(), { name: shortName(me.data?.profile.displayName ?? '') })}</Text>
+      <Text variant="display" weight="regular" style={{ marginTop: spacing.sm }} testID="clinician-greeting">{t(greetingKey(), { name: shortName(me.data?.profile.displayName ?? '') })}</Text>
       <Text variant="callout" color="textSecondary">{today ? t('provider.visitsToday', { count: today }) : t('provider.quietDay')}</Text>
     </View>
   );
@@ -25,55 +25,73 @@ export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; statu
 
 const area = (a: Appointment) => [a.visit?.district, a.visit?.city].filter(Boolean).join('، ');
 
-/** The nurse's day is a route: one line through the visits, with the current one standing open in its arch. */
+const TAPE = { width: 22, column: 44 };
+
+/** A place on the route: the visit the nurse is on is the roll itself, the ones after it are open dots. */
+function Stop({ current }: { current?: boolean }) {
+  const { colors, base } = useTheme();
+  return current ? (
+    <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
+      <Roll size={44} edge={routeTape.light} />
+    </View>
+  ) : (
+    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2.5, borderColor: routeTape[base], backgroundColor: '#FFFFFF' }} />
+  );
+}
+
+/** The nurse's day is a route: one tape hangs from the wall through the visits, and the current one is an open pad. */
 export function NurseHome({ d, upcoming, requests, rating }: ClinicianHomeProps) {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
+  const { base } = useTheme();
   const router = useRouter();
   const title = useVisitTitle();
   const [next, ...rest] = upcoming;
+  const later = rest.slice(0, 4);
   const open = (id: string) => router.push({ pathname: '/clinician/appointment/[id]', params: { id } });
   const phone = next?.visit?.contactPhone;
   return (
     <>
       {next ? (
         <View>
-          <View style={{ position: 'absolute', start: 9.5, top: 40, bottom: 34, width: 1, backgroundColor: colors.brass, opacity: 0.6 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', start: (TAPE.column - TAPE.width) / 2, top: -spacing.xxl, bottom: later.length ? 6 : 40, width: TAPE.width, backgroundColor: routeTape[base] }}>
+            <View style={{ position: 'absolute', top: 0, bottom: 0, start: 4, borderStartWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.32)' }} />
+            <View style={{ position: 'absolute', top: 0, bottom: 0, end: 4, borderEndWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.32)' }} />
+          </View>
           <View style={{ flexDirection: 'row', gap: spacing.md }} testID="next-appointment">
-            <View style={{ width: 20, alignItems: 'center', paddingTop: 34 }}>
-              <View style={{ backgroundColor: colors.background, paddingVertical: 4 }}>
-                <Star size={20} color="accent" />
-              </View>
+            <View style={{ width: TAPE.column, alignItems: 'center', paddingTop: 40 }}>
+              <Stop current />
             </View>
-            <ArchPanel style={{ flex: 1, marginEnd: 8 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm }}>
+            <PadPanel style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
                 <Text variant="footnote" color="textSecondary">{t(next.status === 'IN_PROGRESS' ? 'provider.visitNow' : 'provider.nextVisit')}</Text>
-                <Text variant="title3" tabular>{`${cairoClock(next.startsAt, locale).clock} ${cairoClock(next.startsAt, locale).period}`}</Text>
+                <Text variant="title2" weight="regular" tabular>{`${cairoClock(next.startsAt, locale).clock} ${cairoClock(next.startsAt, locale).period}`}</Text>
               </View>
               {isTodayInCairo(next.startsAt) ? null : <Text variant="footnote" color="textSecondary">{cairoDay(next.startsAt, locale)}</Text>}
-              <Text variant="title2" style={{ marginTop: spacing.xs }}>{title(next)}</Text>
+              <Text variant="title1" weight="medium">{title(next)}</Text>
               <Text variant="callout">{next.patient.displayName}</Text>
               {area(next) ? <Text variant="callout" color="textSecondary">{area(next)}</Text> : null}
               {next.visit?.address ? <Text variant="callout" color="textSecondary">{next.visit.address}</Text> : null}
-              <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
-                <Button label={t('provider.openVisit')} onPress={() => open(next.id)} testID="open-next" />
-                {phone ? <Button label={t('common.call')} icon="phone" variant="secondary" onPress={() => void Linking.openURL(`tel:${phone}`)} testID="call-patient" /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, marginTop: spacing.lg }}>
+                <Button label={t('provider.openVisit')} onPress={() => open(next.id)} testID="open-next" style={{ flex: 1 }} edge={padColors[base].fill} unroll />
+                {phone ? (
+                  <PressableScale accessibilityRole="button" accessibilityLabel={t('common.call')} onPress={() => void Linking.openURL(`tel:${phone}`)} testID="call-patient" style={{ width: 54, height: 52, borderRadius: radii.lg, borderWidth: 1, borderColor: padColors[base].edge, backgroundColor: padColors[base].fill, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="phone" size={21} />
+                  </PressableScale>
+                ) : null}
               </View>
-            </ArchPanel>
+            </PadPanel>
           </View>
-          {rest.slice(0, 4).map((a) => (
+          {later.map((a) => (
             <PressableScale key={a.id} accessibilityRole="button" onPress={() => open(a.id)} scaleTo={0.99} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', paddingVertical: spacing.lg }}>
-              <View style={{ width: 20, alignItems: 'center' }}>
-                <View style={{ backgroundColor: colors.background, paddingVertical: 4 }}>
-                  <Star size={15} filled={false} />
-                </View>
+              <View style={{ width: TAPE.column, alignItems: 'center' }}>
+                <Stop />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="body" weight="semibold" numberOfLines={1}>{title(a)}</Text>
                 <Text variant="footnote" color="textTertiary" numberOfLines={1}>{[a.patient.displayName, area(a)].filter(Boolean).join(' · ')}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text variant="title3" tabular>{cairoClock(a.startsAt, locale).clock}</Text>
+                <Text variant="title3" weight="regular" tabular>{cairoClock(a.startsAt, locale).clock}</Text>
                 <Text variant="caption" color="textTertiary">{isTodayInCairo(a.startsAt) ? cairoClock(a.startsAt, locale).period : cairoDay(a.startsAt, locale)}</Text>
               </View>
             </PressableScale>

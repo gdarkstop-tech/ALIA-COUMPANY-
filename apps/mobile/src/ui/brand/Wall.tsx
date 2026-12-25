@@ -1,47 +1,47 @@
-import { latticePath, layout, ornament, spacing, walls } from '@ghayarly/tokens';
+import { layout, penPaths, spacing, sweeps, walls, type PenDrawing, type Wall as WallTokens } from '@ghayarly/tokens';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
-import { HeroTheme, useTheme } from '@/providers/theme';
-import { useSvgId } from './Niche';
-
-/** The light never reaches further than this from its corner, so a wide desktop wall stays calm. */
-const REACH = { x: 380, y: 320 };
+import { useTheme, WallTheme } from '@/providers/theme';
 
 /**
- * The wall at the top of a home screen, in the role's own material, with soft light falling through a mashrabiya from
- * the corner where the text ends (left in Arabic, right in English). Text stays on the calm side; nothing else in the app carries a pattern.
+ * One sweep of gauze laid across a surface by the pen. The line is stretched to the surface while the cloth keeps its
+ * width and its threads, so it looks the same on a phone and on a desktop. It is mirrored for English.
  */
-export function Wall({ children, style, cell = ornament.latticeCell, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; cell?: number; testID?: string }) {
-  const { role, base } = useTheme();
+export function GauzeSweep({ drawing, wall, width, height }: { drawing: PenDrawing; wall: Pick<WallTokens, 'thread' | 'cloth' | 'weave'>; width: number; height: number }) {
   const { isRTL } = useI18n();
-  const wall = walls[role][base];
-  const id = useSvgId('w');
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const [w, h] = [Math.min(size.width, REACH.x), Math.min(size.height, REACH.y)];
-  const lattice = useMemo(() => (w && h ? latticePath(w, h, cell, ornament.lightAngle) : ''), [w, h, cell]);
-  const content = <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, flexGrow: 1 }}>{children}</View>;
+  const parts = useMemo(() => {
+    const [w, h] = drawing.box;
+    const [sx, sy] = [width / w, height / h];
+    return drawing.parts.map((p) =>
+      penPaths({ ...p, width: p.width * Math.min(1.35, Math.sqrt(sx * sy)), angle: isRTL ? p.angle : 180 - p.angle, line: p.line.map((v, i) => (i % 2 ? v * sy : (isRTL ? v : w - v) * sx)) }),
+    );
+  }, [drawing, width, height, isRTL]);
   return (
-    <View testID={testID} onLayout={(e) => setSize({ width: Math.ceil(e.nativeEvent.layout.width), height: Math.ceil(e.nativeEvent.layout.height) })} style={[{ backgroundColor: wall.to, overflow: 'hidden', paddingTop: spacing.lg }, style]}>
-      {size.width ? (
-        <Svg width={size.width} height={size.height} style={{ position: 'absolute', top: 0, left: 0, transform: [{ scaleX: isRTL ? 1 : -1 }] }} pointerEvents="none" aria-hidden>
-          <Defs>
-            <LinearGradient id={`${id}g`} x1="0.2" y1="0" x2="0.6" y2="1">
-              <Stop offset="0" stopColor={wall.from} />
-              <Stop offset="0.9" stopColor={wall.to} />
-            </LinearGradient>
-            <RadialGradient id={`${id}l`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={w} fx="0" fy="0">
-              <Stop offset="0" stopColor={wall.light} stopOpacity={wall.lightOpacity} />
-              <Stop offset="0.5" stopColor={wall.light} stopOpacity={wall.lightOpacity * 0.6} />
-              <Stop offset="0.96" stopColor={wall.light} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect width={size.width} height={size.height} fill={`url(#${id}g)`} />
-          <Path d={lattice} fill={`url(#${id}l)`} />
-        </Svg>
-      ) : null}
-      {wall.ink === 'light' ? <HeroTheme>{content}</HeroTheme> : content}
+    <Svg width={width} height={height} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none" aria-hidden>
+      {parts.map((p) => (
+        <G key={p.edges.slice(0, 24)}>
+          <Path d={p.cloth} fill={wall.thread} fillOpacity={wall.cloth} />
+          <Path d={p.threads} fill="none" stroke={wall.thread} strokeOpacity={wall.weave} strokeWidth={0.8} />
+          <Path d={p.edges} fill="none" stroke={wall.thread} strokeOpacity={wall.weave * 1.5} strokeWidth={1.2} strokeLinejoin="round" />
+        </G>
+      ))}
+    </Svg>
+  );
+}
+
+/** The wall at the top of a home screen, in the role's colour with its sweep of gauze. Nothing else carries a pattern. */
+export function Wall({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const { role, base } = useTheme();
+  const wall = walls[role][base];
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  return (
+    <View testID={testID} onLayout={(e) => setSize({ width: Math.ceil(e.nativeEvent.layout.width), height: Math.ceil(e.nativeEvent.layout.height) })} style={[{ backgroundColor: wall.base, overflow: 'hidden', paddingTop: spacing.lg }, style]}>
+      {size.width ? <GauzeSweep drawing={sweeps[role]} wall={wall} {...size} /> : null}
+      <WallTheme>
+        <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, flexGrow: 1 }}>{children}</View>
+      </WallTheme>
     </View>
   );
 }

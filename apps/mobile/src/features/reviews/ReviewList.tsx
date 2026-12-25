@@ -15,7 +15,7 @@ export function ReviewSummary({ summary }: { summary: RatingSummary }) {
     <View testID="review-summary" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxl, paddingVertical: spacing.sm }}>
       <View style={{ gap: spacing.xs }}>
         <Text variant="hero" tabular testID="review-average">{formatNumber(summary.average ?? 0, locale)}</Text>
-        <Stars value={summary.average ?? 0} size={13} />
+        <Stars value={summary.average ?? 0} size={15} />
         <Text variant="footnote" color="textTertiary">{t('reviews.from', { count: summary.count })}</Text>
       </View>
       <View style={{ flex: 1, gap: spacing.sm }}>
@@ -24,9 +24,9 @@ export function ReviewSummary({ summary }: { summary: RatingSummary }) {
           return (
             <View key={n} accessible accessibilityLabel={`${t('reviews.stars', { count: n })}: ${t('reviews.count', { count })}`} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <Text variant="footnote" color="textSecondary" tabular style={{ width: 12 }} align="center">{formatNumber(n, locale)}</Text>
-              <Star size={10} />
+              <Star size={12} />
               <View style={{ flex: 1, height: 6, backgroundColor: colors.surfaceSunken }}>
-                <View style={{ height: 6, width: `${(count / summary.count) * 100}%`, backgroundColor: colors.brass }} />
+                <View style={{ height: 6, width: `${(count / summary.count) * 100}%`, backgroundColor: colors.accent }} />
               </View>
               <Text variant="footnote" color="textTertiary" tabular style={{ width: 26 }}>{formatNumber(count, locale)}</Text>
             </View>

@@ -4,22 +4,23 @@ import { View, type DimensionValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Niche } from './brand';
+import { Pad, Tape } from './brand';
 import { BrandLoader } from './BrandLoader';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-/** Nothing here yet: an empty niche, what will appear in it, and the one useful next step. */
+/** Nothing here yet: a clean gauze pad, what will appear, and the one useful next step. */
 export function EmptyState({ icon = 'inbox', title, body, actionLabel, onAction, compact, testID }: { icon?: IconName; title: string; body?: string; actionLabel?: string; onAction?: () => void; compact?: boolean; testID?: string }) {
-  const [w, h] = compact ? [60, 74] : [112, 146];
+  const [w, h] = compact ? [58, 66] : [112, 132];
   return (
     <View testID={testID} style={{ alignItems: 'center', gap: spacing.md, paddingVertical: compact ? spacing.lg : spacing['3xl'], paddingHorizontal: spacing.lg }}>
-      <Niche width={w} height={h} sill={compact ? 6 : 12}>
-        <View style={{ height: h * 0.62, justifyContent: 'center' }}>
+      <View style={{ width: w, height: h }}>
+        <Pad width={w} height={h}>
           <Icon name={icon} size={compact ? 24 : 38} weight={compact ? 1.5 : 1.3} color="primary" />
-        </View>
-      </Niche>
+        </Pad>
+        {compact ? null : <Tape height={16} style={{ position: 'absolute', bottom: 12, left: -14, right: -14 }} />}
+      </View>
       <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs }}>
         <Text variant={compact ? 'body' : 'title2'} weight={compact ? 'semibold' : undefined} align="center">
           {title}
@@ -70,11 +71,11 @@ export function CardSkeleton({ lines = 3 }: { lines?: number }) {
   );
 }
 
-/** Whole-screen loading: the orange swirl loader, centred, with its label. */
+/** Whole-screen loading: the unwinding roll, centred, with its label. */
 export function LoadingScreen() {
   return (
     <View testID="loading-screen" style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing['4xl'] }}>
-      <BrandLoader size={64} showLabel />
+      <BrandLoader size={60} showLabel />
     </View>
   );
 }
