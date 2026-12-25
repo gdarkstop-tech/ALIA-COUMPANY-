@@ -90,7 +90,7 @@ function AdPicture({ ad, name }: { ad: Promotion; name: string }) {
     return (
       <StemClip {...PICTURE} back={heroColors.surface}>
         <View style={PICTURE}>
-          <ProductVisual height={PICTURE.height} imageId={ad.product.imageId} />
+          <ProductVisual height={PICTURE.height} radius={0} imageId={ad.product.imageId} />
         </View>
       </StemClip>
     );
@@ -101,12 +101,12 @@ function AdPicture({ ad, name }: { ad: Promotion; name: string }) {
   );
 }
 
-/** Navy, cut like a letter stem, with a faint sweep of gauze behind the words. */
+/** Navy, cut like a letter stem, with a faint sweep of gauze behind the picture. */
 function AdGround({ width, height }: { width: number; height: number }) {
   return (
     <StemClip width={width} height={height} cut={16} foot={14} back={heroColors.background}>
       <View style={{ position: 'absolute', top: 0, left: 0, width, height }}>
-        <GauzeSweep drawing={sweeps.store} wall={{ thread: '#DCE6F5', cloth: 0.05, weave: 0.1 }} width={width} height={height} />
+        <GauzeSweep drawing={sweeps.ad} wall={{ thread: '#DCE6F5', cloth: 0.08, weave: 0.15 }} width={width} height={height} />
       </View>
     </StemClip>
   );

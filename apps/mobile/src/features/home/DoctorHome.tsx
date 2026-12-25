@@ -2,14 +2,14 @@ import type { Appointment } from '@ghayarly/shared';
 import { heroColors, layout, radii, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
-import { AppointmentRow, cairoClock, cairoDay, cairoDayKey, isTodayInCairo, useVisitTitle } from '@/features/booking/shared';
+import { AppointmentRow, cairoClock, cairoDay, cairoDayKey, isTodayInCairo, useStartsIn, useVisitTitle } from '@/features/booking/shared';
 import { formatNumber, greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { Button, EmptyState, Nuqta, Portrait, PressableScale, Rows, Rule, Text } from '@/ui';
-import { ClinicianLinks, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
+import { ClinicianLinks, LatestReview, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
-/** The doctor's desk: their portrait stands on the edge of the wall, in front of طب woven in gauze. */
+/** The doctor's desk: their portrait stands on the edge of the wall, in front of one sweep of gauze. */
 export function DoctorWall({ upcoming, status }: { upcoming: ClinicianHomeProps['upcoming']; status: string }) {
   const { t } = useI18n();
   const { width } = useWindowDimensions();
@@ -73,11 +73,12 @@ function WeekStrip({ upcoming }: { upcoming: Appointment[] }) {
   );
 }
 
-export function DoctorHome({ d, upcoming, requests, rating }: ClinicianHomeProps) {
+export function DoctorHome({ d, upcoming, requests, rating, reviews }: ClinicianHomeProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const title = useVisitTitle();
   const [next, ...rest] = upcoming;
+  const startsIn = useStartsIn(next?.startsAt);
   const open = (id: string) => router.push({ pathname: '/clinician/appointment/[id]', params: { id } });
   return (
     <>
@@ -86,13 +87,16 @@ export function DoctorHome({ d, upcoming, requests, rating }: ClinicianHomeProps
         <View style={{ gap: spacing.lg }} testID="next-appointment">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.lg }}>
             <View style={{ flex: 1 }}>
-              <Text variant="footnote" color="textTertiary">{t(next.status === 'IN_PROGRESS' ? 'provider.patientNow' : 'provider.nextPatient')}</Text>
+              <Text variant="footnote" color="textTertiary">{t(next.status === 'IN_PROGRESS' ? 'provider.patientNow' : 'provider.nextPatient')}{startsIn ? ` · ${startsIn}` : ''}</Text>
               <Text variant="title2" numberOfLines={2}>{next.patient.displayName}</Text>
               <Text variant="footnote" color="textTertiary">{title(next)}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text variant="hero" tabular>{cairoClock(next.startsAt, locale).clock}</Text>
-              <Text variant="footnote" color="textTertiary">{isTodayInCairo(next.startsAt) ? cairoClock(next.startsAt, locale).period : cairoDay(next.startsAt, locale)}</Text>
+              <Text variant="hero" tabular>
+                {cairoClock(next.startsAt, locale).clock}
+                <Text variant="callout" color="textTertiary"> {cairoClock(next.startsAt, locale).period}</Text>
+              </Text>
+              {isTodayInCairo(next.startsAt) ? null : <Text variant="footnote" color="textTertiary">{cairoDay(next.startsAt, locale)}</Text>}
             </View>
           </View>
           <Button label={t('provider.openAppointment')} onPress={() => open(next.id)} testID="open-next" unroll />
@@ -111,6 +115,7 @@ export function DoctorHome({ d, upcoming, requests, rating }: ClinicianHomeProps
         </View>
       ) : null}
       <RatingAndEarnings d={d} rating={rating} period="week" />
+      <LatestReview reviews={reviews} />
       <ClinicianLinks d={d} requests={requests} />
     </>
   );

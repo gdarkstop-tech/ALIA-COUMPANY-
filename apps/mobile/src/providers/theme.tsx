@@ -1,9 +1,9 @@
-import { darkColors, gauzeColors, heroColors, lightColors, walls, type ColorTokens, type Role } from '@ghayarly/tokens';
+import { darkColors, gauzeColors, heroColors, lightColors, walls, type ColorTokens, type WallKind } from '@ghayarly/tokens';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { usePreferences } from './preferences';
 
-type Theme = { colors: ColorTokens; scheme: 'light' | 'dark'; role: Role; /** The app's scheme, also inside a wall of another colour. */ base: 'light' | 'dark' };
+type Theme = { colors: ColorTokens; scheme: 'light' | 'dark'; role: WallKind; /** The app's scheme, also inside a wall of another colour. */ base: 'light' | 'dark' };
 const Ctx = createContext<Theme | null>(null);
 const PAGE = { light: lightColors, dark: darkColors };
 
@@ -15,8 +15,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/** Everything inside belongs to one kind of user, who has a wall of their own: navy, orange or ivory. */
-export function RoleTheme({ role, children }: { role: Role; children: ReactNode }) {
+/** Everything inside belongs to one kind of user, who has a wall of their own (navy, orange or ivory), or to the store. */
+export function RoleTheme({ role, children }: { role: WallKind; children: ReactNode }) {
   const { base } = useTheme();
   const value = useMemo<Theme>(() => ({ scheme: base, base, role, colors: PAGE[base] }), [base, role]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

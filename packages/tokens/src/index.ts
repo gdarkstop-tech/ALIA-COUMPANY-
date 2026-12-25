@@ -215,7 +215,8 @@ export type Role = 'doctor' | 'nurse' | 'patient';
  * orange (gauzeColors).
  */
 export type Wall = { base: string; thread: string; cloth: number; weave: number; ink: 'page' | 'hero' | 'gauze' };
-export const walls: Record<Role | 'store', { light: Wall; dark: Wall }> = {
+export type WallKind = Role | 'store';
+export const walls: Record<WallKind, { light: Wall; dark: Wall }> = {
   doctor: {
     light: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.1, weave: 0.17, ink: 'hero' },
     dark: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.08, weave: 0.14, ink: 'hero' },
@@ -292,6 +293,7 @@ export const gauzeColors: ColorTokens = {
   warning: palette.navy[900],
   danger: palette.navy[900],
   info: palette.navy[900],
+  demo: palette.navy[900],
   focusRing: palette.navy[900],
 };
 

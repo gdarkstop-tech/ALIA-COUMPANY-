@@ -2,7 +2,7 @@ import { gauze, ornament, padColors, spiralPath, stemPath, typography, wrapPaths
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Line, Path, Pattern } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { useTheme } from '@/providers/theme';
 import { ProfilePhoto } from '../ProfilePhoto';
 import { Text } from '../Text';
@@ -101,6 +101,9 @@ function nameLetter(name: string): string {
   return [...word][0]?.toUpperCase() ?? '؟';
 }
 
+/** Letters as wide as they are tall, or wider: set smaller so they stay inside the stem. */
+const WIDE = new Set('سشصضبتثفكينىMWQ');
+
 /** Letter on its ground. All pairs are at least 4.5:1. */
 const LETTERS = {
   light: [['#0A1D3D', '#F7F4EC'], ['#E3D9C6', '#0A1D3D'], ['#F9CDB0', '#0A1D3D'], ['#C3CFDD', '#0A1D3D']],
@@ -120,14 +123,16 @@ export function letterTint(name: string, base: 'light' | 'dark'): readonly [stri
 export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }: { name: string; photoId?: string | null; width: number; height: number; foot?: number; wrap?: boolean }) {
   const { base } = useTheme();
   const [back, ink] = letterTint(name, base);
+  const letter = nameLetter(name);
+  const size = width * (WIDE.has(letter) ? 0.6 : 0.92);
   return (
     <View {...DECORATIVE} style={{ width, height, direction: 'ltr' }}>
       <StemClip width={width} height={height} foot={foot} back={photoId ? padColors[base].portrait : back}>
         {photoId ? (
           <ProfilePhoto photoId={photoId} width={width} height={height} />
         ) : (
-          <Text variant="hero" align="center" maxFontSizeMultiplier={1} style={{ fontFamily: typography.fontFamily.semibold, fontSize: width * 0.92, lineHeight: width * 1.5, marginTop: width * -0.02, color: ink }}>
-            {nameLetter(name)}
+          <Text variant="hero" align="center" maxFontSizeMultiplier={1} style={{ fontFamily: typography.fontFamily.semibold, fontSize: size, lineHeight: width * 1.5, marginTop: width * -0.02, color: ink }}>
+            {letter}
           </Text>
         )}
       </StemClip>
@@ -136,8 +141,8 @@ export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }
   );
 }
 
-/** The cloth of a gauze pad, drawn to size. `shape` false: a plain rectangle of the same weave. */
-function PadCloth({ width, height, cut, foot }: { width: number; height: number; cut: number; foot: number }) {
+/** The cloth of a gauze pad, drawn to size. `plain`: smooth paper, for a sheet that carries numbers. */
+function PadCloth({ width, height, cut, foot, plain }: { width: number; height: number; cut: number; foot: number; plain?: boolean }) {
   const { base } = useTheme();
   const c = padColors[base];
   const id = useSvgId('p');
@@ -151,7 +156,7 @@ function PadCloth({ width, height, cut, foot }: { width: number; height: number;
         </Pattern>
       </Defs>
       <Path d={d} fill={c.fill} x={0.5} y={0.5} />
-      <Path d={d} fill={`url(#${id})`} stroke={c.edge} strokeWidth={1} x={0.5} y={0.5} />
+      <Path d={d} fill={plain ? 'none' : `url(#${id})`} stroke={c.edge} strokeWidth={1} x={0.5} y={0.5} />
     </Svg>
   );
 }
@@ -166,13 +171,32 @@ export function Pad({ width, height, cut = width * 0.2, foot = width * 0.12, chi
   );
 }
 
-/** One large pad whose height follows its content: the visit a nurse is on. Once per screen at most. */
-export function PadPanel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** One large pad whose height follows its content: the visit a nurse is on, the file of a patient (`plain`). Once per screen at most. */
+export function PadPanel({ children, style, plain, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; plain?: boolean; testID?: string }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   return (
-    <View onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={[{ paddingTop: 40, paddingBottom: 20, paddingHorizontal: 20 }, style]}>
-      {size.width ? <PadCloth width={size.width} height={size.height} cut={26} foot={26} /> : null}
+    <View testID={testID} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} style={[{ paddingTop: 40, paddingBottom: 20, paddingHorizontal: 20 }, style]}>
+      {size.width ? <PadCloth width={size.width} height={size.height} cut={26} foot={26} plain={plain} /> : null}
       {children}
     </View>
+  );
+}
+
+/** The weave of a pad across whatever it is laid in: the back of a product picture. */
+export function Weave() {
+  const { base } = useTheme();
+  const c = padColors[base];
+  const id = useSvgId('w');
+  const n = ornament.padThread;
+  return (
+    <Svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none" aria-hidden>
+      <Defs>
+        <Pattern id={id} width={n} height={n} patternUnits="userSpaceOnUse">
+          <Path d={`M0 1H${n}M1 0V${n}`} stroke={c.thread} strokeWidth={0.8} fill="none" />
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={c.fill} />
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
   );
 }

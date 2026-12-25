@@ -1,14 +1,15 @@
-import type { Appointment } from '@ghayarly/shared';
+import type { Locale } from '@ghayarly/i18n';
+import { cityName, type Appointment } from '@ghayarly/shared';
 import { padColors, radii, routeTape, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
-import { cairoClock, cairoDay, isTodayInCairo, useVisitTitle } from '@/features/booking/shared';
+import { cairoClock, cairoDay, cairoShortDay, isTodayInCairo, useStartsIn, useVisitTitle } from '@/features/booking/shared';
 import { greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
 import { Button, EmptyState, Icon, PadPanel, PressableScale, Roll, Text } from '@/ui';
-import { ClinicianLinks, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
+import { ClinicianLinks, LatestReview, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
 export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; status: string }) {
   const { t } = useI18n();
@@ -23,7 +24,7 @@ export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; statu
   );
 }
 
-const area = (a: Appointment) => [a.visit?.district, a.visit?.city].filter(Boolean).join('، ');
+const area = (a: Appointment, locale: Locale) => [a.visit?.district, a.visit?.city ? cityName(a.visit.city, locale) : null].filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
 
 const TAPE = { width: 22, column: 44 };
 
@@ -40,13 +41,14 @@ function Stop({ current }: { current?: boolean }) {
 }
 
 /** The nurse's day is a route: one tape hangs from the wall through the visits, and the current one is an open pad. */
-export function NurseHome({ d, upcoming, requests, rating }: ClinicianHomeProps) {
+export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianHomeProps) {
   const { t, locale } = useI18n();
   const { base } = useTheme();
   const router = useRouter();
   const title = useVisitTitle();
   const [next, ...rest] = upcoming;
   const later = rest.slice(0, 4);
+  const startsIn = useStartsIn(next?.startsAt);
   const open = (id: string) => router.push({ pathname: '/clinician/appointment/[id]', params: { id } });
   const phone = next?.visit?.contactPhone;
   return (
@@ -63,13 +65,13 @@ export function NurseHome({ d, upcoming, requests, rating }: ClinicianHomeProps)
             </View>
             <PadPanel style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-                <Text variant="footnote" color="textSecondary">{t(next.status === 'IN_PROGRESS' ? 'provider.visitNow' : 'provider.nextVisit')}</Text>
+                <Text variant="footnote" color="textSecondary">{t(next.status === 'IN_PROGRESS' ? 'provider.visitNow' : 'provider.nextVisit')}{startsIn ? ` · ${startsIn}` : ''}</Text>
                 <Text variant="title2" weight="regular" tabular>{`${cairoClock(next.startsAt, locale).clock} ${cairoClock(next.startsAt, locale).period}`}</Text>
               </View>
               {isTodayInCairo(next.startsAt) ? null : <Text variant="footnote" color="textSecondary">{cairoDay(next.startsAt, locale)}</Text>}
               <Text variant="title1" weight="medium">{title(next)}</Text>
               <Text variant="callout">{next.patient.displayName}</Text>
-              {area(next) ? <Text variant="callout" color="textSecondary">{area(next)}</Text> : null}
+              {area(next, locale) ? <Text variant="callout" color="textSecondary">{area(next, locale)}</Text> : null}
               {next.visit?.address ? <Text variant="callout" color="textSecondary">{next.visit.address}</Text> : null}
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, marginTop: spacing.lg }}>
                 <Button label={t('provider.openVisit')} onPress={() => open(next.id)} testID="open-next" style={{ flex: 1 }} edge={padColors[base].fill} unroll />
@@ -88,11 +90,14 @@ export function NurseHome({ d, upcoming, requests, rating }: ClinicianHomeProps)
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="body" weight="semibold" numberOfLines={1}>{title(a)}</Text>
-                <Text variant="footnote" color="textTertiary" numberOfLines={1}>{[a.patient.displayName, area(a)].filter(Boolean).join(' · ')}</Text>
+                <Text variant="footnote" color="textTertiary" numberOfLines={1}>{[a.patient.displayName, area(a, locale)].filter(Boolean).join(' · ')}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text variant="title3" weight="regular" tabular>{cairoClock(a.startsAt, locale).clock}</Text>
-                <Text variant="caption" color="textTertiary">{isTodayInCairo(a.startsAt) ? cairoClock(a.startsAt, locale).period : cairoDay(a.startsAt, locale)}</Text>
+                <Text variant="title3" weight="regular" tabular>
+                  {cairoClock(a.startsAt, locale).clock}
+                  <Text variant="caption" color="textTertiary"> {cairoClock(a.startsAt, locale).period}</Text>
+                </Text>
+                {isTodayInCairo(a.startsAt) ? null : <Text variant="caption" color="textTertiary">{cairoShortDay(a.startsAt, locale)}</Text>}
               </View>
             </PressableScale>
           ))}
@@ -101,6 +106,7 @@ export function NurseHome({ d, upcoming, requests, rating }: ClinicianHomeProps)
         <EmptyState icon="route" title={t('provider.noneTitle')} body={t('provider.noneBody')} />
       )}
       <RatingAndEarnings d={d} rating={rating} period="today" />
+      <LatestReview reviews={reviews} />
       <ClinicianLinks d={d} requests={requests} />
     </>
   );

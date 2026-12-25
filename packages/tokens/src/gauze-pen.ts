@@ -84,10 +84,11 @@ export const dee: PenDrawing & { dot: readonly [x: number, y: number, r: number]
   ],
 };
 
-/** The sweep on each wall, drawn for a right-to-left page; mirrored for English. */
-export const sweeps: Record<'doctor' | 'nurse' | 'patient' | 'store', PenDrawing> = {
-  doctor: { box: [390, 270], parts: [{ line: [36, -60, -50, 90, 10, 250, 170, 252, 300, 254, 390, 180, 440, 60], width: 104, angle: 56 }] },
-  nurse: { box: [390, 190], parts: [{ line: [440, 10, 330, -30, 250, 40, 190, 100, 130, 160, 40, 170, -50, 60], width: 92, angle: 62 }] },
-  patient: { box: [390, 270], parts: [{ line: [78, 150, 84, 236, 190, 262, 290, 200, 350, 162, 400, 100, 440, 20], width: 84, angle: 58, taper: [0.12, 0] }] },
-  store: { box: [390, 190], parts: [{ line: [-40, 150, 60, 210, 180, 180, 250, 110, 310, 50, 380, 20, 450, 60], width: 96, angle: 60 }] },
+/** The sweep on each wall, drawn for a right-to-left page and mirrored for English. It keeps clear of the words. */
+export const sweeps: Record<'doctor' | 'nurse' | 'patient' | 'store' | 'ad', PenDrawing> = {
+  doctor: { box: [390, 270], parts: [{ line: [30, -60, -50, 90, 10, 262, 170, 266, 290, 270, 400, 262, 450, 236], width: 100, angle: 56 }] },
+  nurse: { box: [390, 170], parts: [{ line: [-60, 40, 10, 66, 36, 150, 170, 214], width: 92, angle: 62 }] },
+  patient: { box: [390, 270], parts: [{ line: [-60, 176, 40, 160, 126, 96, 150, -60], width: 84, angle: 44 }] },
+  store: { box: [390, 250], parts: [{ line: [-60, 150, 30, 256, 160, 268, 440, 246], width: 72, angle: 60 }] },
+  ad: { box: [360, 130], parts: [{ line: [-50, 30, 20, 40, 60, 120, 190, 158], width: 80, angle: 60 }] },
 };

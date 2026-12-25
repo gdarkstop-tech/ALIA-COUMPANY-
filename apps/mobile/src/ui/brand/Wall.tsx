@@ -4,6 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme, WallTheme } from '@/providers/theme';
+import { Tape } from './Gauze';
 
 /**
  * One sweep of gauze laid across a surface by the pen. The line is stretched to the surface while the cloth keeps its
@@ -39,6 +40,8 @@ export function Wall({ children, style, testID }: { children: ReactNode; style?:
   return (
     <View testID={testID} onLayout={(e) => setSize({ width: Math.ceil(e.nativeEvent.layout.width), height: Math.ceil(e.nativeEvent.layout.height) })} style={[{ backgroundColor: wall.base, overflow: 'hidden', paddingTop: spacing.lg }, style]}>
       {size.width ? <GauzeSweep drawing={sweeps[role]} wall={wall} {...size} /> : null}
+      {/* The strip of gauze that joins the brand's wall to the shelves. */}
+      {role === 'store' ? <Tape height={18} style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }} /> : null}
       <WallTheme>
         <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, flexGrow: 1 }}>{children}</View>
       </WallTheme>

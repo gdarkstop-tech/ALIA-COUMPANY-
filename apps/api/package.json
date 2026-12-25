@@ -8,6 +8,7 @@
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "db:demo-day": "tsx --env-file-if-exists=.env src/db/seed-demo-day.ts",
     "db:reset": "tsx --env-file-if-exists=.env src/db/reset.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src test --max-warnings=0",

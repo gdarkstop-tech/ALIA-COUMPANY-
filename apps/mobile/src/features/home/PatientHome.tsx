@@ -1,13 +1,11 @@
-import type { Appointment, PatientDashboard } from '@ghayarly/shared';
 import { layout, radii, spacing, walls } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
-import { cairoClock, cairoDay, daysFromToday, useVisitTitle } from '@/features/booking/shared';
 import { shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandMark, Button, Icon, Pad, PressableScale, Roll, Tape, TetraSolLogo, Text, type IconName } from '@/ui';
+import { BrandMark, Button, Icon, Pad, PressableScale, Tape, TetraSolLogo, Text, type IconName } from '@/ui';
 
 /** The patient's front door: one question beside the dressed hand, and the strip that answers it. */
 export function PatientWall() {
@@ -72,60 +70,6 @@ export function FindField() {
     <PressableScale testID="home-search" accessibilityRole="search" accessibilityLabel={t('home.searchHint')} onPress={() => router.push({ pathname: '/patient/care', params: { focus: '1' } })} scaleTo={0.99} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.surface }}>
       <Icon name="search" size={21} color="textSecondary" />
       <Text variant="callout" color="textTertiary" numberOfLines={1} style={{ flex: 1 }}>{t('home.searchHint')}</Text>
-    </PressableScale>
-  );
-}
-
-/** How long until the next visit, beside a roll of gauze that is waiting for it. */
-export function NextAppointment({ a }: { a: Appointment }) {
-  const { t, locale, pickL } = useI18n();
-  const router = useRouter();
-  const title = useVisitTitle();
-  const { clock, period } = cairoClock(a.startsAt, locale);
-  const days = daysFromToday(a.startsAt);
-  return (
-    <PressableScale testID="home-next-appointment" accessibilityRole="button" onPress={() => router.push({ pathname: '/patient/appointments/[id]', params: { id: a.id } })} scaleTo={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-      <Roll size={62} />
-      <View style={{ flex: 1 }}>
-        <Text variant="title2">{days > 0 ? t('home.nextInDays', { count: days }) : t('home.nextToday')}</Text>
-        <Text variant="footnote" color="textSecondary">{`${days > 0 ? `${cairoDay(a.startsAt, locale)} ` : ''}${clock} ${period}`}</Text>
-        <Text variant="footnote" color="textSecondary">{`${title(a)} · ${pickL(a.provider, 'displayName')}`}</Text>
-      </View>
-      <Icon name="chevron-right" size={20} color="textTertiary" />
-    </PressableScale>
-  );
-}
-
-/** Four counts from the health file, each linking to it. */
-export function HealthSnapshot({ d }: { d: PatientDashboard }) {
-  const { t, locale } = useI18n();
-  const { colors } = useTheme();
-  const router = useRouter();
-  const h = d.healthSnapshot;
-  const n = (v: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG').format(v);
-  return (
-    <PressableScale testID="home-snapshot" accessibilityRole="button" accessibilityLabel={t('home.snapshotTitle')} onPress={() => router.push('/patient/health')} scaleTo={0.99} style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="title3">{t('home.snapshotTitle')}</Text>
-        <Icon name="chevron-right" size={20} color="textTertiary" />
-      </View>
-      <View style={{ flexDirection: 'row' }}>
-        {(
-          [
-            ['health.allergies', h.allergies],
-            ['health.conditions', h.conditions],
-            ['health.medications', h.medications],
-            ['health.surgeries', h.surgeries],
-          ] as const
-        ).map(([key, v], i) => (
-          <View key={key} style={{ flex: 1, paddingStart: i ? spacing.md : 0, borderStartWidth: i ? 1 : 0, borderStartColor: colors.border }}>
-            {/* A dash, not a zero: nothing is written in the file, which is not the same as "none". */}
-            <Text variant="title1" tabular color={v ? 'text' : 'textTertiary'}>{v ? n(v) : '—'}</Text>
-            <Text variant="caption" color="textTertiary">{t(key)}</Text>
-          </View>
-        ))}
-      </View>
-      {h.profileCompleteness < 100 ? <Text variant="footnote" color="accentText">{t('home.profileComplete', { percent: h.profileCompleteness })}</Text> : null}
     </PressableScale>
   );
 }

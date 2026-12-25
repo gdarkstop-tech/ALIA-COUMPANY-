@@ -1,17 +1,15 @@
-import { spacing } from '@ghayarly/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
 import { AdSlot } from '@/features/ads/AdSlot';
 import { useAssistantStatus, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
-import { FindField, HealthSnapshot, NextAppointment, PatientDoors, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
+import { PatientBoard } from '@/features/home/PatientBoard';
+import { FindField, PatientDoors, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
 import { useActivePatient } from '@/features/patient/hooks';
-import { ProfileSwitcher, relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Button, ErrorState, Icon, ListRow, LoadingScreen, Rows, Rule, Screen, Section, Text } from '@/ui';
+import { Button, ErrorState, ListRow, LoadingScreen, Rows, Screen, Section } from '@/ui';
 
 export default function PatientHome() {
   const { t } = useI18n();
@@ -35,16 +33,16 @@ export default function PatientHome() {
 
   return (
     <Screen testID="patient-home" refreshing={dash.isRefetching} onRefresh={refresh} wall={<PatientWall />}>
-      <PatientDoors />
-      <AdSlot placement="PATIENT_HOME" />
       {dash.isPending ? (
         <LoadingScreen />
       ) : dash.error ? (
         <ErrorState message={t(errorKey(dash.error))} onRetry={refresh} />
       ) : d ? (
         <>
-          {next ? <NextAppointment a={next} /> : null}
-          <Rule />
+          {/* The person's own file first: nothing, and no ad, is ever placed above it. */}
+          <PatientBoard d={d} next={next} patients={patients ?? []} onSelect={setActive} />
+          <PatientDoors />
+          <AdSlot placement="PATIENT_HOME" />
 
           {d.suggestedProviders.length ? (
             <Section title={t('home.suggestedTitle')} action={<Button label={t('common.seeAll')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/patient/care')} />}>
@@ -56,21 +54,6 @@ export default function PatientHome() {
               </Rows>
             </Section>
           ) : null}
-
-          <Section title={t('home.familyTitle')}>
-            <View style={{ gap: spacing.lg }}>
-              {patients?.length ? <ProfileSwitcher patients={patients} activeId={active?.id ?? null} onSelect={setActive} /> : null}
-              {d.activePatient.relationship !== 'SELF' ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} testID="viewing-profile">
-                  <Icon name="eye" size={16} color="primary" />
-                  <Text variant="footnote" weight="semibold" color="primary">
-                    {t('home.viewingProfile', { name: d.activePatient.displayName })} · {relationshipLabel(t, d.activePatient)}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          </Section>
-          <HealthSnapshot d={d} />
 
           <Rows>
             <ListRow

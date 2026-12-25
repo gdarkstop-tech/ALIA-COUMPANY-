@@ -1,6 +1,7 @@
 import type { TranslationKey } from '@ghayarly/i18n';
-import type { Appointment, AppointmentStatus } from '@ghayarly/shared';
+import { cityName, type Appointment, type AppointmentStatus } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError, errorKey } from '@/lib/api';
 import { ltr, money } from '@/lib/format';
@@ -25,6 +26,20 @@ export const isTodayInCairo = (iso: string) => cairoDayKey(iso) === cairoDayKey(
 
 /** Whole days from today to the day of `iso`, both in Cairo. */
 export const daysFromToday = (iso: string) => Math.round((Date.parse(cairoDayKey(iso)) - Date.parse(cairoDayKey(new Date().toISOString()))) / 864e5);
+
+/** "in 40 minutes" for a visit later today, kept up to date while the screen is open; null for any other. */
+export function useStartsIn(iso: string | undefined): string | null {
+  const { t } = useI18n();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!iso || !isTodayInCairo(iso)) return null;
+  const minutes = Math.ceil((Date.parse(iso) - now) / 60_000);
+  if (minutes <= 0) return null;
+  return minutes < 90 ? t('provider.inMinutes', { count: minutes }) : t('provider.inHours', { count: Math.round(minutes / 60) });
+}
 
 export const counterpartName = (a: Appointment, locale: string) => (a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn);
 /** "Clinic visit" or, for a home visit, the nursing service itself. */
@@ -90,7 +105,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
   const clinic = locale === 'ar' ? (a.clinicAddressAr ?? a.clinicAddressEn) : (a.clinicAddressEn ?? a.clinicAddressAr);
   if (clinic) rows.push(['map-pin', t('booking.clinicAddress'), clinic]);
   if (a.visit) {
-    const where = [a.visit.address, a.visit.district, a.visit.city, t(`governorate.${a.visit.governorate}` as TranslationKey)].filter(Boolean).join('، ');
+    const where = [a.visit.address, a.visit.district, cityName(a.visit.city, locale), t(`governorate.${a.visit.governorate}` as TranslationKey)].filter(Boolean).join('، ');
     rows.push(['house', t('booking.visitAddress'), where]);
     if (a.visit.contactPhone) rows.push(['phone', t('booking.contactPhone'), ltr(a.visit.contactPhone)]);
   }

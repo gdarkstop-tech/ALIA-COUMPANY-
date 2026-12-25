@@ -1,3 +1,4 @@
+import { cityName } from '@ghayarly/shared';
 import { listSeparator } from '@ghayarly/i18n';
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
@@ -96,7 +97,7 @@ export default function Verification() {
               {p.specialty ? t(`specialty.${p.specialty}`) : t('roles.NURSE')} · {t('common.years', { count: p.yearsExperience })}
             </Text>
             <Divider />
-            <Text variant="footnote" color="textSecondary">{p.city}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
+            <Text variant="footnote" color="textSecondary">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
             <Text variant="footnote" color="textSecondary">{t('provider.fee')}: {money(p.feePiasters ?? null, locale)}</Text>
             {p.submittedAt ? <Text variant="caption" color="textTertiary">{t('provider.submittedOn', { date: formatDate(p.submittedAt, locale) })}</Text> : null}
           </View>

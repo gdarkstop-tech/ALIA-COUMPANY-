@@ -49,8 +49,8 @@ function WelcomeContent() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <View>
             <WelcomeLetter locale={locale} width={w} />
-            <Animated.View key={locale} entering={reduced ? undefined : FadeIn.delay(850).duration(450)} style={{ position: 'absolute', top: (locale === 'ar' ? 384 : 300) * s, start: (locale === 'ar' ? 26 : 124) * s }}>
-              <Text variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ fontSize: 35 * s, lineHeight: 51 * s }}>{t('auth.welcomeTitle')}</Text>
+            <Animated.View key={locale} entering={reduced ? undefined : FadeIn.delay(850).duration(450)} style={{ position: 'absolute', top: (locale === 'ar' ? 384 : 306) * s, start: (locale === 'ar' ? 26 : 144) * s }}>
+              <Text variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.1} style={locale === 'ar' ? { fontSize: 35 * s, lineHeight: 51 * s } : { fontSize: 28 * s, lineHeight: 41 * s }}>{t('auth.welcomeTitle')}</Text>
             </Animated.View>
           </View>
         </View>

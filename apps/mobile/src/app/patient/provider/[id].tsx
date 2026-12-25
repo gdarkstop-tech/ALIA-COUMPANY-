@@ -1,3 +1,4 @@
+import { cityName } from '@ghayarly/shared';
 import { listSeparator } from '@ghayarly/i18n';
 import { radii, spacing } from '@ghayarly/tokens';
 import { useQuery } from '@tanstack/react-query';
@@ -105,7 +106,7 @@ export default function ProviderProfile() {
             ) : null}
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
               <Icon name="map-pin" size={16} color="textTertiary" />
-              <Text variant="footnote">{p.city}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
+              <Text variant="footnote">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
             </View>
             {p.skills.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>

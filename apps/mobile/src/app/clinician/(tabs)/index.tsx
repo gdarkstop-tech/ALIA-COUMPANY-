@@ -22,7 +22,7 @@ export default function ClinicianToday() {
   };
   const status = d?.availabilityStatus ?? 'AWAY';
   const visits = upcoming.data ?? [];
-  const props = d ? { d, upcoming: visits, requests: requests.data?.length ?? 0, rating: reviews.data?.summary } : null;
+  const props = d ? { d, upcoming: visits, requests: requests.data?.length ?? 0, rating: reviews.data?.summary, reviews: reviews.data?.reviews ?? [] } : null;
 
   return (
     <Screen testID="clinician-dashboard" refreshing={dash.isRefetching} onRefresh={refresh} wall={isNurse ? <NurseWall upcoming={visits} status={status} /> : <DoctorWall upcoming={visits} status={status} />}>

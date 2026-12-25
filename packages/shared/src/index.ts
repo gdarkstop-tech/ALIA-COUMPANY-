@@ -10,6 +10,7 @@ export * from './compliance';
 export * from './legal';
 export * from './billing';
 export * from './catalog';
+export * from './cities';
 export * from './accounts';
 export * from './ai';
 export * from './documents';
