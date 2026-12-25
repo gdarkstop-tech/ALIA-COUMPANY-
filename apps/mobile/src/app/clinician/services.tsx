@@ -5,12 +5,10 @@ import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Switch, Text, useToast } from '@/ui';
+import { Badge, Button, EmptyState, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Switch, Text, useToast } from '@/ui';
 
 export default function NurseServices() {
   const { t, pickL, locale } = useI18n();
-  const { colors } = useTheme();
   const toast = useToast();
   const qc = useQueryClient();
   const services = useQuery({ queryKey: ['provider-services'], queryFn: () => api.provider.services() });
@@ -38,33 +36,35 @@ export default function NurseServices() {
       ) : (
         <>
           {services.data.some((s) => s.isDemo) ? <Notice tone="demo" body={t('provider.demoPrices')} /> : null}
-          {services.data.map((s) => {
-            const on = selected.has(s.id);
-            return (
-              <Card key={s.id} testID={`service-${s.code}`} style={on ? { borderColor: colors.primary, borderWidth: 1.5 } : undefined}>
-                <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-                  <View style={{ flex: 1, gap: spacing.xs }}>
-                    <Text variant="callout" weight="semibold">{pickL(s, 'name')}</Text>
-                    <Text variant="caption" color="textSecondary">{pickL(s, 'scope')}</Text>
-                    <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', marginTop: 2 }}>
-                      <Badge label={t('common.minutes', { count: s.durationMinutes })} />
-                      <Badge label={money(s.pricePiasters ?? s.basePricePiasters, locale)} tone="primary" />
-                      {s.requiresClinicalAuthorization ? <Badge label={t('provider.requiresAuthorization')} tone="warning" icon="circle-alert" /> : null}
+          <Rows>
+            {services.data.map((s) => {
+              const on = selected.has(s.id);
+              return (
+                <View key={s.id} testID={`service-${s.code}`} style={{ paddingVertical: spacing.lg }}>
+                  <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
+                    <View style={{ flex: 1, gap: spacing.xs }}>
+                      <Text variant="title3">{pickL(s, 'name')}</Text>
+                      <Text variant="footnote" color="textSecondary">{pickL(s, 'scope')}</Text>
+                      <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', marginTop: 2 }}>
+                        <Badge label={t('common.minutes', { count: s.durationMinutes })} />
+                        <Badge label={money(s.pricePiasters ?? s.basePricePiasters, locale)} tone="primary" />
+                        {s.requiresClinicalAuthorization ? <Badge label={t('provider.requiresAuthorization')} tone="warning" icon="circle-alert" /> : null}
+                      </View>
+                    </View>
+                    <View style={{ paddingTop: 2, borderRadius: radii.pill }}>
+                      <Switch
+                        testID={`service-toggle-${s.code}`}
+                        accessibilityLabel={pickL(s, 'name')}
+                        value={on}
+                        onValueChange={(v) => setSelected((prev) => { const n = new Set(prev); if (v) n.add(s.id); else n.delete(s.id); return n; })}
+                     
+                      />
                     </View>
                   </View>
-                  <View style={{ paddingTop: 2, borderRadius: radii.pill }}>
-                    <Switch
-                      testID={`service-toggle-${s.code}`}
-                      accessibilityLabel={pickL(s, 'name')}
-                      value={on}
-                      onValueChange={(v) => setSelected((prev) => { const n = new Set(prev); if (v) n.add(s.id); else n.delete(s.id); return n; })}
-                     
-                    />
-                  </View>
                 </View>
-              </Card>
-            );
-          })}
+              );
+            })}
+          </Rows>
         </>
       )}
     </Screen>

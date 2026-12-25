@@ -12,7 +12,7 @@ import { SeriesCard } from '@/features/readings/SeriesCard';
 import { SummaryCard } from '@/features/readings/SummaryCard';
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, Screen, Section, Segmented, Text, type Tone } from '@/ui';
+import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, Screen, Section, Segmented, Text, type Tone } from '@/ui';
 
 const LEGEND: { key: 'MEASURED' | 'CALCULATED' | 'AI' | 'VERIFIED'; tone: Tone }[] = [
   { key: 'MEASURED', tone: 'neutral' },
@@ -47,17 +47,7 @@ export default function Readings() {
       ) : (
         <Button testID="reading-add" label={t('readings.add')} icon="plus" onPress={() => setAdding(true)} />
       )}
-      <EmergencyNotice />
-
-      <Card style={{ gap: spacing.sm }} testID="readings-legend">
-        <Text variant="footnote" weight="semibold">{t('readings.legendTitle')}</Text>
-        {LEGEND.map((l) => (
-          <View key={l.key} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-            <Badge label={t(`readings.badge_${l.key}`)} tone={l.tone} />
-            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>{t(`readings.legend_${l.key}`)}</Text>
-          </View>
-        ))}
-      </Card>
+      <EmergencyNotice compact />
 
       <Segmented testID="readings-period" options={([30, 90, 365] as const).map((d) => ({ value: String(d), label: t(`readings.period_${d}`) }))} value={String(days)} onChange={(v) => setDays(Number(v) as Period)} />
 
@@ -66,12 +56,10 @@ export default function Readings() {
       ) : analytics.error ? (
         <ErrorState message={t(errorKey(analytics.error))} onRetry={() => void analytics.refetch()} />
       ) : analytics.data.series.length === 0 ? (
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name="chart-line" color="textTertiary" />
-            <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('readings.empty')}</Text>
-          </View>
-        </Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Icon name="chart-line" color="textTertiary" />
+          <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('readings.empty')}</Text>
+        </View>
       ) : (
         <Section>
           {analytics.data.series.map((s) => (
@@ -81,6 +69,15 @@ export default function Readings() {
       )}
 
       {status.data ? <SummaryCard patientId={active.id} days={days === 30 ? 30 : 90} status={status.data} latest={summaries.data?.[0] ?? null} /> : null}
+
+      <Section title={t('readings.legendTitle')} testID="readings-legend">
+        {LEGEND.map((l) => (
+          <View key={l.key} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
+            <Badge label={t(`readings.badge_${l.key}`)} tone={l.tone} />
+            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>{t(`readings.legend_${l.key}`)}</Text>
+          </View>
+        ))}
+      </Section>
 
       <MedicalDisclaimer />
       <ReadingSheet patientId={active.id} visible={adding && !healthOff} onClose={() => setAdding(false)} />

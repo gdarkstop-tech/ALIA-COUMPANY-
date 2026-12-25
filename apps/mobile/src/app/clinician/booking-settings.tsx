@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Button, Card, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Select, Switch, Text, TextField, useToast } from '@/ui';
+import { Button, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Rows, Screen, Section, Select, Switch, Text, TextField, useToast } from '@/ui';
 
 type Draft = { kind: DoctorOfferingKind; on: boolean; duration: number; price: string; addrAr: string; addrEn: string };
 const DURATIONS = [15, 20, 30, 45, 60, 90] as const;
@@ -99,45 +99,46 @@ export default function BookingSettings() {
       {isDoctor ? (
         <Section title={t('booking.offeringsTitle')}>
           <Text variant="footnote" color="textSecondary">{t('booking.offeringsHint')}</Text>
-          {drafts.map((d, i) => (
-            <Card key={d.kind}>
-              <View style={{ gap: spacing.md }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text variant="callout" weight="semibold">{t(`booking.kind_${d.kind}`)}</Text>
-                  <Switch
-                    testID={`offering-${d.kind}`}
-                    accessibilityLabel={t(`booking.kind_${d.kind}`)}
-                    value={d.on}
-                    onValueChange={(on) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, on } : y)))}
-                   
-                  />
-                </View>
-                {d.on ? (
-                  <>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                      {DURATIONS.map((m) => (
-                        <Chip key={m} label={t('common.minutes', { count: m })} selected={d.duration === m} onPress={() => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, duration: m } : y)))} />
-                      ))}
-                    </View>
-                    <TextField
-                      testID={`offering-price-${d.kind}`}
-                      label={t('booking.priceEgp')}
-                      value={d.price}
-                      onChangeText={(price) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, price: price.replace(/[^0-9.]/g, '') } : y)))}
-                      keyboardType="decimal-pad"
-                      ltr
+          <Rows>
+            {drafts.map((d, i) => (
+              <View key={d.kind} style={{ paddingVertical: spacing.lg }}>
+                <View style={{ gap: spacing.md }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text variant="callout" weight="semibold">{t(`booking.kind_${d.kind}`)}</Text>
+                    <Switch
+                      testID={`offering-${d.kind}`}
+                      accessibilityLabel={t(`booking.kind_${d.kind}`)}
+                      value={d.on}
+                      onValueChange={(on) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, on } : y)))}
                     />
-                    {d.kind === 'DOCTOR_CLINIC' ? (
-                      <>
-                        <TextField label={t('booking.clinicAddressAr')} value={d.addrAr} onChangeText={(addrAr) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, addrAr } : y)))} />
-                        <TextField label={t('booking.clinicAddressEn')} value={d.addrEn} onChangeText={(addrEn) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, addrEn } : y)))} ltr />
-                      </>
-                    ) : null}
-                  </>
-                ) : null}
+                  </View>
+                  {d.on ? (
+                    <>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                        {DURATIONS.map((m) => (
+                          <Chip key={m} label={t('common.minutes', { count: m })} selected={d.duration === m} onPress={() => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, duration: m } : y)))} />
+                        ))}
+                      </View>
+                      <TextField
+                        testID={`offering-price-${d.kind}`}
+                        label={t('booking.priceEgp')}
+                        value={d.price}
+                        onChangeText={(price) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, price: price.replace(/[^0-9.]/g, '') } : y)))}
+                        keyboardType="decimal-pad"
+                        ltr
+                      />
+                      {d.kind === 'DOCTOR_CLINIC' ? (
+                        <>
+                          <TextField label={t('booking.clinicAddressAr')} value={d.addrAr} onChangeText={(addrAr) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, addrAr } : y)))} />
+                          <TextField label={t('booking.clinicAddressEn')} value={d.addrEn} onChangeText={(addrEn) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, addrEn } : y)))} ltr />
+                        </>
+                      ) : null}
+                    </>
+                  ) : null}
+                </View>
               </View>
-            </Card>
-          ))}
+            ))}
+          </Rows>
           <Notice tone="info" body={t('booking.block_VIDEO_NOT_CONFIGURED')} />
           <Button testID="offerings-save" label={t('common.save')} loading={saveOfferings.isPending} onPress={() => saveOfferings.mutate()} />
         </Section>
@@ -148,7 +149,7 @@ export default function BookingSettings() {
       <Section title={t('booking.coverageTitle')}>
         <Text variant="footnote" color="textSecondary">{t('booking.coverageHint')}</Text>
         {areas.map((a, i) => (
-          <Card key={i}>
+          <View key={i}>
             <View style={{ gap: spacing.sm }}>
               <Select
                 label={t('onboarding.governorate')}
@@ -159,7 +160,7 @@ export default function BookingSettings() {
               <TextField label={t('booking.city')} value={a.city} onChangeText={(city) => setAreas((x) => x.map((y, j) => (j === i ? { ...y, city } : y)))} optional />
               <Button label={t('common.remove')} variant="ghost" size="sm" onPress={() => setAreas((x) => x.filter((_, j) => j !== i))} />
             </View>
-          </Card>
+          </View>
         ))}
         <Button
           label={t('booking.addArea')}

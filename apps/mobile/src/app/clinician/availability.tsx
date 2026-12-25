@@ -8,7 +8,7 @@ import { api, errorKey } from '@/lib/api';
 import { isValidIsoDate, maskDate, minutesToTime } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Switch, Text, TextField, useToast } from '@/ui';
+import { Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text, TextField, useToast } from '@/ui';
 
 const ORDER = [6, 0, 1, 2, 3, 4, 5];
 type Slot = { weekday: number; startMinute: number; endMinute: number };
@@ -103,7 +103,7 @@ export default function Availability() {
       ) : null}
 
       <Section title={t('availability.status')}>
-        <View style={{ gap: spacing.sm }}>
+        <Rows>
           {options.map((o: AvailabilityStatus) => {
             const selected = p.availabilityStatus === o;
             return (
@@ -120,16 +120,16 @@ export default function Availability() {
                   update.mutate({ availabilityStatus: o, ...(o === 'AWAY' ? { awayUntil } : {}) });
                 }}
                 scaleTo={0.99}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.lg, borderWidth: selected ? 2 : 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52 }}
               >
-                <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? colors.primary : colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? colors.primary : colors.borderControl, alignItems: 'center', justifyContent: 'center' }}>
                   {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : null}
                 </View>
                 <Text variant="callout" weight={selected ? 'semibold' : 'regular'}>{t(`availability.${o}`)}</Text>
               </PressableScale>
             );
           })}
-        </View>
+        </Rows>
         {p.availabilityStatus === 'AWAY' ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' }}>
             <View style={{ flex: 1 }}>
@@ -140,7 +140,7 @@ export default function Availability() {
         ) : null}
       </Section>
 
-      <Card>
+      <Section title={t('availability.limitsTitle')}>
         <View style={{ gap: spacing.lg }}>
           {/* The stepper moves under its label on narrow phones / large text instead of spilling out. */}
           <View style={stepperRow}>
@@ -162,14 +162,14 @@ export default function Availability() {
           </View>
           <Button testID="save-capacity" label={t('common.save')} variant="soft" size="md" loading={update.isPending} onPress={() => update.mutate({ maxDailyAppointments: maxDaily, ...(isDoctor ? {} : { serviceRadiusKm: radius }) })} />
         </View>
-      </Card>
+      </Section>
 
-      <Section title={t('availability.workingHours')}>
-        <Card padded={false}>
-          {ORDER.map((d, i) => {
+      <Section title={t('availability.weekTitle')}>
+        <Rows>
+          {ORDER.map((d) => {
             const slot = slots.find((s) => s.weekday === d);
             return (
-              <View key={d} style={{ padding: spacing.lg, gap: spacing.sm, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+              <View key={d} style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text variant="callout" weight="medium">{t(`availability.weekday${d}` as 'availability.weekday0')}</Text>
                   <Switch testID={`day-${d}`} accessibilityLabel={t(`availability.weekday${d}` as 'availability.weekday0')} value={Boolean(slot)} onValueChange={() => toggleDay(d)} />
@@ -186,7 +186,7 @@ export default function Availability() {
               </View>
             );
           })}
-        </Card>
+        </Rows>
         {saveHours.error ? <Notice tone="danger" body={t(errorKey(saveHours.error))} /> : null}
         <Button testID="save-hours" label={t('common.save')} loading={saveHours.isPending} onPress={() => saveHours.mutate()} />
       </Section>

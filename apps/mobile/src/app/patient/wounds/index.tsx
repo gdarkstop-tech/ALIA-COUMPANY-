@@ -13,7 +13,7 @@ import { api, errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text } from '@/ui';
+import { Badge, Button, Card, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Screen, Section, Text } from '@/ui';
 
 /** Wounds of the active profile: the scanning permission first, then cases with their next follow-up. */
 export default function Wounds() {
@@ -85,19 +85,14 @@ export default function Wounds() {
         </Card>
       </Section>
 
-      <PressableScale testID="open-wound-permissions" accessibilityRole="button" accessibilityLabel={t('wounds.permissionsTitle')} onPress={() => router.push('/patient/wounds/permissions')}>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name="shield-user" color="primary" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="callout" weight="semibold">{t('wounds.permissionsTitle')}</Text>
-              <Text variant="footnote" color="textSecondary">{t('wounds.permissionsCardBody')}</Text>
-            </View>
-            {pending ? <Badge testID="wound-requests-badge" label={String(pending)} tone="accent" /> : null}
-            <Icon name="chevron-right" color="textTertiary" />
-          </View>
-        </Card>
-      </PressableScale>
+      <ListRow
+        testID="open-wound-permissions"
+        icon="shield-user"
+        title={t('wounds.permissionsTitle')}
+        subtitle={t('wounds.permissionsCardBody')}
+        trailing={pending ? <Badge testID="wound-requests-badge" label={String(pending)} tone="accent" /> : undefined}
+        onPress={() => router.push('/patient/wounds/permissions')}
+      />
       <MedicalDisclaimer />
       <NewWoundSheet patientId={active.id} visible={adding} onClose={() => setAdding(false)} />
     </Screen>

@@ -43,42 +43,49 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
     <Screen testID="account-screen" wall={<AccountWall me={me.data} />} wallSweep="corner">
       {me.data?.mfa.required && !me.data.mfa.enrolled ? <Notice tone="warning" title={t('me.twoFactor')} body={t('provider.mfaWarning')} /> : null}
 
-      <Rows>
-        {patient ? <ListRow icon="calendar" title={t('booking.myAppointments')} onPress={() => router.push('/patient/appointments')} testID="my-appointments-row" /> : null}
-        <ListRow icon="shopping-bag" title={t('orders.myOrders')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
-        {patient ? <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} /> : null}
-        {patient ? (
-          <ListRow
-            icon="message-circle-question-mark"
-            title={t('me.assistantName')}
-            subtitle={me.data?.profile.assistantName ?? t('me.assistantNameHint')}
-            onPress={() => {
-              setAssistantName(me.data?.profile.assistantName ?? '');
-              setAssistantOpen(true);
-            }}
-          />
-        ) : null}
-        {patient ? <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" /> : null}
-        <ListRow icon="lock-keyhole" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
-        <ListRow icon="lock" title={t('me.security')} subtitle={`${t('me.sessions')} · ${t('me.twoFactor')}`} onPress={() => router.push('/settings/security')} testID="open-security" />
-        <ListRow icon="activity" title={t('me.systemStatus')} onPress={() => router.push('/settings/system')} />
-      </Rows>
+      <Section title={t(patient ? 'me.familyOrders' : 'me.purchases')}>
+        <Rows>
+          {patient ? <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} testID="open-family" /> : null}
+          <ListRow icon="shopping-bag" title={t('orders.myOrders')} subtitle={t('me.ordersHint')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
+          {patient ? <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" /> : null}
+        </Rows>
+      </Section>
+
+      <Section title={t('me.privacySecurity')}>
+        <Rows>
+          <ListRow icon="lock-keyhole" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
+          <ListRow icon="lock" title={t('me.security')} subtitle={`${t('me.sessions')} · ${t('me.twoFactor')}`} onPress={() => router.push('/settings/security')} testID="open-security" />
+        </Rows>
+        <Text variant="footnote" color="textTertiary">{t('me.privacyBody')}</Text>
+      </Section>
 
       {me.data ? <RoleRows me={me.data} experience={experience} /> : null}
 
-      <Section title={t('common.language')}>
+      <Section title={t('me.appSettings')}>
+        <Text variant="footnote" color="textSecondary">{t('common.language')}</Text>
         <Segmented testID="locale-switch" value={locale} onChange={setLocale} options={[{ value: 'ar', label: t('common.arabic') }, { value: 'en', label: t('common.english') }]} />
-      </Section>
-      <Section title={t('common.theme')}>
+        <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.sm }}>{t('common.theme')}</Text>
         <Segmented<ThemeMode>
           testID="theme-switch"
           value={themeMode}
           onChange={setThemeMode}
           options={[{ value: 'system', label: t('common.themeSystem') }, { value: 'light', label: t('common.themeLight') }, { value: 'dark', label: t('common.themeDark') }]}
         />
+        <Rows style={{ marginTop: spacing.sm }}>
+          {patient ? (
+            <ListRow
+              icon="message-circle-question-mark"
+              title={t('me.assistantName')}
+              subtitle={me.data?.profile.assistantName ?? t('me.assistantNameHint')}
+              onPress={() => {
+                setAssistantName(me.data?.profile.assistantName ?? '');
+                setAssistantOpen(true);
+              }}
+            />
+          ) : null}
+          <ListRow icon="activity" title={t('me.systemStatus')} subtitle={t('me.systemStatusHint')} onPress={() => router.push('/settings/system')} />
+        </Rows>
       </Section>
-
-      <Text variant="footnote" color="textTertiary">{t('me.privacyBody')}</Text>
 
       <Button
         testID="sign-out"
