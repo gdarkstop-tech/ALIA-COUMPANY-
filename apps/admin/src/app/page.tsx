@@ -7,7 +7,8 @@ import { Shell, StatusBadge } from '@/components/Shell';
 import { api } from '@/lib/api';
 
 export default function Overview() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const num = (n: number) => n.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-EG');
   const overview = useQuery({ queryKey: ['overview'], queryFn: () => api.admin.overview() });
   const status = useQuery({ queryKey: ['status'], queryFn: () => api.system.status() });
   const count = (s: string, type?: string) => (overview.data?.providersByStatus ?? []).filter((r) => r.status === s && (!type || r.type === type)).reduce((a, r) => a + r.n, 0);
@@ -18,17 +19,17 @@ export default function Overview() {
         <div className="grid grid-4">
           <Link href="/verification" className="card stat" style={{ textDecoration: 'none', color: 'inherit' }} data-testid="stat-open">
             <span className="subtle">{t('admin.queue')}</span>
-            <strong>{overview.isPending ? '…' : open}</strong>
+            <strong>{overview.isPending ? '…' : num(open)}</strong>
             <span className="badge tone-info" style={{ alignSelf: 'flex-start' }}>{t('admin.filterOpen')}</span>
           </Link>
           <div className="card stat">
             <span className="subtle">{t('roles.DOCTOR')}</span>
-            <strong>{count('APPROVED', 'DOCTOR')}</strong>
+            <strong>{num(count('APPROVED', 'DOCTOR'))}</strong>
             <span className="badge tone-success" style={{ alignSelf: 'flex-start' }}>{t('provider.status_APPROVED')}</span>
           </div>
           <div className="card stat">
             <span className="subtle">{t('roles.NURSE')}</span>
-            <strong>{count('APPROVED', 'NURSE')}</strong>
+            <strong>{num(count('APPROVED', 'NURSE'))}</strong>
             <span className="badge tone-success" style={{ alignSelf: 'flex-start' }}>{t('provider.status_APPROVED')}</span>
           </div>
           <div className="card stat">
@@ -45,8 +46,8 @@ export default function Overview() {
                 {VERIFICATION_STATUSES.map((s) => (
                   <tr key={s}>
                     <td><StatusBadge status={s} /></td>
-                    <td className="mono">{count(s, 'DOCTOR')} · {t('roles.DOCTOR')}</td>
-                    <td className="mono">{count(s, 'NURSE')} · {t('roles.NURSE')}</td>
+                    <td>{t('roles.DOCTOR')}: {num(count(s, 'DOCTOR'))}</td>
+                    <td>{t('roles.NURSE')}: {num(count(s, 'NURSE'))}</td>
                   </tr>
                 ))}
               </tbody>

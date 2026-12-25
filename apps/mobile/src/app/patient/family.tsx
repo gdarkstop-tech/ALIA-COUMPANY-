@@ -86,7 +86,7 @@ export default function Family() {
                       }}
                     />
                   )}
-                  <Button label={t('family.manageAccess')} icon="shield" variant="ghost" size="sm" fullWidth={false} style={{ marginStart: -spacing.md }} onPress={() => setManaging(p)} />
+                  <Button label={t('family.manageAccess')} icon="shield" variant="ghost" size="sm" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => setManaging(p)} />
                 </View>
               </View>
             </View>
