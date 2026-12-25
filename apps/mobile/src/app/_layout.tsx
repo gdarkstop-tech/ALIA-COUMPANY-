@@ -1,6 +1,6 @@
 import { Alyamama_300Light, Alyamama_400Regular, Alyamama_500Medium, Alyamama_600SemiBold, useFonts } from '@expo-google-fonts/alyamama';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -9,6 +9,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { skipOpening } from '@/features/welcome/opening';
 import { ApiError, throttleDelayMs } from '@/lib/api';
 import { installGlobalErrorHandler, reportError } from '@/lib/errorReporting';
 import { installConnectionTracking, useOnline } from '@/lib/network';
@@ -54,6 +55,10 @@ function Shell() {
     void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
   const { locale } = useI18n();
+  const path = usePathname();
+  useState(() => {
+    if (path !== '/' && path !== '/welcome') skipOpening();
+  });
   return (
     // `lang` tells the browser build which way "start" and "end" point; phones know it from the system.
     <View {...(Platform.OS === 'web' ? { lang: locale } : null)} style={{ flex: 1 }}>
@@ -61,6 +66,9 @@ function Shell() {
       <OfflineBanner />
       <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade_from_bottom' }}>
+          {/* The opening and Welcome are one picture: no movement between them. */}
+          <Stack.Screen name="index" options={{ animation: 'none' }} />
+          <Stack.Screen name="welcome" options={{ animation: 'none' }} />
           <Stack.Screen name="patient" options={{ animation: 'fade' }} />
           <Stack.Screen name="clinician" options={{ animation: 'fade' }} />
         </Stack>

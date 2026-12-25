@@ -15,8 +15,10 @@ import { Text } from './Text';
  *             `sm` (repeated in lists) it takes navy instead, so a list never turns orange.
  * accent    — the same orange at every size.
  * secondary — outlined, for everything next to the main action.
+ * ghost     — words you can press, always in the orange of text, so they are never taken for plain text.
+ * plain     — the same in the colour of the text, only where nothing else on the screen could be confused with it.
  */
-type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger' | 'soft';
+type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'plain' | 'danger' | 'soft';
 
 export type ButtonProps = {
   label: string;
@@ -43,7 +45,8 @@ export function Button({ label, onPress, variant = 'primary', size = 'lg', icon,
     primary: size === 'sm' ? { bg: colors.primary, fg: 'textOnPrimary' } : { bg: colors.accent, fg: 'textOnAccent' },
     accent: { bg: colors.accent, fg: 'textOnAccent' },
     secondary: { bg: 'transparent', fg: 'text', border: colors.borderStrong },
-    ghost: { bg: 'transparent', fg: 'primary' },
+    ghost: { bg: 'transparent', fg: 'accentText' },
+    plain: { bg: 'transparent', fg: 'text' },
     danger: { bg: colors.dangerSoft, fg: 'danger' },
     soft: { bg: colors.primarySoft, fg: 'primarySoftText' },
   };
