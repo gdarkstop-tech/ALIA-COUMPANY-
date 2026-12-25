@@ -1,5 +1,5 @@
 import { spacing } from '@ghayarly/tokens';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useConsents } from '@/features/compliance/hooks';
@@ -27,7 +27,8 @@ export default function Readings() {
   const router = useRouter();
   const { data: patients, active, setActive, isPending } = useActivePatient();
   const [days, setDays] = useState<Period>(90);
-  const [adding, setAdding] = useState(false);
+  // Home's "record a reading" opens the form at once.
+  const [adding, setAdding] = useState(useLocalSearchParams<{ add?: string }>().add === '1');
   const analytics = useAnalytics(active?.id, days);
   const status = useSummaryStatus();
   const summaries = useSummaries(active?.id);
@@ -82,7 +83,7 @@ export default function Readings() {
       {status.data ? <SummaryCard patientId={active.id} days={days === 30 ? 30 : 90} status={status.data} latest={summaries.data?.[0] ?? null} /> : null}
 
       <MedicalDisclaimer />
-      <ReadingSheet patientId={active.id} visible={adding} onClose={() => setAdding(false)} />
+      <ReadingSheet patientId={active.id} visible={adding && !healthOff} onClose={() => setAdding(false)} />
     </Screen>
   );
 }

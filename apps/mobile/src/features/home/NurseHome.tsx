@@ -1,6 +1,6 @@
 import type { Locale } from '@ghayarly/i18n';
 import { cityName, type Appointment } from '@ghayarly/shared';
-import { padColors, radii, routeTape, spacing } from '@ghayarly/tokens';
+import { blocks, padColors, radii, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { cairoClock, cairoDay, cairoShortDay, isTodayInCairo, useStartsIn, useVisitTitle } from '@/features/booking/shared';
@@ -9,7 +9,7 @@ import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
 import { Button, EmptyState, Icon, PadPanel, PressableScale, Roll, Text } from '@/ui';
-import { ClinicianLinks, LatestReview, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
+import { AllAppointments, LatestReview, ManageWork, RatingAndEarnings, RequestsRow, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
 export function NurseWall({ upcoming, status }: { upcoming: Appointment[]; status: string }) {
   const { t } = useI18n();
@@ -33,10 +33,10 @@ function Stop({ current }: { current?: boolean }) {
   const { colors, base } = useTheme();
   return current ? (
     <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
-      <Roll size={44} edge={routeTape.light} />
+      <Roll size={44} edge={blocks.light} />
     </View>
   ) : (
-    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2.5, borderColor: routeTape[base], backgroundColor: '#FFFFFF' }} />
+    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2.5, borderColor: blocks[base], backgroundColor: '#FFFFFF' }} />
   );
 }
 
@@ -53,9 +53,10 @@ export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianH
   const phone = next?.visit?.contactPhone;
   return (
     <>
+      <RequestsRow requests={requests} />
       {next ? (
         <View>
-          <View pointerEvents="none" style={{ position: 'absolute', start: (TAPE.column - TAPE.width) / 2, top: -spacing.xxl, bottom: later.length ? 6 : 40, width: TAPE.width, backgroundColor: routeTape[base] }}>
+          <View pointerEvents="none" style={{ position: 'absolute', start: (TAPE.column - TAPE.width) / 2, top: -spacing.xxl, bottom: later.length ? 6 : 40, width: TAPE.width, backgroundColor: blocks[base] }}>
             <View style={{ position: 'absolute', top: 0, bottom: 0, start: 4, borderStartWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.32)' }} />
             <View style={{ position: 'absolute', top: 0, bottom: 0, end: 4, borderEndWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255, 255, 255, 0.32)' }} />
           </View>
@@ -83,6 +84,12 @@ export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianH
               </View>
             </PadPanel>
           </View>
+          {later.length ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xl, paddingStart: TAPE.column + spacing.md }}>
+              <Text variant="title3" accessibilityRole="header" style={{ flexShrink: 1 }}>{t('provider.nextVisits')}</Text>
+              <AllAppointments />
+            </View>
+          ) : null}
           {later.map((a) => (
             <PressableScale key={a.id} accessibilityRole="button" onPress={() => open(a.id)} scaleTo={0.99} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', paddingVertical: spacing.lg }}>
               <View style={{ width: TAPE.column, alignItems: 'center' }}>
@@ -107,7 +114,7 @@ export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianH
       )}
       <RatingAndEarnings d={d} rating={rating} period="today" />
       <LatestReview reviews={reviews} />
-      <ClinicianLinks d={d} requests={requests} />
+      <ManageWork d={d} />
     </>
   );
 }

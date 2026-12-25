@@ -104,30 +104,18 @@ function nameLetter(name: string): string {
 /** Letters as wide as they are tall, or wider: set smaller so they stay inside the stem. */
 const WIDE = new Set('سشصضبتثفكينىMWQ');
 
-/** Letter on its ground. All pairs are at least 4.5:1. */
-const LETTERS = {
-  light: [['#0A1D3D', '#F7F4EC'], ['#E3D9C6', '#0A1D3D'], ['#F9CDB0', '#0A1D3D'], ['#C3CFDD', '#0A1D3D']],
-  dark: [['#24406D', '#F7F4EC'], ['#3A352B', '#EFE7D6'], ['#54301C', '#F9CDB0'], ['#2B3947', '#DCE3EA']],
-} as const;
-
-export function letterTint(name: string, base: 'light' | 'dark'): readonly [string, string] {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
-  return LETTERS[base][Math.abs(h) % LETTERS[base].length]!;
-}
-
 /**
  * A person: their photo, or the first letter of their name standing as large as a photo would, in the stem of a letter
  * with one turn of gauze. Doctors and nurses wherever there is room; `Avatar` in small rows.
  */
 export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }: { name: string; photoId?: string | null; width: number; height: number; foot?: number; wrap?: boolean }) {
   const { base } = useTheme();
-  const [back, ink] = letterTint(name, base);
+  const { portrait: back, ink } = padColors[base];
   const letter = nameLetter(name);
   const size = width * (WIDE.has(letter) ? 0.6 : 0.92);
   return (
     <View {...DECORATIVE} style={{ width, height, direction: 'ltr' }}>
-      <StemClip width={width} height={height} foot={foot} back={photoId ? padColors[base].portrait : back}>
+      <StemClip width={width} height={height} foot={foot} back={back}>
         {photoId ? (
           <ProfilePhoto photoId={photoId} width={width} height={height} />
         ) : (

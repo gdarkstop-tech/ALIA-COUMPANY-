@@ -5,7 +5,7 @@ import { shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandMark, Button, Icon, Pad, PressableScale, Tape, TetraSolLogo, Text, type IconName } from '@/ui';
+import { BrandMark, Button, Icon, Pad, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
 
 /** The patient's front door: one question beside the dressed hand, and the strip that answers it. */
 export function PatientWall() {
@@ -31,32 +31,30 @@ export function PatientWall() {
   );
 }
 
-const DOORS: { icon: IconName; label: 'home.goDoctor' | 'home.goAppointments' | 'home.goStore'; href: Href; testID: string }[] = [
+const ACTIONS: { icon: IconName; label: 'home.goDoctor' | 'home.goReading' | 'home.goStore'; href: Href; testID: string }[] = [
   { icon: 'stethoscope', label: 'home.goDoctor', href: '/patient/care', testID: 'go-doctor' },
-  { icon: 'calendar', label: 'home.goAppointments', href: '/patient/appointments', testID: 'go-appointments' },
+  { icon: 'activity', label: 'home.goReading', href: { pathname: '/patient/readings', params: { add: '1' } }, testID: 'go-reading' },
   { icon: 'shopping-bag', label: 'home.goStore', href: '/patient/store', testID: 'go-store' },
 ];
-const DOOR = { width: 104, height: 138 };
 
-/** Three gauze pads held to the page by one strip that runs across the whole screen. */
-export function PatientDoors() {
+/** The other things people come for, each named by what it does. Three pads of gauze, side by side. */
+export function PatientActions() {
   const { t } = useI18n();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const pad = Math.floor((Math.min(width, layout.maxContentWidth) - 2 * layout.screenPadding - 2 * spacing.md) / 3);
   return (
-    <View style={{ marginHorizontal: -layout.screenPadding }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: layout.screenPadding, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
-        {DOORS.map((d) => (
-          <PressableScale key={d.testID} testID={d.testID} accessibilityRole="button" accessibilityLabel={t(d.label)} onPress={() => router.push(d.href)}>
-            <Pad {...DOOR}>
-              <View style={{ alignItems: 'center', gap: spacing.sm, paddingBottom: 8 }}>
-                <Icon name={d.icon} size={31} weight={1.35} color="text" />
-                <Text variant="callout" weight="semibold" align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(d.label)}</Text>
-              </View>
-            </Pad>
-          </PressableScale>
-        ))}
-      </View>
-      <Tape height={18} style={{ position: 'absolute', bottom: 7, left: 0, right: 0 }} />
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      {ACTIONS.map((a) => (
+        <PressableScale key={a.testID} testID={a.testID} accessibilityRole="button" accessibilityLabel={t(a.label)} onPress={() => router.push(a.href)}>
+          <Pad width={pad} height={100} cut={16} foot={14}>
+            <View style={{ alignItems: 'center', gap: 6, paddingTop: 12 }}>
+              <Icon name={a.icon} size={26} weight={1.5} color="text" />
+              <Text variant="footnote" weight="semibold" align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(a.label)}</Text>
+            </View>
+          </Pad>
+        </PressableScale>
+      ))}
     </View>
   );
 }

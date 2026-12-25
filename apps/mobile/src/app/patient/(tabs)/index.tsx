@@ -4,7 +4,7 @@ import { AdSlot } from '@/features/ads/AdSlot';
 import { useAssistantStatus, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
 import { PatientBoard } from '@/features/home/PatientBoard';
-import { FindField, PatientDoors, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
+import { FindField, PatientActions, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
 import { useActivePatient } from '@/features/patient/hooks';
 import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
@@ -39,9 +39,9 @@ export default function PatientHome() {
         <ErrorState message={t(errorKey(dash.error))} onRetry={refresh} />
       ) : d ? (
         <>
-          {/* The person's own file first: nothing, and no ad, is ever placed above it. */}
+          <PatientActions />
+          {/* The person's own file comes before anything that is not about them. No ad is ever placed above it. */}
           <PatientBoard d={d} next={next} patients={patients ?? []} onSelect={setActive} />
-          <PatientDoors />
           <AdSlot placement="PATIENT_HOME" />
 
           {d.suggestedProviders.length ? (
@@ -55,16 +55,18 @@ export default function PatientHome() {
             </Section>
           ) : null}
 
-          <Rows>
-            <ListRow
-              testID="home-assistant"
-              icon="message-circle-question-mark"
-              title={d.aiAssistant.assistantName ?? t('home.aiTitle')}
-              subtitle={assistantReason === null ? t('home.aiAvailable') : assistantReason === 'CONSENT_REQUIRED' ? t('home.aiConsentNeeded') : t('home.aiNotConfigured')}
-              onPress={assistantOpenable ? () => router.push('/patient/assistant') : undefined}
-            />
-            <TetraSolRow />
-          </Rows>
+          <Section title={t('home.moreTitle')}>
+            <Rows>
+              <ListRow
+                testID="home-assistant"
+                icon="message-circle-question-mark"
+                title={d.aiAssistant.assistantName ?? t('home.aiTitle')}
+                subtitle={assistantReason === null ? t('home.aiAvailable') : assistantReason === 'CONSENT_REQUIRED' ? t('home.aiConsentNeeded') : t('home.aiNotConfigured')}
+                onPress={assistantOpenable ? () => router.push('/patient/assistant') : undefined}
+              />
+              <TetraSolRow />
+            </Rows>
+          </Section>
         </>
       ) : null}
     </Screen>

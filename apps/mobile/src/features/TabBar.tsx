@@ -1,10 +1,10 @@
-import { typography } from '@ghayarly/tokens';
+import { gauze, typography } from '@ghayarly/tokens';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/providers/theme';
-import { Icon, Nuqta, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/ui';
 
 /** Shared, calm tab bar styling for the patient and clinician experiences. */
 export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOptions'] {
@@ -27,16 +27,14 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
   };
 }
 
-/** Tab icon; the dot of a letter sits on the edge of the bar above the open tab. */
+/** Tab icon; a short strip of gauze is stuck on the edge of the bar above the open tab. */
 function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   return (
     <View style={{ alignItems: 'center' }}>
       {focused ? (
-        <View style={{ position: 'absolute', top: -13 }}>
-          <Nuqta />
-        </View>
+        <View style={{ position: 'absolute', top: -16, width: 34, height: 4, backgroundColor: gauze.face }} />
       ) : null}
-      <Icon name={name} size={24} weight={focused ? 1.8 : 1.5} tint={String(color)} />
+      <Icon name={name} size={24} weight={focused ? 2 : 1.5} tint={String(color)} />
     </View>
   );
 }

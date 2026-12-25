@@ -142,8 +142,8 @@ export const lightColors: ColorTokens = {
   dangerSoft: palette.red[50],
   info: palette.blue[600],
   infoSoft: palette.blue[50],
-  demo: '#5B3F8F',
-  demoSoft: '#ECE6F2',
+  demo: palette.ink[700],
+  demoSoft: palette.stone[200],
   focusRing: palette.orange[700],
   overlay: 'rgba(24, 20, 14, 0.46)',
   chart1: palette.blue[600],
@@ -153,56 +153,59 @@ export const lightColors: ColorTokens = {
   skeletonHighlight: palette.stone[100],
 };
 
-/** Dark theme: obsidian and midnight charcoal, soft ivory ink, champagne details. */
+/**
+ * Dark theme: one family of navy, ivory ink. Orange is the only other colour: the gauze itself, what to press and where
+ * you are. Notices keep their colour in the icon and the title, never in the ground.
+ */
 export const darkColors: ColorTokens = {
-  background: '#101820',
-  backgroundElevated: '#141E27',
-  surface: '#141E27',
-  surfaceMuted: '#1B2731',
-  surfaceSunken: '#0B1219',
+  background: '#0F1D35',
+  backgroundElevated: '#162745',
+  surface: '#162745',
+  surfaceMuted: '#1D3154',
+  surfaceSunken: '#0B1628',
   surfaceInverse: '#F4EFE6',
-  border: '#2A3742',
-  borderStrong: '#3D4D5A',
-  borderControl: '#6C7A86',
-  divider: '#26313B',
+  border: '#2C4367',
+  borderStrong: '#446088',
+  borderControl: '#7D90AC',
+  divider: '#243A5C',
   text: '#F4EFE6',
-  textSecondary: '#C3C6C8',
-  textTertiary: '#A2A9B1',
+  textSecondary: '#CBD3DF',
+  textTertiary: '#A9B5C6',
   textInverse: palette.ink[900],
   primary: '#C9D5E6',
   primaryPressed: '#DEE6F0',
   textOnPrimary: palette.navy[950],
-  primarySoft: '#1C2C3F',
+  primarySoft: '#22385E',
   primarySoftText: '#C9D5E6',
   navy: '#C9D5E6',
-  navySoft: '#1C2C3F',
+  navySoft: '#22385E',
   accent: palette.orange[500],
   accentPressed: palette.orange[400],
   textOnAccent: palette.navy[900],
-  accentSoft: '#33211A',
+  accentSoft: '#1D3154',
   accentText: palette.orange[300],
   brass: palette.brass[400],
-  brassSoft: '#2A251C',
+  brassSoft: '#1D3154',
   ornament: palette.brass[500],
-  heroBackground: '#16283F',
+  heroBackground: '#1D3154',
   heroText: '#F4EFE6',
   success: palette.green[300],
-  successSoft: '#152B22',
+  successSoft: '#1D3154',
   warning: palette.amber[300],
-  warningSoft: '#2E2711',
+  warningSoft: '#1D3154',
   danger: palette.red[300],
-  dangerSoft: '#371B1E',
+  dangerSoft: '#3A2338',
   info: palette.blue[300],
-  infoSoft: '#1B2B40',
-  demo: '#C2AEE8',
-  demoSoft: '#282136',
+  infoSoft: '#1D3154',
+  demo: '#CBD3DF',
+  demoSoft: '#1D3154',
   focusRing: palette.orange[400],
-  overlay: 'rgba(0, 0, 0, 0.6)',
+  overlay: 'rgba(4, 10, 22, 0.62)',
   chart1: '#4F86D6',
   chart2: '#E8692A',
-  shadow: 'rgba(0, 0, 0, 0.35)',
-  skeleton: '#1F2C37',
-  skeletonHighlight: '#273642',
+  shadow: 'rgba(4, 10, 22, 0.4)',
+  skeleton: '#1D3154',
+  skeletonHighlight: '#2C4367',
 };
 
 /** The people who use the app. Colours are shared; each has a wall and a home screen of their own. */
@@ -216,34 +219,35 @@ export type Role = 'doctor' | 'nurse' | 'patient';
  */
 export type Wall = { base: string; thread: string; cloth: number; weave: number; ink: 'page' | 'hero' | 'gauze' };
 export type WallKind = Role | 'store';
+/** At night every wall is the same navy and only its cloth differs: a whole orange wall is too much light in the dark. */
 export const walls: Record<WallKind, { light: Wall; dark: Wall }> = {
   doctor: {
     light: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.1, weave: 0.17, ink: 'hero' },
-    dark: { base: '#0A1D3D', thread: '#DCE6F5', cloth: 0.08, weave: 0.14, ink: 'hero' },
+    dark: { base: '#162745', thread: '#DCE6F5', cloth: 0.06, weave: 0.13, ink: 'page' },
   },
   nurse: {
     light: { base: palette.orange[500], thread: '#FFFFFF', cloth: 0.15, weave: 0.3, ink: 'gauze' },
-    dark: { base: '#E5631A', thread: '#FFFFFF', cloth: 0.12, weave: 0.24, ink: 'gauze' },
+    dark: { base: '#162745', thread: palette.orange[500], cloth: 0.14, weave: 0.3, ink: 'page' },
   },
   patient: {
     light: { base: '#EFE8DA', thread: '#0A1D3D', cloth: 0.035, weave: 0.1, ink: 'page' },
-    dark: { base: '#1B2731', thread: '#F4EFE6', cloth: 0.04, weave: 0.1, ink: 'page' },
+    dark: { base: '#162745', thread: '#F4EFE6', cloth: 0.05, weave: 0.1, ink: 'page' },
   },
   /** The TetraSol store: its own white and orange, in our cloth. */
   store: {
     light: { base: '#FFFFFF', thread: palette.orange[500], cloth: 0.12, weave: 0.3, ink: 'page' },
-    dark: { base: '#141E27', thread: palette.orange[500], cloth: 0.12, weave: 0.26, ink: 'page' },
+    dark: { base: '#162745', thread: palette.orange[500], cloth: 0.12, weave: 0.26, ink: 'page' },
   },
 };
 
-/** A gauze pad (doors, the visit a nurse is on, pictures of empty screens) and the plain back of a portrait. */
+/** A gauze pad (what to do, the visit a nurse is on, pictures of empty screens) and the ground of every portrait: one tint, so that people are told apart by their letter and photo. */
 export const padColors = {
-  light: { fill: '#FFFDF7', thread: 'rgba(10, 29, 61, 0.09)', edge: '#CDBFA6', portrait: '#DCE1E8', ink: '#0A1D3D' },
-  dark: { fill: '#1D2933', thread: 'rgba(244, 239, 230, 0.07)', edge: '#3D4D5A', portrait: '#2B3947', ink: '#F4EFE6' },
+  light: { fill: '#FFFDF7', thread: 'rgba(10, 29, 61, 0.09)', edge: '#CDBFA6', portrait: '#D3DCE6', ink: '#0A1D3D' },
+  dark: { fill: '#162745', thread: 'rgba(244, 239, 230, 0.06)', edge: '#2F4870', portrait: '#2A4169', ink: '#F4EFE6' },
 } as const;
 
-/** The navy tape a nurse's day hangs on. */
-export const routeTape = { light: palette.navy[900], dark: '#2D4B78' } as const;
+/** A solid piece of navy on the page: the leaf of a calendar, today, an ad, the tape a nurse's day hangs on. */
+export const blocks = { light: palette.navy[900], dark: '#253C63' } as const;
 
 /** Orange gauze and its underside, the same in both themes. */
 export const gauze = { face: palette.orange[500], fold: palette.orange[700], stitch: 'rgba(10, 29, 61, 0.34)', ink: palette.navy[900] } as const;

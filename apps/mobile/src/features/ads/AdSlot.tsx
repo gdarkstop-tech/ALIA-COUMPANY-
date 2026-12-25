@@ -1,5 +1,5 @@
 import type { Promotion, PromotionPage, PromotionPlacement } from '@ghayarly/shared';
-import { heroColors, palette, spacing, sweeps } from '@ghayarly/tokens';
+import { blocks, heroColors, palette, spacing, sweeps } from '@ghayarly/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -9,7 +9,7 @@ import { ProductVisual } from '@/features/store/ProductVisual';
 import { api } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe, useStoreHref } from '@/providers/session';
-import { HeroTheme } from '@/providers/theme';
+import { HeroTheme, useTheme } from '@/providers/theme';
 import { BrandMark, GauzeSweep, Icon, Nuqta, Portrait, PressableScale, StemClip, Text } from '@/ui';
 
 const PICTURE = { width: 90, height: 112 };
@@ -103,8 +103,9 @@ function AdPicture({ ad, name }: { ad: Promotion; name: string }) {
 
 /** Navy, cut like a letter stem, with a faint sweep of gauze behind the picture. */
 function AdGround({ width, height }: { width: number; height: number }) {
+  const { base } = useTheme();
   return (
-    <StemClip width={width} height={height} cut={16} foot={14} back={heroColors.background}>
+    <StemClip width={width} height={height} cut={16} foot={14} back={blocks[base]}>
       <View style={{ position: 'absolute', top: 0, left: 0, width, height }}>
         <GauzeSweep drawing={sweeps.ad} wall={{ thread: '#DCE6F5', cloth: 0.08, weave: 0.15 }} width={width} height={height} />
       </View>

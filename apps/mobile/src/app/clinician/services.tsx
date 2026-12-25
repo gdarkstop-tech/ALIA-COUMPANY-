@@ -28,7 +28,7 @@ export default function NurseServices() {
   });
 
   return (
-    <Screen testID="services-screen" error={save.error ? t(errorKey(save.error)) : null} header={<Header title={t('provider.servicesTitle')} subtitle={t('provider.servicesSubtitle')} />} footer={services.data?.length ? <Button testID="save-services" label={t('common.save')} loading={save.isPending} onPress={() => save.mutate()} /> : null}>
+    <Screen testID="services-screen" error={save.error ? t(errorKey(save.error)) : null} header={<Header back title={t('provider.servicesTitle')} subtitle={t('provider.servicesSubtitle')} />} footer={services.data?.length ? <Button testID="save-services" label={t('common.save')} loading={save.isPending} onPress={() => save.mutate()} /> : null}>
       {services.isPending ? (
         <LoadingScreen />
       ) : services.error ? (

@@ -1,15 +1,16 @@
+import { padColors } from '@ghayarly/tokens';
 import { View } from 'react-native';
 import { initials } from '@/lib/format';
 import { useTheme } from '@/providers/theme';
 import { DECORATIVE } from './brand/svg';
-import { letterTint, StemClip } from './brand/Gauze';
+import { StemClip } from './brand/Gauze';
 import { ProfilePhoto } from './ProfilePhoto';
 import { Text } from './Text';
 
 /** A person in a small row: their photo or initials in the stem of a letter. Doctors and nurses get a `Portrait` where there is room. */
 export function Avatar({ name, size = 44, photoId }: { name: string; size?: number; photoId?: string | null }) {
   const { base } = useTheme();
-  const [bg, fg] = letterTint(name, base);
+  const { portrait: bg, ink: fg } = padColors[base];
   return (
     <View {...DECORATIVE}>
       <StemClip width={size} height={size * 1.12} cut={size * 0.17} foot={size * 0.22} back={bg}>

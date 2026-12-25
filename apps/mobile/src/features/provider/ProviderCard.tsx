@@ -14,8 +14,8 @@ export function ProviderRow({ p, onPress }: { p: Card; onPress: () => void }) {
   const name = pickL(p, 'displayName');
   const open = p.acceptingNewPatients && p.availabilityStatus !== 'AWAY' && p.availabilityStatus !== 'FULLY_BOOKED';
   return (
-    <PressableScale onPress={onPress} scaleTo={0.99} accessibilityRole="button" testID={`provider-card-${p.userId}`} accessibilityLabel={name} style={{ flexDirection: 'row', gap: spacing.xl, alignItems: 'center', paddingVertical: spacing.lg, paddingStart: 4 }}>
-      <Portrait name={name} photoId={p.photoId} width={62} height={78} />
+    <PressableScale onPress={onPress} scaleTo={0.99} accessibilityRole="button" testID={`provider-card-${p.userId}`} accessibilityLabel={name} style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center', paddingVertical: spacing.lg }}>
+      <Portrait name={name} photoId={p.photoId} width={62} height={78} wrap={false} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="title3" numberOfLines={2}>{name}</Text>
         <Text variant="footnote" color="textSecondary">

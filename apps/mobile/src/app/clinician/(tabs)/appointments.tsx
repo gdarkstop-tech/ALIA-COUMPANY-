@@ -1,22 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppointmentRow } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { Button, EmptyState, ErrorState, Header, LoadingScreen, Rows, Screen, Segmented } from '@/ui';
 
+const SCOPES = ['requests', 'upcoming', 'past'] as const;
+
 /** The provider's bookings: requests to answer, confirmed visits, history. Nobody is assigned automatically. */
 export default function ClinicianAppointments() {
   const { t } = useI18n();
   const router = useRouter();
-  const [scope, setScope] = useState<'requests' | 'upcoming' | 'past'>('requests');
+  // In the address, so the home screen can open the part it speaks of.
+  const asked = useLocalSearchParams<{ scope?: string }>().scope;
+  const scope = SCOPES.find((s) => s === asked) ?? 'requests';
   const q = useQuery({ queryKey: ['appointments', 'provider', scope], queryFn: () => api.appointments.mine(scope) });
   return (
     <Screen testID="clinician-appointments" header={<Header title={t('booking.myAppointments')} />}>
       <Segmented
         value={scope}
-        onChange={setScope}
+        onChange={(s) => router.setParams({ scope: s })}
         testID="clinician-appointments-scope"
         options={[{ value: 'requests', label: t('booking.requests') }, { value: 'upcoming', label: t('booking.upcoming') }, { value: 'past', label: t('booking.past') }]}
       />

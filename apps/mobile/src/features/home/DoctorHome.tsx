@@ -1,13 +1,14 @@
 import type { Appointment } from '@ghayarly/shared';
-import { heroColors, layout, radii, spacing } from '@ghayarly/tokens';
+import { blocks, layout, radii, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { AppointmentRow, cairoClock, cairoDay, cairoDayKey, isTodayInCairo, useStartsIn, useVisitTitle } from '@/features/booking/shared';
 import { formatNumber, greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
-import { Button, EmptyState, Nuqta, Portrait, PressableScale, Rows, Rule, Text } from '@/ui';
-import { ClinicianLinks, LatestReview, RatingAndEarnings, WallTop, type ClinicianHomeProps } from './ClinicianParts';
+import { HeroTheme, useTheme } from '@/providers/theme';
+import { Button, EmptyState, Nuqta, Portrait, PressableScale, Rows, Section, Text } from '@/ui';
+import { AllAppointments, LatestReview, ManageWork, RatingAndEarnings, RequestsRow, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
 /** The doctor's desk: their portrait stands on the edge of the wall, in front of one sweep of gauze. */
 export function DoctorWall({ upcoming, status }: { upcoming: ClinicianHomeProps['upcoming']; status: string }) {
@@ -58,18 +59,26 @@ function WeekStrip({ upcoming }: { upcoming: Appointment[] }) {
       scaleTo={0.99}
       style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing.sm }}
     >
-      {days.map((d, i) => (
-        <View key={d.key} style={[{ width: 48, alignItems: 'center', paddingTop: 6, paddingBottom: 7, borderRadius: radii.sm }, i ? null : { backgroundColor: heroColors.surface }]}>
-          <Text variant="micro" numberOfLines={1} maxFontSizeMultiplier={1.15} color="textTertiary" style={i ? null : { color: heroColors.textSecondary }}>{d.name}</Text>
-          <Text variant="title3" weight="regular" tabular maxFontSizeMultiplier={1.15} style={i ? null : { color: heroColors.text }}>{formatNumber(d.n, locale)}</Text>
-          <View style={{ flexDirection: 'row', gap: 2, height: 7 }}>
-            {Array.from({ length: Math.min(d.visits, 4) }, (_, k) => (
-              <Nuqta key={k} size={7} />
-            ))}
-          </View>
-        </View>
-      ))}
+      {days.map((d, i) => {
+        const day = <Day key={d.key} name={d.name} n={formatNumber(d.n, locale)} visits={d.visits} today={!i} />;
+        return i ? day : <HeroTheme key={d.key}>{day}</HeroTheme>;
+      })}
     </PressableScale>
+  );
+}
+
+function Day({ name, n, visits, today }: { name: string; n: string; visits: number; today: boolean }) {
+  const { base } = useTheme();
+  return (
+    <View style={{ width: 48, alignItems: 'center', paddingTop: 6, paddingBottom: 7, borderRadius: radii.sm, backgroundColor: today ? blocks[base] : undefined }}>
+      <Text variant="micro" numberOfLines={1} maxFontSizeMultiplier={1.15} color={today ? 'textSecondary' : 'textTertiary'}>{name}</Text>
+      <Text variant="title3" weight="regular" tabular maxFontSizeMultiplier={1.15}>{n}</Text>
+      <View style={{ flexDirection: 'row', gap: 2, height: 7 }}>
+        {Array.from({ length: Math.min(visits, 4) }, (_, k) => (
+          <Nuqta key={k} size={7} color="textSecondary" />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -82,6 +91,7 @@ export function DoctorHome({ d, upcoming, requests, rating, reviews }: Clinician
   const open = (id: string) => router.push({ pathname: '/clinician/appointment/[id]', params: { id } });
   return (
     <>
+      <RequestsRow requests={requests} />
       <WeekStrip upcoming={upcoming} />
       {next ? (
         <View style={{ gap: spacing.lg }} testID="next-appointment">
@@ -105,18 +115,17 @@ export function DoctorHome({ d, upcoming, requests, rating, reviews }: Clinician
         <EmptyState icon="calendar" title={t('provider.noneTitle')} body={t('provider.noneBody')} />
       )}
       {rest.length ? (
-        <View>
-          <Rule />
+        <Section title={t('provider.nextAppointments')} action={<AllAppointments />}>
           <Rows>
             {rest.slice(0, 4).map((a) => (
               <AppointmentRow key={a.id} a={a} onPress={() => open(a.id)} />
             ))}
           </Rows>
-        </View>
+        </Section>
       ) : null}
       <RatingAndEarnings d={d} rating={rating} period="week" />
       <LatestReview reviews={reviews} />
-      <ClinicianLinks d={d} requests={requests} />
+      <ManageWork d={d} />
     </>
   );
 }

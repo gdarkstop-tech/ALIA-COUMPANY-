@@ -9,7 +9,7 @@ test('Flow C — nurse services, availability and net earnings', async ({ page }
   await shot(page, 'C01-nurse-dashboard');
 
   // Services: toggle a service on, save, then off again (repeatable).
-  await byId(page, 'tab-services').click();
+  await byId(page, 'open-services').click();
   await expect(byId(page, 'services-screen')).toBeVisible();
   await expect(byId(page, 'service-WOUND_DRESSING')).toBeVisible();
   // RN-web renders <Switch> as a wrapper around a native checkbox input.
@@ -23,8 +23,8 @@ test('Flow C — nurse services, availability and net earnings', async ({ page }
   expect(await toggle.isChecked()).toBe(before);
   await byId(page, 'save-services').click();
 
-  // Change availability.
-  await byId(page, 'tab-today').click();
+  // Change availability: back on the home screen.
+  await page.goBack();
   await byId(page, 'open-availability').click();
   await byId(page, 'status-AVAILABLE_NOW').click();
   await expect(byId(page, 'status-AVAILABLE_NOW')).toHaveAttribute('aria-checked', 'true');

@@ -1,6 +1,6 @@
 import { listSeparator } from '@ghayarly/i18n';
 import type { Appointment, HealthSeries, PatientDashboard, PatientSummary } from '@ghayarly/shared';
-import { heroColors, spacing } from '@ghayarly/tokens';
+import { blocks, heroColors, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { cairoClock, daysFromToday, useVisitTitle } from '@/features/booking/shared';
@@ -49,7 +49,7 @@ export function PatientBoard({ d, next, patients, onSelect }: { d: PatientDashbo
 /** A leaf of the calendar for the next visit, or the way to book one. */
 function NextVisit({ a }: { a: Appointment | undefined }) {
   const { t, locale, pickL } = useI18n();
-  const { colors } = useTheme();
+  const { colors, base } = useTheme();
   const router = useRouter();
   const title = useVisitTitle();
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.lg } as const;
@@ -67,7 +67,7 @@ function NextVisit({ a }: { a: Appointment | undefined }) {
   const days = daysFromToday(a.startsAt);
   return (
     <PressableScale testID="home-next-appointment" accessibilityRole="button" onPress={() => router.push({ pathname: '/patient/appointments/[id]', params: { id: a.id } })} scaleTo={0.99} style={row}>
-      <StemClip width={58} height={76} cut={11} foot={9} back={heroColors.background}>
+      <StemClip width={58} height={76} cut={11} foot={9} back={blocks[base]}>
         <View style={{ alignItems: 'center', paddingTop: 12 }}>
           <Text variant="title2" weight="semibold" tabular maxFontSizeMultiplier={1} style={{ color: heroColors.text, lineHeight: 30 }}>{part({ day: 'numeric' })}</Text>
           <Text variant="micro" maxFontSizeMultiplier={1} style={{ color: heroColors.textSecondary }}>{part({ month: 'short' })}</Text>
