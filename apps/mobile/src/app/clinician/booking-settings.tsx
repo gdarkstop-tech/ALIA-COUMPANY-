@@ -6,7 +6,6 @@ import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
 import { Button, Card, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Select, Switch, Text, TextField, useToast } from '@/ui';
 
 type Draft = { kind: DoctorOfferingKind; on: boolean; duration: number; price: string; addrAr: string; addrEn: string };
@@ -27,7 +26,6 @@ function cairoInputToIso(v: string): string | null {
 
 export default function BookingSettings() {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const toast = useToast();
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ['provider', 'me'], queryFn: () => api.provider.me() });

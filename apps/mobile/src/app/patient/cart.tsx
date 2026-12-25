@@ -49,9 +49,7 @@ export default function Cart() {
         cart.data.lines.map((l) => (
           <Card key={l.id} testID={`cart-line-${l.productSlug}`}>
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
-              <View style={{ width: 56, height: 56, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="bandage" size={24} color="primary" />
-              </View>
+              <Icon name="bandage" color="primary" />
               <View style={{ flex: 1, gap: 3 }}>
                 <Text variant="callout" weight="semibold">{pickL(l, 'productName')}</Text>
                 <Text variant="caption" color="textTertiary">{pickL(l, 'variantLabel')} · {money(l.unitPricePiasters, locale)}</Text>

@@ -11,6 +11,7 @@ import { ProductVisual } from '@/features/store/ProductVisual';
 import { api, errorKey } from '@/lib/api';
 import { formatDate, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
+import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
 import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Select, TetraSolLogo, Text, useToast } from '@/ui';
 
@@ -20,6 +21,7 @@ export default function ProductDetail() {
   const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
+  const storeHref = useStoreHref();
   const qc = useQueryClient();
   const product = useQuery({ queryKey: ['product', slug], queryFn: () => api.store.product(slug) });
   const patients = usePatients();
@@ -108,14 +110,15 @@ export default function ProductDetail() {
             <PressableScale accessibilityRole="button" accessibilityLabel="+" onPress={() => setQty((q) => Math.min(20, q + 1))} style={{ padding: spacing.sm }}><Icon name="plus" /></PressableScale>
           </View>
         </View>
-        <View style={{ flex: 1 }}>
+        {/* A clinician buys for their practice: there is no family to choose from. */}
+        {storeHref === '/patient/store' ? <View style={{ flex: 1 }}>
           <Select
             label={t('store.forWhom')}
             value={forPatient}
             onChange={setForPatient}
             options={[{ value: 'ME', label: t('family.me') }, ...(patients.data ?? []).filter((x) => x.relationship !== 'SELF').map((x) => ({ value: x.id, label: `${x.displayName} · ${relationshipLabel(t, x)}` }))]}
           />
-        </View>
+        </View> : null}
       </View>
 
       <Section title={t('store.approvedInfo')}>

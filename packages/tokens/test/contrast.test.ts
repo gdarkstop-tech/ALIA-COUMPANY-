@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { brandConfig, darkColors, heroColors, lightColors, semanticColors, type ColorTokens } from '../src';
-
-function luminance(hex: string): number {
-  const h = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
-}
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
+import { contrast } from './contrast';
 
 /** [foreground, background, minimum ratio, why] — WCAG 2.2: 4.5 body text, 3.0 large text / UI. */
 const PAIRS: [keyof ColorTokens, keyof ColorTokens, number, string][] = [
@@ -38,6 +28,9 @@ const PAIRS: [keyof ColorTokens, keyof ColorTokens, number, string][] = [
   ['textTertiary', 'surfaceMuted', 4.5, 'captions on tiles'],
   ['textSecondary', 'surfaceSunken', 4.5, 'inactive segment label'],
   ['demo', 'surface', 4.5, 'demo strip'],
+  ['accentText', 'background', 4.5, 'orange words on the page'],
+  ['borderControl', 'background', 3, 'edge of a field'],
+  ['focusRing', 'background', 3, 'keyboard focus'],
 ];
 
 describe.each([

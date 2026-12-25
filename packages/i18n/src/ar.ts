@@ -829,6 +829,7 @@ export const ar: Dictionary = {
     security: 'الأمان',
     sessions: 'الأجهزة المتصلة',
     currentDevice: 'هذا الجهاز',
+    otherDevice: 'جهاز آخر',
     revokeSession: 'تسجيل خروج الجهاز',
     twoFactor: 'التحقق بخطوتين',
     twoFactorOn: 'مُفعّل',

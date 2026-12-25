@@ -5,13 +5,11 @@ import { View } from 'react-native';
 import { consentErrorKey, useConsents, useRecordConsents } from '@/features/compliance/hooks';
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
 import { Button, Card, Divider, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Sheet, Switch, Text } from '@/ui';
 
 /** Privacy center: consent switches, what we keep, legal documents and account deletion. */
 export default function PrivacyCenter() {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const consents = useConsents();
   const record = useRecordConsents();

@@ -1,5 +1,5 @@
 import type { SelfSelectableRole } from '@ghayarly/shared';
-import { radii, spacing } from '@ghayarly/tokens';
+import { radii, spacing, type Role } from '@ghayarly/tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
@@ -7,18 +7,36 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
-import { useTheme } from '@/providers/theme';
-import { Badge, Card, Header, Icon, Notice, Screen, Text, type IconName } from '@/ui';
+import { RoleTheme } from '@/providers/theme';
+import { Header, Icon, Notice, PressableScale, Screen, Text, Wall } from '@/ui';
 
-const OPTIONS: { role: SelfSelectableRole; icon: IconName }[] = [
-  { role: 'PATIENT', icon: 'heart-handshake' },
-  { role: 'DOCTOR', icon: 'stethoscope' },
-  { role: 'NURSE', icon: 'briefcase-medical' },
+const OPTIONS: { role: SelfSelectableRole; wall: Role }[] = [
+  { role: 'PATIENT', wall: 'patient' },
+  { role: 'DOCTOR', wall: 'doctor' },
+  { role: 'NURSE', wall: 'nurse' },
 ];
+
+/** A piece of the wall this person will live with: ivory for patients, navy for doctors, orange for nurses. */
+function RoleDoor({ role, held, onPress }: { role: SelfSelectableRole; held: boolean; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <PressableScale testID={`role-${role}`} accessibilityRole="button" accessibilityLabel={t(`roles.${role}`)} onPress={onPress} scaleTo={0.985}>
+      <Wall sweep="corner" style={{ borderRadius: radii.lg, paddingBottom: spacing.xl }}>
+        <View style={{ minHeight: 104, justifyContent: 'flex-end', gap: spacing.xs, paddingEnd: spacing['3xl'] }}>
+          <Text variant="title1">{t(`roles.${role}`)}</Text>
+          <Text variant="callout" color="textSecondary">{t(`roles.${role}_desc`)}</Text>
+          {held ? <Text variant="footnote" weight="medium">{t('family.activeNow')}</Text> : null}
+        </View>
+        <View style={{ position: 'absolute', end: spacing.lg, bottom: 0 }}>
+          <Icon name="chevron-right" />
+        </View>
+      </Wall>
+    </PressableScale>
+  );
+}
 
 export default function RoleSelection() {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
   const me = useMe();
@@ -38,21 +56,9 @@ export default function RoleSelection() {
           const held = me.data?.roles.includes(o.role);
           return (
             <Animated.View key={o.role} entering={FadeInDown.delay(i * 80).duration(400)}>
-              <Card testID={`role-${o.role}`} accessibilityLabel={t(`roles.${o.role}`)} onPress={() => (held ? router.replace('/') : assign.mutate(o.role))}>
-                <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>
-                  <View style={{ width: 56, height: 56, borderRadius: radii.lg, backgroundColor: o.role === 'PATIENT' ? colors.primarySoft : o.role === 'DOCTOR' ? colors.navySoft : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={o.icon} size={26} color={o.role === 'PATIENT' ? 'primary' : o.role === 'DOCTOR' ? 'navy' : 'accentText'} />
-                  </View>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text variant="title3">{t(`roles.${o.role}`)}</Text>
-                    <Text variant="footnote" color="textSecondary">
-                      {t(`roles.${o.role}_desc`)}
-                    </Text>
-                    {held ? <Badge label={t('family.activeNow')} tone="success" /> : null}
-                  </View>
-                  <Icon name="chevron-right" color="textTertiary" />
-                </View>
-              </Card>
+              <RoleTheme role={o.wall}>
+                <RoleDoor role={o.role} held={Boolean(held)} onPress={() => (held ? router.replace('/') : !assign.isPending && assign.mutate(o.role))} />
+              </RoleTheme>
             </Animated.View>
           );
         })}

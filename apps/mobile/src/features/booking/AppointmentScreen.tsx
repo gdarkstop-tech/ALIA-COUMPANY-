@@ -4,6 +4,7 @@ import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { VisitReview } from '@/features/reviews/VisitReview';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { Badge, Button, Chip, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Sheet, Text, TextField, useToast } from '@/ui';
@@ -58,6 +59,7 @@ export function AppointmentScreen({ id }: { id: string }) {
       </View>
       {a.statusReason ? <Notice tone="info" title={t('booking.reason')} body={a.statusReason} /> : null}
       {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} /> : null}
+      <VisitReview a={a} />
       <AppointmentFacts a={a} />
       {a.note && a.viewerRole === 'PROVIDER' ? (
         <Section title={t('booking.note')}>

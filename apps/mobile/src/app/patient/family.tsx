@@ -9,8 +9,7 @@ import { relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
-import { useTheme } from '@/providers/theme';
-import { Avatar, Badge, Button, Card, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Sheet, Text, useToast } from '@/ui';
+import { Avatar, Badge, Button, ErrorState, Header, ListRow, LoadingScreen, Notice, Portrait, Rows, Screen, Sheet, Text, useToast } from '@/ui';
 
 function AccessSheet({ patient, onClose }: { patient: PatientSummary | null; onClose: () => void }) {
   const { t } = useI18n();
@@ -50,7 +49,6 @@ function AccessSheet({ patient, onClose }: { patient: PatientSummary | null; onC
 
 export default function Family() {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const { data, error, isPending, refetch, active, setActive } = useActivePatient();
   const [managing, setManaging] = useState<PatientSummary | null>(null);
@@ -61,40 +59,39 @@ export default function Family() {
       ) : error ? (
         <ErrorState message={t(errorKey(error))} onRetry={() => void refetch()} />
       ) : (
-        <View style={{ gap: spacing.md }}>
+        <Rows>
           {data.map((p) => (
-            <Card key={p.id} testID={`family-member-${p.relationship}`}>
-              <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>
-                <Avatar name={p.displayName} size={52} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text variant="callout" weight="semibold">{p.displayName}</Text>
-                  <Text variant="footnote" color="textSecondary">
-                    {relationshipLabel(t, p)} · {t('common.yearsOld', { count: p.ageYears })}
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-                    <Badge label={t(`family.access_${p.accessLevel}`)} tone={p.accessLevel === 'OWNER' ? 'primary' : p.accessLevel === 'GUARDIAN' ? 'info' : 'accent'} />
-                    {p.id === active?.id ? <Badge label={t('family.activeNow')} tone="success" icon="eye" /> : null}
-                  </View>
+            <View key={p.id} testID={`family-member-${p.relationship}`} style={{ flexDirection: 'row', gap: spacing.xl, paddingVertical: spacing.lg, paddingStart: 4 }}>
+              <Portrait name={p.displayName} width={66} height={84} wrap={p.id === active?.id} />
+              <View style={{ flex: 1 }}>
+                <Text variant="title3">{p.displayName}</Text>
+                <Text variant="footnote" color="textSecondary">
+                  {relationshipLabel(t, p)} · {t('common.yearsOld', { count: p.ageYears })}
+                </Text>
+                <Text variant="footnote" color="textTertiary">{t(`family.access_${p.accessLevel}`)}</Text>
+                <View style={{ alignItems: 'flex-start', marginTop: spacing.sm }}>
+                  {p.id === active?.id ? (
+                    <Badge label={t('family.activeNow')} tone="success" icon="eye" />
+                  ) : (
+                    <Button
+                      testID={`switch-to-${p.relationship}`}
+                      label={t('family.switchProfile')}
+                      icon="repeat"
+                      variant="soft"
+                      size="sm"
+                      fullWidth={false}
+                      onPress={() => {
+                        setActive(p.id);
+                        router.replace('/patient');
+                      }}
+                    />
+                  )}
+                  <Button label={t('family.manageAccess')} icon="shield" variant="ghost" size="sm" fullWidth={false} style={{ marginStart: -spacing.md }} onPress={() => setManaging(p)} />
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.md }}>
-                <Button
-                  testID={`switch-to-${p.relationship}`}
-                  label={t('family.switchProfile')}
-                  icon="repeat"
-                  variant="soft"
-                  size="sm"
-                  fullWidth={false}
-                  onPress={() => {
-                    setActive(p.id);
-                    router.replace('/patient');
-                  }}
-                />
-                <Button label={t('family.manageAccess')} icon="shield" variant="ghost" size="sm" fullWidth={false} onPress={() => setManaging(p)} />
-              </View>
-            </Card>
+            </View>
           ))}
-        </View>
+        </Rows>
       )}
       <AccessSheet patient={managing} onClose={() => setManaging(null)} />
     </Screen>

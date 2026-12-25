@@ -5,14 +5,7 @@ import { View } from 'react-native';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Portrait, PressableScale, RatingLine, Text, type Tone } from '@/ui';
-
-export function availabilityTone(status: string, accepting: boolean): Tone {
-  if (status === 'FULLY_BOOKED') return 'warning';
-  if (status === 'AWAY') return 'neutral';
-  if (status === 'EXISTING_PATIENTS_ONLY') return 'info';
-  return accepting ? 'success' : 'neutral';
-}
+import { Badge, Portrait, PressableScale, RatingLine, Text } from '@/ui';
 
 /** A doctor or nurse in a list: portrait, what they do and where, what patients say, the price. */
 export function ProviderRow({ p, onPress }: { p: Card; onPress: () => void }) {

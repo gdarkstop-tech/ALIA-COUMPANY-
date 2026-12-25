@@ -21,6 +21,8 @@ type ScreenProps = {
   /** Content of the role's wall at the top (home screens). It scrolls with the page; the system bar keeps its colour. */
   wall?: ReactNode;
   wallStyle?: StyleProp<ViewStyle>;
+  /** `corner`: the gauze stays in the far corner, for a wall with a portrait and more text. */
+  wallSweep?: 'corner';
   header?: ReactNode;
   footer?: ReactNode;
   /** Why the footer's action failed. Shown right above it, so it is in view wherever the page is scrolled. */
@@ -33,7 +35,7 @@ type ScreenProps = {
 };
 
 /** Page container: safe areas, ivory background, centred max-width column on large screens. */
-export function Screen({ children, scroll = true, wall, wallStyle, header, footer, error, errorTestID, refreshing, onRefresh, contentStyle, testID }: ScreenProps) {
+export function Screen({ children, scroll = true, wall, wallStyle, wallSweep, header, footer, error, errorTestID, refreshing, onRefresh, contentStyle, testID }: ScreenProps) {
   const { colors, role, base } = useTheme();
   const focused = useIsFocused();
   const online = useOnline();
@@ -77,7 +79,7 @@ export function Screen({ children, scroll = true, wall, wallStyle, header, foote
             contentContainerStyle={{ paddingTop: wall ? 0 : spacing.sm }}
             refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}
           >
-            {wall ? <Wall style={wallStyle}>{wall}</Wall> : null}
+            {wall ? <Wall style={wallStyle} sweep={wallSweep}>{wall}</Wall> : null}
             {content}
           </ScrollView>
         ) : (
@@ -99,26 +101,28 @@ export function Screen({ children, scroll = true, wall, wallStyle, header, foote
 /** `brand`: shows the official wordmark above the title (entry screens: sign in, sign up). */
 type HeaderProps = { title: string; subtitle?: string; back?: boolean; right?: ReactNode; large?: boolean; eyebrow?: string; brand?: boolean };
 
-export function Header({ title, subtitle, back, right, large = true, eyebrow, brand }: HeaderProps) {
+export function BackButton() {
   const router = useRouter();
   const { t } = useI18n();
   return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
+      testID="header-back"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      style={{ width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginStart: -10 }}
+    >
+      <Icon name="chevron-left" size={26} />
+    </PressableScale>
+  );
+}
+
+export function Header({ title, subtitle, back, right, large = true, eyebrow, brand }: HeaderProps) {
+  return (
     <View style={{ paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.md }}>
-      {back || right ? (
+      {back ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-          {back ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              testID="header-back"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              style={{ width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Icon name="chevron-left" size={26} />
-            </PressableScale>
-          ) : (
-            <View />
-          )}
+          <BackButton />
           {right ?? <View />}
         </View>
       ) : null}
@@ -129,9 +133,12 @@ export function Header({ title, subtitle, back, right, large = true, eyebrow, br
             {eyebrow}
           </Text>
         ) : null}
-        <Text variant={large ? 'title1' : 'title2'} accessibilityRole="header">
-          {title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+          <Text variant={large ? 'title1' : 'title2'} accessibilityRole="header" style={{ flexShrink: 1 }}>
+            {title}
+          </Text>
+          {back ? null : right}
+        </View>
         {subtitle ? (
           <Text variant="callout" color="textSecondary">
             {subtitle}

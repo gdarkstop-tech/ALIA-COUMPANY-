@@ -2,7 +2,7 @@
  * Development showcase seed — ENTIRELY SYNTHETIC.
  *
  * - Every row is flagged `is_demo = true`; emails use the reserved `.test` TLD.
- * - Credentials are issued by "Synthetic Demo Authority" with DEMO-* identifiers: they do not
+ * - Credentials are issued by "جهة تجريبية غير حقيقية" (a made-up demo authority) with DEMO-* identifiers: they do not
  *   represent any real professional verification.
  * - TetraSol items are placeholders (slug `demo-*`, PENDING_APPROVAL) with no therapeutic claims;
  *   the real catalog must come from the brand owner.
@@ -79,15 +79,15 @@ type ProviderSeed = {
 };
 
 const LISTED_PROVIDERS: ProviderSeed[] = [
-  { key: 'd1', type: 'DOCTOR', nameAr: 'د. منى الشريف', nameEn: 'Dr. Mona El-Sherif', gender: 'FEMALE', specialty: 'DERMATOLOGY', subspecialty: 'Chronic wounds', years: 14, governorate: 'CAIRO', city: 'Heliopolis', affiliation: 'Demo Clinic Heliopolis', feeEgp: 600, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', completedVisits: 0, bioEn: 'Synthetic demo profile. Focus on chronic wound follow-up.', bioAr: 'ملف تجريبي مُصطنع. متابعة الجروح المزمنة.' },
-  { key: 'd2', type: 'DOCTOR', nameAr: 'د. عمر رضوان', nameEn: 'Dr. Omar Radwan', gender: 'MALE', specialty: 'VASCULAR_SURGERY', years: 19, governorate: 'CAIRO', city: 'Maadi', affiliation: 'Demo Vascular Center', feeEgp: 900, availability: 'FULLY_BOOKED', status: 'APPROVED', bioEn: 'Synthetic demo profile. Diabetic foot and vascular care.', bioAr: 'ملف تجريبي مُصطنع. القدم السكري ورعاية الأوعية.' },
-  { key: 'd3', type: 'DOCTOR', nameAr: 'د. ليلى منصور', nameEn: 'Dr. Laila Mansour', gender: 'FEMALE', specialty: 'ENDOCRINOLOGY', years: 11, governorate: 'GIZA', city: 'Sheikh Zayed', affiliation: 'Demo Diabetes Clinic', feeEgp: 700, availability: 'LIMITED_AVAILABILITY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Diabetes care programs.', bioAr: 'ملف تجريبي مُصطنع. برامج رعاية السكري.' },
-  { key: 'd4', type: 'DOCTOR', nameAr: 'د. حسام عبد الله', nameEn: 'Dr. Hossam Abdallah', gender: 'MALE', specialty: 'PLASTIC_SURGERY', years: 16, governorate: 'ALEXANDRIA', city: 'Smouha', affiliation: 'Demo Reconstructive Unit', feeEgp: 850, availability: 'AWAY', awayDays: 10, status: 'APPROVED', bioEn: 'Synthetic demo profile. Burns and reconstructive care.', bioAr: 'ملف تجريبي مُصطنع. الحروق والجراحات الترميمية.' },
-  { key: 'd5', type: 'DOCTOR', nameAr: 'د. سارة فؤاد', nameEn: 'Dr. Sara Fouad', gender: 'FEMALE', specialty: 'GERIATRICS', years: 9, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'Demo Elderly Care Practice', feeEgp: 500, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', bioEn: 'Synthetic demo profile. Home-based elderly care.', bioAr: 'ملف تجريبي مُصطنع. رعاية كبار السن في المنزل.' },
-  { key: 'd6', type: 'DOCTOR', nameAr: 'د. يوسف كامل', nameEn: 'Dr. Youssef Kamel', gender: 'MALE', specialty: 'INTERNAL_MEDICINE', years: 22, governorate: 'GIZA', city: 'Dokki', affiliation: 'Demo Internal Medicine', feeEgp: 650, availability: 'EXISTING_PATIENTS_ONLY', status: 'APPROVED', bioEn: 'Synthetic demo profile.', bioAr: 'ملف تجريبي مُصطنع.' },
-  { key: 'n1', type: 'NURSE', nameAr: 'أمل يحيى', nameEn: 'Amal Yehia', gender: 'FEMALE', years: 8, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'Demo Home Nursing', feeEgp: 300, availability: 'AVAILABLE_TODAY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Wound dressing and post-op care.', bioAr: 'ملف تجريبي مُصطنع. الغيار على الجروح ورعاية ما بعد العمليات.', skills: ['Wound care', 'Vital signs'] },
-  { key: 'n2', type: 'NURSE', nameAr: 'محمود سعيد', nameEn: 'Mahmoud Said', gender: 'MALE', years: 6, governorate: 'CAIRO', city: 'Maadi', affiliation: 'Demo Home Nursing', feeEgp: 280, availability: 'SCHEDULED_ONLY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Elderly and chronic care.', bioAr: 'ملف تجريبي مُصطنع. رعاية المسنين والأمراض المزمنة.', skills: ['Elderly care'] },
-  { key: 'n3', type: 'NURSE', nameAr: 'رانيا عادل', nameEn: 'Rania Adel', gender: 'FEMALE', years: 12, governorate: 'GIZA', city: 'Mohandessin', affiliation: 'Demo Nursing Team', feeEgp: 350, availability: 'FULLY_BOOKED', status: 'APPROVED', bioEn: 'Synthetic demo profile.', bioAr: 'ملف تجريبي مُصطنع.', skills: ['Diabetic care'] },
+  { key: 'd1', type: 'DOCTOR', nameAr: 'د. منى الشريف', nameEn: 'Dr. Mona El-Sherif', gender: 'FEMALE', specialty: 'DERMATOLOGY', subspecialty: 'الجروح المزمنة', years: 14, governorate: 'CAIRO', city: 'Heliopolis', affiliation: 'عيادة تجريبية', feeEgp: 600, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', completedVisits: 0, bioEn: 'Synthetic demo profile. Focus on chronic wound follow-up.', bioAr: 'ملف تجريبي مُصطنع. متابعة الجروح المزمنة.' },
+  { key: 'd2', type: 'DOCTOR', nameAr: 'د. عمر رضوان', nameEn: 'Dr. Omar Radwan', gender: 'MALE', specialty: 'VASCULAR_SURGERY', years: 19, governorate: 'CAIRO', city: 'Maadi', affiliation: 'مركز أوعية تجريبي', feeEgp: 900, availability: 'FULLY_BOOKED', status: 'APPROVED', bioEn: 'Synthetic demo profile. Diabetic foot and vascular care.', bioAr: 'ملف تجريبي مُصطنع. القدم السكري ورعاية الأوعية.' },
+  { key: 'd3', type: 'DOCTOR', nameAr: 'د. ليلى منصور', nameEn: 'Dr. Laila Mansour', gender: 'FEMALE', specialty: 'ENDOCRINOLOGY', years: 11, governorate: 'GIZA', city: 'Sheikh Zayed', affiliation: 'عيادة سكر تجريبية', feeEgp: 700, availability: 'LIMITED_AVAILABILITY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Diabetes care programs.', bioAr: 'ملف تجريبي مُصطنع. برامج رعاية السكري.' },
+  { key: 'd4', type: 'DOCTOR', nameAr: 'د. حسام عبد الله', nameEn: 'Dr. Hossam Abdallah', gender: 'MALE', specialty: 'PLASTIC_SURGERY', years: 16, governorate: 'ALEXANDRIA', city: 'Smouha', affiliation: 'وحدة تجميل تجريبية', feeEgp: 850, availability: 'AWAY', awayDays: 10, status: 'APPROVED', bioEn: 'Synthetic demo profile. Burns and reconstructive care.', bioAr: 'ملف تجريبي مُصطنع. الحروق والجراحات الترميمية.' },
+  { key: 'd5', type: 'DOCTOR', nameAr: 'د. سارة فؤاد', nameEn: 'Dr. Sara Fouad', gender: 'FEMALE', specialty: 'GERIATRICS', years: 9, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'عيادة مسنين تجريبية', feeEgp: 500, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', bioEn: 'Synthetic demo profile. Home-based elderly care.', bioAr: 'ملف تجريبي مُصطنع. رعاية كبار السن في المنزل.' },
+  { key: 'd6', type: 'DOCTOR', nameAr: 'د. يوسف كامل', nameEn: 'Dr. Youssef Kamel', gender: 'MALE', specialty: 'INTERNAL_MEDICINE', years: 22, governorate: 'GIZA', city: 'Dokki', affiliation: 'عيادة باطنة تجريبية', feeEgp: 650, availability: 'EXISTING_PATIENTS_ONLY', status: 'APPROVED', bioEn: 'Synthetic demo profile.', bioAr: 'ملف تجريبي مُصطنع.' },
+  { key: 'n1', type: 'NURSE', nameAr: 'أمل يحيى', nameEn: 'Amal Yehia', gender: 'FEMALE', years: 8, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'تمريض منزلي تجريبي', feeEgp: 300, availability: 'AVAILABLE_TODAY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Wound dressing and post-op care.', bioAr: 'ملف تجريبي مُصطنع. الغيار على الجروح ورعاية ما بعد العمليات.', skills: ['العناية بالجروح', 'العلامات الحيوية'] },
+  { key: 'n2', type: 'NURSE', nameAr: 'محمود سعيد', nameEn: 'Mahmoud Said', gender: 'MALE', years: 6, governorate: 'CAIRO', city: 'Maadi', affiliation: 'تمريض منزلي تجريبي', feeEgp: 280, availability: 'SCHEDULED_ONLY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Elderly and chronic care.', bioAr: 'ملف تجريبي مُصطنع. رعاية المسنين والأمراض المزمنة.', skills: ['رعاية كبار السن'] },
+  { key: 'n3', type: 'NURSE', nameAr: 'رانيا عادل', nameEn: 'Rania Adel', gender: 'FEMALE', years: 12, governorate: 'GIZA', city: 'Mohandessin', affiliation: 'فريق تمريض تجريبي', feeEgp: 350, availability: 'FULLY_BOOKED', status: 'APPROVED', bioEn: 'Synthetic demo profile.', bioAr: 'ملف تجريبي مُصطنع.', skills: ['رعاية مرضى السكر'] },
 ];
 
 const SERVICES = [
@@ -244,7 +244,7 @@ export async function seed(log: (line: string) => void = console.log) {
         [
           p.name, p.dob, p.sex, p.blood ?? 'UNKNOWN', p.blood ? (p.self ? 'PATIENT_REPORTED' : 'CAREGIVER_REPORTED') : null,
           p.gov ?? null, p.city ?? null, ids.patient, p.self ? ids.patient : null, p.self ? new Date().toISOString() : null,
-          p.self ? 'Khaled (demo)' : null, p.self ? '+201000000001' : null, p.self ? 'Brother' : null, p.self ? '+201000000000' : null,
+          p.self ? 'خالد (تجريبي)' : null, p.self ? '+201000000001' : null, p.self ? 'أخ' : null, p.self ? '+201000000000' : null,
         ],
       );
       const id = rows[0]!.id;
@@ -262,10 +262,10 @@ export async function seed(log: (line: string) => void = console.log) {
         `insert into app.patient_health_entries (patient_id, kind, title, note, provenance, recorded_by_user_id) values ($1, $2, $3, $4, $5, $6)`,
         [patientId, kind, title, note, provenance, ids.patient],
       );
-    await entry(selfId, 'ALLERGY', 'Penicillin', 'Rash (self-reported)', 'PATIENT_REPORTED');
-    await entry(motherId, 'CONDITION', 'Type 2 diabetes', 'Since 2015', 'CAREGIVER_REPORTED');
-    await entry(motherId, 'MEDICATION', 'Metformin', '500 mg twice daily (as reported)', 'CAREGIVER_REPORTED');
-    await entry(motherId, 'CONDITION', 'Hypertension', null, 'CAREGIVER_REPORTED');
+    await entry(selfId, 'ALLERGY', 'بنسلين', 'طفح جلدي', 'PATIENT_REPORTED');
+    await entry(motherId, 'CONDITION', 'سكر من النوع الثاني', 'منذ ٢٠١٥', 'CAREGIVER_REPORTED');
+    await entry(motherId, 'MEDICATION', 'ميتفورمين', '٥٠٠ مجم مرتين يوميًا', 'CAREGIVER_REPORTED');
+    await entry(motherId, 'CONDITION', 'ارتفاع ضغط الدم', null, 'CAREGIVER_REPORTED');
 
     // ---------------------------------------------------------------- nursing service catalog (demo prices)
     const serviceIds: Record<string, string> = {};
@@ -298,7 +298,7 @@ export async function seed(log: (line: string) => void = console.log) {
       for (const [i, kind] of kinds.entries()) {
         await client.query(
           `insert into app.provider_credentials (provider_user_id, kind, issuer, identifier, issued_on, status, reviewed_by_user_id, reviewed_at)
-           values ($1, $2, 'Synthetic Demo Authority', $3, '2015-06-01', $4, $5, $6)`,
+           values ($1, $2, 'جهة تجريبية غير حقيقية', $3, '2015-06-01', $4, $5, $6)`,
           [userId, kind, `DEMO-${kind.slice(0, 3)}-${userId.slice(-4).toUpperCase()}${i}`, p.status === 'APPROVED' ? 'APPROVED' : 'PENDING',
             p.status === 'APPROVED' ? ids.admin : null, p.status === 'APPROVED' ? new Date().toISOString() : null],
         );
@@ -314,10 +314,10 @@ export async function seed(log: (line: string) => void = console.log) {
       }
     };
 
-    await insertProvider(ids.doctor, { key: 'doctor', type: 'DOCTOR', nameAr: 'د. أحمد فتحي', nameEn: 'Dr. Ahmed Fathy', gender: 'MALE', specialty: 'GENERAL_SURGERY', subspecialty: 'Wound care & diabetic foot', years: 15, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'Demo Surgical Center', feeEgp: 750, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', bioEn: 'Synthetic demo profile of a general surgeon focused on complex wounds.', bioAr: 'ملف تجريبي مُصطنع لجرّاح عام متخصص في الجروح المعقدة.' });
-    await insertProvider(ids.nurse, { key: 'nurse', type: 'NURSE', nameAr: 'مريم عادل', nameEn: 'Mariam Adel', gender: 'FEMALE', years: 7, governorate: 'GIZA', city: 'Dokki', affiliation: 'Demo Home Nursing', feeEgp: 300, availability: 'AVAILABLE_TODAY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Wound dressing and home visits.', bioAr: 'ملف تجريبي مُصطنع. الغيار على الجروح والزيارات المنزلية.', skills: ['Wound care', 'Vital signs', 'Diabetic care'] });
+    await insertProvider(ids.doctor, { key: 'doctor', type: 'DOCTOR', nameAr: 'د. أحمد فتحي', nameEn: 'Dr. Ahmed Fathy', gender: 'MALE', specialty: 'GENERAL_SURGERY', subspecialty: 'الجروح والقدم السكري', years: 15, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'مركز جراحة تجريبي', feeEgp: 750, availability: 'ACCEPTING_NEW_PATIENTS', status: 'APPROVED', bioEn: 'Synthetic demo profile of a general surgeon focused on complex wounds.', bioAr: 'ملف تجريبي مُصطنع لجرّاح عام متخصص في الجروح المعقدة.' });
+    await insertProvider(ids.nurse, { key: 'nurse', type: 'NURSE', nameAr: 'مريم عادل', nameEn: 'Mariam Adel', gender: 'FEMALE', years: 7, governorate: 'GIZA', city: 'Dokki', affiliation: 'تمريض منزلي تجريبي', feeEgp: 300, availability: 'AVAILABLE_TODAY', status: 'APPROVED', bioEn: 'Synthetic demo profile. Wound dressing and home visits.', bioAr: 'ملف تجريبي مُصطنع. الغيار على الجروح والزيارات المنزلية.', skills: ['العناية بالجروح', 'العلامات الحيوية', 'رعاية مرضى السكر'] });
     await insertProvider(ids.clinicianTester, { key: 'ct', type: 'DOCTOR', nameAr: 'د. مختبِر داخلي', nameEn: 'Dr. Internal Tester', gender: 'FEMALE', specialty: 'GENERAL_SURGERY', years: 10, governorate: 'CAIRO', city: 'Nasr City', affiliation: 'Internal test account', feeEgp: 500, availability: 'EXISTING_PATIENTS_ONLY', status: 'APPROVED', bioEn: 'Synthetic internal-test clinician for the documentation assistant. Not a real doctor.', bioAr: 'حساب اختبار داخلي مُصطنع لمساعد التوثيق. ليس طبيبًا حقيقيًا.' });
-    await insertProvider(ids.pendingDoctor, { key: 'pd', type: 'DOCTOR', nameAr: 'د. كريم نبيل', nameEn: 'Dr. Karim Nabil', gender: 'MALE', specialty: 'GENERAL_SURGERY', years: 8, governorate: 'CAIRO', city: 'New Cairo', affiliation: 'Demo General Hospital', feeEgp: 500, availability: 'ACCEPTING_NEW_PATIENTS', status: 'SUBMITTED', bioEn: 'Synthetic demo submission awaiting review.', bioAr: 'طلب تجريبي مُصطنع في انتظار المراجعة.' });
+    await insertProvider(ids.pendingDoctor, { key: 'pd', type: 'DOCTOR', nameAr: 'د. كريم نبيل', nameEn: 'Dr. Karim Nabil', gender: 'MALE', specialty: 'GENERAL_SURGERY', years: 8, governorate: 'CAIRO', city: 'New Cairo', affiliation: 'مستشفى تجريبي', feeEgp: 500, availability: 'ACCEPTING_NEW_PATIENTS', status: 'SUBMITTED', bioEn: 'Synthetic demo submission awaiting review.', bioAr: 'طلب تجريبي مُصطنع في انتظار المراجعة.' });
     await insertProvider(ids.pendingNurse, { key: 'pn', type: 'NURSE', nameAr: 'هدى سمير', nameEn: 'Hoda Samir', gender: 'FEMALE', years: 4, governorate: 'CAIRO', city: 'Shubra', affiliation: 'Demo Nursing', feeEgp: 250, availability: 'SCHEDULED_ONLY', status: 'SUBMITTED', bioEn: 'Synthetic demo submission awaiting review.', bioAr: 'طلب تجريبي مُصطنع في انتظار المراجعة.' });
     for (const p of LISTED_PROVIDERS) {
       const userId = await ensureUser(`provider-${p.key}@demo.ghayarly.test`, p.nameEn, null);

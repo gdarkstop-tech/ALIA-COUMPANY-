@@ -5,13 +5,11 @@ import { View } from 'react-native';
 import { usePatients } from '@/features/patient/hooks';
 import { ApiError, api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
 import { Button, Chip, Notice, Sheet, Switch, Text, useToast } from '@/ui';
 
 /** Shares one profile's record with this clinician, for a limited time; AI drafting is a separate choice. */
 export function ShareSheet({ providerUserId, providerName, visible, onClose }: { providerUserId: string; providerName: string; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const toast = useToast();
   const qc = useQueryClient();
   const patients = usePatients();

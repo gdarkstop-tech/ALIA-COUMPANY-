@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { glyphOverflow, isDisplayVariant, typography, type TextVariant } from '../src';
+import { glyphOverflow, typography, type TextVariant } from '../src';
 
 describe('glyphOverflow', () => {
-  it('is what the tightest variant lacks around its line box', () => {
-    const { top, bottom } = glyphOverflow(typography.size.display, typography.lineHeight.display, 'display');
-    // display is 34 on 50 in Alexandria, whose own line is 1.219 em: the rest of the 50 is shared by both sides.
-    const spare = (50 - 34 * 1.219) / 2;
-    expect(top).toBeCloseTo(34 * 0.412 - spare, 5);
-    expect(bottom).toBeCloseTo(34 * 0.343 - spare, 5);
+  it('is what a tight line lacks around its glyphs', () => {
+    const { top, bottom } = glyphOverflow(40, 50);
+    // Alyamama's own line is 0.9 + 0.53 em, so 40 on 50 is 7.2 short; half of it is taken from each side.
+    const lead = (50 - 40 * 1.43) / 2;
+    expect(top).toBeCloseTo(40 * (1.077 - 0.9) - lead, 5);
+    expect(bottom).toBeCloseTo(40 * (0.5 - 0.53) - lead, 5);
   });
 
   it('is nothing once the line is tall enough', () => {
@@ -15,7 +15,16 @@ describe('glyphOverflow', () => {
   });
 
   it.each(Object.keys(typography.size) as TextVariant[])('%s: stays small enough not to reach a neighbour', (variant) => {
-    const { top, bottom } = glyphOverflow(typography.size[variant], typography.lineHeight[variant], isDisplayVariant(variant) ? 'display' : 'text');
+    const { top, bottom } = glyphOverflow(typography.size[variant], typography.lineHeight[variant]);
     expect(Math.max(top, bottom)).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('type scale', () => {
+  it('never adds letter spacing to running text: Arabic letters are joined', () => {
+    expect([typography.letterSpacing.tight, typography.letterSpacing.normal, typography.letterSpacing.wide]).toEqual([0, 0, 0]);
+  });
+  it('keeps the smallest text at 13 points', () => {
+    expect(Math.min(...Object.values(typography.size))).toBeGreaterThanOrEqual(13);
   });
 });

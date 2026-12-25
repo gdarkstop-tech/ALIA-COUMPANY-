@@ -33,13 +33,13 @@ export function GauzeSweep({ drawing, wall, width, height }: { drawing: PenDrawi
 }
 
 /** The wall at the top of a home screen, in the role's colour with its sweep of gauze. Nothing else carries a pattern. */
-export function Wall({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+export function Wall({ children, style, sweep, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; sweep?: 'corner'; testID?: string }) {
   const { role, base } = useTheme();
   const wall = walls[role][base];
   const [size, setSize] = useState({ width: 0, height: 0 });
   return (
     <View testID={testID} onLayout={(e) => setSize({ width: Math.ceil(e.nativeEvent.layout.width), height: Math.ceil(e.nativeEvent.layout.height) })} style={[{ backgroundColor: wall.base, overflow: 'hidden', paddingTop: spacing.lg }, style]}>
-      {size.width ? <GauzeSweep drawing={sweeps[role]} wall={wall} {...size} /> : null}
+      {size.width ? <GauzeSweep drawing={sweeps[sweep ?? role]} wall={wall} {...size} /> : null}
       {/* The strip of gauze that joins the brand's wall to the shelves. */}
       {role === 'store' ? <Tape height={18} style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }} /> : null}
       <WallTheme>

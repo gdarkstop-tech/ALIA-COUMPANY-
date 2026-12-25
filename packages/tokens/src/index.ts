@@ -6,8 +6,8 @@
  * and gauze (ADR 0029, docs/design/MAQAM.md).
  *   - Warm ivory paper and hairlines; space does the work that boxes and shadows used to do.
  *   - Dark navy ink. Orange is gauze: the strip of the one main action, the wrap on a portrait, the mark of what is open.
- *   - Each role has its own wall with one giant woven word: navy طب for doctors, orange غيار for nurses, ivory سلامتك
- *     for patients.
+ *   - Each role has its own wall, crossed by one sweep of gauze: navy for doctors, orange for nurses, ivory for patients,
+ *     white and orange for the TetraSol store.
  *   - Clinical status colours (success / warning / danger / info) are a SEPARATE scale so a
  *     medical warning always reads as a warning, never as branding.
  *
@@ -30,7 +30,7 @@ export { nuqtaPath, spiralPath, starPath, stemPath, wrapPaths } from './geometry
 export const palette = {
   navy: { 950: '#060F20', 900: '#0A1D3D', 800: '#0F2648', 700: '#173664', 600: '#264B80', 500: '#4A6C99', 400: '#7089AD', 300: '#9DB0C9', 200: '#C3CFDD', 100: '#DCE3EA', 50: '#EAEEF2' },
   /** Gauze. 500 always carries navy, never white; as text on paper use 700. */
-  orange: { 800: '#8F3606', 700: '#B9450A', 600: '#D9590F', 500: brandConfig.hues.orange, 400: '#F58345', 300: '#FFB48A', 200: '#F9CDB0', 100: '#FBE8DB' },
+  orange: { 800: '#8F3606', 700: '#B14108', 600: '#D9590F', 500: brandConfig.hues.orange, 400: '#F58345', 300: '#FFB48A', 200: '#F9CDB0', 100: '#FBE8DB' },
   /** Ivory, architectural cream, limestone and sand (the paper the interface is drawn on). */
   stone: { 0: '#FFFEFB', 50: '#F7F4EC', 100: '#F1EBE0', 200: '#E9E1D3', 300: '#DDD2BF', 400: '#C3B395', 500: '#998769' },
   brass: { 700: '#7A5B2C', 600: '#8F6D3A', 500: brandConfig.hues.brass, 400: '#C9AC77', 300: '#DBC69C', 100: '#F1E8D7' },
@@ -278,7 +278,7 @@ export const gauzeColors: ColorTokens = {
   backgroundElevated: palette.orange[500],
   surface: palette.orange[500],
   surfaceMuted: palette.orange[500],
-  border: '#B9450A',
+  border: '#B14108',
   borderStrong: palette.navy[900],
   borderControl: palette.navy[900],
   divider: '#C94F0C',

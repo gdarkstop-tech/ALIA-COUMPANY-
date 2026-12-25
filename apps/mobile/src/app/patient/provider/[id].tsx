@@ -1,196 +1,196 @@
-import { cityName } from '@ghayarly/shared';
 import { listSeparator } from '@ghayarly/i18n';
-import { radii, spacing } from '@ghayarly/tokens';
+import { cityName, type ProviderDetail } from '@ghayarly/shared';
+import { layout, spacing } from '@ghayarly/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { availabilityTone } from '@/features/provider/ProviderCard';
-import { api, errorKey } from '@/lib/api';
-import { formatDate, minutesToTime, money } from '@/lib/format';
-import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
+import { useWindowDimensions, View } from 'react-native';
+import { ProviderReviews } from '@/features/reviews/ProviderReviews';
 import { ShareSheet } from '@/features/shares/ShareSheet';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, Header, Icon, LoadingScreen, Notice, Screen, Section, Sheet, Text } from '@/ui';
+import { api, errorKey } from '@/lib/api';
+import { formatDate, formatNumber, minutesToTime, money } from '@/lib/format';
+import { useI18n } from '@/providers/i18n';
+import { RoleTheme, useTheme } from '@/providers/theme';
+import { BackButton, Button, ErrorState, Header, Icon, LoadingScreen, Notice, Portrait, RatingLine, Rows, Screen, Section, Sheet, Text, type IconName } from '@/ui';
 
 export default function ProviderProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
+  const q = useQuery({ queryKey: ['provider', id], queryFn: () => api.providers.get(id) });
+  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (q.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
+  // Their page wears the colour of their work, so a doctor and a nurse are told apart before a word is read.
+  return (
+    <RoleTheme role={q.data.providerType === 'NURSE' ? 'nurse' : 'doctor'}>
+      <ProviderPage p={q.data} />
+    </RoleTheme>
+  );
+}
+
+/** Who they are, on the wall of their work, standing on its edge. */
+function ProviderWall({ p }: { p: ProviderDetail }) {
+  const { t, pickL, locale } = useI18n();
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const name = pickL(p, 'displayName');
+  const portrait = Math.min(140, Math.min(width, layout.maxContentWidth) * 0.35);
+  const open = p.acceptingNewPatients && p.availabilityStatus !== 'AWAY' && p.availabilityStatus !== 'FULLY_BOOKED';
+  return (
+    <View style={{ minHeight: 264, marginTop: -spacing.sm }}>
+      <View style={{ flexDirection: 'row' }}>
+        <BackButton />
+      </View>
+      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.xl }}>
+        <View style={{ flex: 1, paddingBottom: spacing.xxl, gap: spacing.xs }}>
+          <Text variant="title1" testID="provider-name" accessibilityRole="header">{name}</Text>
+          <Text variant="callout" color="textSecondary">
+            {p.specialty ? t(`specialty.${p.specialty}`) : t('roles.NURSE')}
+            {p.subspecialty ? ` · ${p.subspecialty}` : ''}
+          </Text>
+          <Text variant="footnote" color="textSecondary">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
+          {p.rating ? <RatingLine average={p.rating.average} count={p.rating.count} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: open ? colors.success : colors.warning }} />
+            <Text variant="footnote">{t(`availability.${p.availabilityStatus as 'AWAY'}`)}</Text>
+          </View>
+        </View>
+        <View style={{ paddingHorizontal: 8 }}>
+          <Portrait name={name} photoId={p.photoId} width={portrait} height={portrait * 1.37} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** A priced thing one can book: what it is, how long it takes, what it costs. */
+function OfferRow({ icon, title, note, price, muted }: { icon: IconName; title: string; note: string; price: string; muted?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center', paddingVertical: spacing.md }}>
+      <Icon name={icon} color={muted ? 'textTertiary' : 'primary'} />
+      <View style={{ flex: 1 }}>
+        <Text variant="body" weight="medium">{title}</Text>
+        <Text variant="footnote" color="textTertiary">{note}</Text>
+      </View>
+      <Text variant="body" weight="medium" tabular>{price}</Text>
+    </View>
+  );
+}
+
+function ProviderPage({ p }: { p: ProviderDetail }) {
   const { t, pickL, locale } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
   const [sheet, setSheet] = useState<null | 'book' | 'waitlist'>(null);
   const [sharing, setSharing] = useState(false);
-  const q = useQuery({ queryKey: ['provider', id], queryFn: () => api.providers.get(id) });
-
-  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
-  if (q.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
-  const p = q.data;
   const name = pickL(p, 'displayName');
   const bio = pickL(p, 'bio');
   const unavailable = p.availabilityStatus === 'FULLY_BOOKED' || p.availabilityStatus === 'AWAY';
+  const offers = p.bookingOptions.filter((o) => o.kind !== 'NURSE_HOME_VISIT');
+  const facts: [string, string][] = [
+    [formatNumber(p.yearsExperience, locale), t('provider.yearsExperience')],
+    [formatNumber(p.verifiedCredentialCount, locale), t('care.verifiedCredentials')],
+    p.completedVisits > 0 ? [formatNumber(p.completedVisits, locale), t('care.completedVisitsLabel')] : ['—', t('care.newOnPlatform')],
+  ];
 
   return (
     <Screen
       testID="provider-profile"
-      header={<Header back title="" large={false} />}
+      wall={<ProviderWall p={p} />}
+      wallSweep="corner"
       footer={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xl }}>
           <View>
-            <Text variant="caption" color="textTertiary">{t('care.fee')}</Text>
+            <Text variant="footnote" color="textTertiary">{t('care.fee')}</Text>
             <Text variant="title3" tabular>{money(p.feePiasters, locale)}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Button
-              testID="book-now"
-              label={t('care.bookNow')}
-              icon="calendar"
-              onPress={() => (p.bookingAvailable ? router.push({ pathname: '/patient/book/[id]', params: { id: p.userId } }) : setSheet('book'))}
-            />
+            <Button testID="book-now" label={t('care.bookNow')} onPress={() => (p.bookingAvailable ? router.push({ pathname: '/patient/book/[id]', params: { id: p.userId } }) : setSheet('book'))} />
           </View>
         </View>
       }
     >
-      <Animated.View entering={FadeInDown.duration(400)} style={{ alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={name} size={96} />
-        <View style={{ alignItems: 'center', gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Text variant="title2" align="center" testID="provider-name">{name}</Text>
-            <Icon name="badge-check" size={20} color="primary" />
-          </View>
-          <Text variant="callout" color="textSecondary" align="center">
-            {p.specialty ? t(`specialty.${p.specialty}`) : t('roles.NURSE')}
-            {p.subspecialty ? ` · ${p.subspecialty}` : ''}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Badge label={t('care.verified')} tone="primary" icon="shield" />
-          <Badge label={t(`availability.${p.availabilityStatus as 'AWAY'}`)} tone={availabilityTone(p.availabilityStatus, p.acceptingNewPatients)} />
-          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="flask-conical" /> : null}
-        </View>
-      </Animated.View>
-
+      {p.isDemo ? <Notice tone="demo" body={t('app.demoData')} /> : null}
       {unavailable ? (
         <Notice tone="warning" title={p.availabilityStatus === 'AWAY' && p.awayUntil ? t('care.awayNotice', { name, date: formatDate(p.awayUntil, locale) }) : t('care.fullyBookedNotice', { name })} testID="fully-booked-notice">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
             <Button label={t('care.joinWaitlist')} size="sm" variant="secondary" fullWidth={false} onPress={() => setSheet('waitlist')} />
-            <Button label={t('care.notifyMe')} size="sm" variant="secondary" fullWidth={false} onPress={() => setSheet('waitlist')} />
             <Button label={t('care.findSimilar')} size="sm" variant="ghost" fullWidth={false} onPress={() => router.push({ pathname: '/patient/care', params: { type: p.providerType, specialty: p.specialty ?? undefined } })} />
           </View>
         </Notice>
       ) : null}
 
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {[
-          [t('common.years', { count: p.yearsExperience }), t('provider.yearsExperience'), 'award'],
-          [String(p.verifiedCredentialCount), t('care.verifiedCredentials'), 'shield'],
-          [p.completedVisits > 0 ? String(p.completedVisits) : '—', p.completedVisits > 0 ? t('care.completedVisitsLabel') : t('care.newOnPlatform'), 'circle-check'],
-        ].map(([value, label, icon]) => (
-          <Card key={label} style={{ flex: 1, padding: spacing.md, alignItems: 'center' }}>
-            <Icon name={icon as 'award'} size={18} color="primary" />
-            <Text variant="callout" weight="semibold" tabular>{value}</Text>
-            <Text variant="micro" color="textTertiary" align="center">{label}</Text>
-          </Card>
+      <View style={{ flexDirection: 'row' }}>
+        {facts.map(([value, label], i) => (
+          <View key={label} style={{ flex: 1, paddingHorizontal: spacing.md, paddingStart: i ? spacing.md : 0, borderStartWidth: i ? 1 : 0, borderStartColor: colors.divider }}>
+            <Text variant="title1" tabular>{value}</Text>
+            <Text variant="footnote" color="textTertiary">{label}</Text>
+          </View>
         ))}
       </View>
 
-      <Section title={t('care.about')}>
-        <Card>
-          <View style={{ gap: spacing.md }}>
-            {bio ? <Text variant="callout" color="textSecondary">{bio}</Text> : null}
-            {p.currentAffiliation ? (
-              <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-                <Icon name="hospital" size={18} color="textTertiary" />
-                <Text variant="footnote">{p.currentAffiliation}</Text>
-              </View>
-            ) : null}
+      {bio || p.currentAffiliation || p.skills.length ? (
+        <Section title={t('care.about')}>
+          {bio ? <Text variant="body" color="textSecondary">{bio}</Text> : null}
+          {p.currentAffiliation ? (
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-              <Icon name="map-pin" size={16} color="textTertiary" />
-              <Text variant="footnote">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
+              <Icon name="hospital" size={18} color="textTertiary" />
+              <Text variant="callout" color="textSecondary">{p.currentAffiliation}</Text>
             </View>
-            {p.skills.length ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                {p.skills.map((s) => <Badge key={s} label={s} tone="neutral" />)}
-              </View>
-            ) : null}
-          </View>
-        </Card>
-      </Section>
+          ) : null}
+          {p.skills.length ? <Text variant="callout" color="textSecondary">{p.skills.join(listSeparator(locale))}</Text> : null}
+        </Section>
+      ) : null}
+
+      {offers.length || p.services.length ? (
+        <Section title={t(p.services.length ? 'care.services' : 'booking.chooseType')}>
+          <Rows>
+            {offers.map((o) => (
+              <OfferRow
+                key={o.offeringId}
+                icon={o.kind === 'DOCTOR_CLINIC' ? 'hospital' : o.kind === 'DOCTOR_ONLINE' ? 'video' : 'house'}
+                title={t(`booking.kind_${o.kind}`)}
+                note={o.bookable ? t('common.minutes', { count: o.durationMinutes }) : t(`booking.block_${o.blockedReason ?? 'NOT_OFFERED'}` as 'booking.block_NOT_OFFERED')}
+                price={money(o.pricePiasters, locale)}
+                muted={!o.bookable}
+              />
+            ))}
+            {p.services.map((s) => (
+              <OfferRow key={s.serviceId} icon="briefcase-medical" title={pickL(s, 'name')} note={t('common.minutes', { count: s.durationMinutes })} price={money(s.pricePiasters, locale)} />
+            ))}
+          </Rows>
+        </Section>
+      ) : null}
+
+      <ProviderReviews userId={p.userId} />
 
       <Section title={t('care.verifiedCredentials')}>
-        <Card padded={false}>
+        <Rows>
           {p.verifiedCredentials.map((c, i) => (
-            <View key={`${c.kind}-${i}`} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-              <View style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="check" size={18} color="success" />
-              </View>
+            <View key={`${c.kind}-${i}`} style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center', paddingVertical: spacing.md }}>
+              <Icon name="badge-check" color="success" />
               <View style={{ flex: 1 }}>
-                <Text variant="callout" weight="semibold">{t(`provider.cred_${c.kind}`)}</Text>
-                <Text variant="caption" color="textTertiary">{c.issuer} · {formatDate(c.verifiedAt, locale)}</Text>
+                <Text variant="body" weight="medium">{t(`provider.cred_${c.kind}`)}</Text>
+                <Text variant="footnote" color="textTertiary">{c.issuer} · {formatDate(c.verifiedAt, locale)}</Text>
               </View>
             </View>
           ))}
-        </Card>
+        </Rows>
       </Section>
-
-      {p.bookingOptions.some((o) => o.kind !== 'NURSE_HOME_VISIT') ? (
-        <Section title={t('booking.chooseType')}>
-          <Card padded={false}>
-            {p.bookingOptions.filter((o) => o.kind !== 'NURSE_HOME_VISIT').map((o, i) => (
-              <View key={o.offeringId} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-                <Icon name={o.kind === 'DOCTOR_CLINIC' ? 'hospital' : o.kind === 'DOCTOR_ONLINE' ? 'video' : 'house'} color={o.bookable ? 'primary' : 'textTertiary'} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="callout" weight="medium">{t(`booking.kind_${o.kind}`)}</Text>
-                  <Text variant="caption" color="textTertiary">
-                    {o.bookable ? t('common.minutes', { count: o.durationMinutes }) : t(`booking.block_${o.blockedReason ?? 'NOT_OFFERED'}` as 'booking.block_NOT_OFFERED')}
-                  </Text>
-                </View>
-                <Text variant="callout" weight="semibold" tabular>{money(o.pricePiasters, locale)}</Text>
-              </View>
-            ))}
-          </Card>
-        </Section>
-      ) : null}
-
-      {p.services.length ? (
-        <Section title={t('care.services')}>
-          <Card padded={false}>
-            {p.services.map((s, i) => (
-              <View key={s.serviceId} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-                <Icon name="briefcase-medical" color="primary" />
-                <View style={{ flex: 1 }}>
-                  <Text variant="callout" weight="medium">{pickL(s, 'name')}</Text>
-                  <Text variant="caption" color="textTertiary">{t('common.minutes', { count: s.durationMinutes })}</Text>
-                </View>
-                <Text variant="callout" weight="semibold" tabular>{money(s.pricePiasters, locale)}</Text>
-              </View>
-            ))}
-          </Card>
-        </Section>
-      ) : null}
 
       <Section title={t('care.workingHours')}>
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-            {[6, 0, 1, 2, 3, 4, 5].map((d) => {
-              const slots = p.workingHours.filter((h) => h.weekday === d);
-              return (
-                <View key={d} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text variant="footnote" color="textSecondary">{t(`availability.weekday${d}` as 'availability.weekday0')}</Text>
-                  <Text variant="footnote" weight="medium" color={slots.length ? 'text' : 'textTertiary'}>
-                    {slots.length ? slots.map((s) => `${minutesToTime(s.startMinute, locale)} – ${minutesToTime(s.endMinute, locale)}`).join(listSeparator(locale)) : t('care.closed')}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-      </Section>
-
-      <Section title={t('care.reviewsTitle')}>
-        <Card>
-          <EmptyState compact icon="message-circle" title={t('care.reviewsTitle')} body={t('care.noReviewsYet')} />
-        </Card>
+        <View style={{ gap: spacing.sm }}>
+          {[6, 0, 1, 2, 3, 4, 5].map((d) => {
+            const slots = p.workingHours.filter((h) => h.weekday === d);
+            return (
+              <View key={d} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text variant="callout" color="textSecondary">{t(`availability.weekday${d}` as 'availability.weekday0')}</Text>
+                <Text variant="callout" color={slots.length ? 'text' : 'textTertiary'}>
+                  {slots.length ? slots.map((s) => `${minutesToTime(s.startMinute, locale)} – ${minutesToTime(s.endMinute, locale)}`).join(listSeparator(locale)) : t('care.closed')}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
       </Section>
 
       <Button testID="share-record" label={t('shares.shareRecord')} icon="share-2" variant="secondary" onPress={() => setSharing(true)} />

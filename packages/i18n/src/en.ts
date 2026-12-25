@@ -826,6 +826,7 @@ export const en = {
     account: 'Account',
     security: 'Security',
     sessions: 'Signed-in devices',
+    otherDevice: 'Another device',
     currentDevice: 'This device',
     revokeSession: 'Sign out device',
     twoFactor: 'Two-step verification',

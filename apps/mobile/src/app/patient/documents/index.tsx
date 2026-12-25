@@ -1,5 +1,5 @@
 import type { MedicalDocument } from '@ghayarly/shared';
-import { radii, spacing } from '@ghayarly/tokens';
+import { spacing } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -24,9 +24,7 @@ function DocumentRow({ doc, first, onPress }: { doc: MedicalDocument; first: boo
   const pdf = doc.contentType === 'application/pdf';
   return (
     <PressableScale testID={`document-${doc.title}`} accessibilityRole="button" accessibilityLabel={doc.title} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: first ? 0 : 1, borderTopColor: colors.divider }}>
-      <View style={{ width: 40, height: 40, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={pdf ? 'file-text' : 'image'} color="primary" />
-      </View>
+      <Icon name={pdf ? 'file-text' : 'image'} color="primary" />
       <View style={{ flex: 1, gap: 3 }}>
         <Text variant="callout" weight="semibold">{doc.title}</Text>
         <Text variant="caption" color="textSecondary">

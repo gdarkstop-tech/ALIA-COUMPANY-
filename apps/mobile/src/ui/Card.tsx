@@ -15,17 +15,16 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** A flat sheet on the paper: a hairline, no shadow. Lists of rows use `Rows`, not a card. */
+/**
+ * A flat sheet on the paper: a hairline, no shadow. `padded={false}` holds a list of rows that bring their own side
+ * padding; a list needs no box, so it is drawn straight on the page and lines up with the text around it.
+ */
 export function Card({ children, onPress, style, padded = true, tone = 'surface', testID, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const bg = { surface: colors.surface, muted: colors.surfaceMuted, primary: colors.primarySoft, accent: colors.accentSoft, hero: heroColors.background }[tone];
-  const base: ViewStyle = {
-    backgroundColor: bg,
-    borderRadius: radii.xl,
-    padding: padded ? spacing.xl : 0,
-    borderWidth: 1,
-    borderColor: tone === 'surface' ? colors.border : 'transparent',
-  };
+  const base: ViewStyle = padded
+    ? { backgroundColor: bg, borderRadius: radii.lg, padding: spacing.xl, borderWidth: 1, borderColor: tone === 'surface' ? colors.border : 'transparent' }
+    : { marginHorizontal: -spacing.lg };
   const content = tone === 'hero' ? <HeroTheme>{children}</HeroTheme> : children;
   if (onPress) {
     return (

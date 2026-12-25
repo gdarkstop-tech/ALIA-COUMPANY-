@@ -1,16 +1,17 @@
-import type { Role } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { api, errorKey } from '@/lib/api';
+import { api } from '@/lib/api';
 import { APP_VERSION } from '@/lib/config';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences, type ThemeMode } from '@/providers/preferences';
-import { activeExperience, useMe, useSignOut, useResetTo } from '@/providers/session';
+import { useMe, useSignOut, useResetTo } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Avatar, Badge, Button, Card, Divider, Header, ListRow, Notice, Screen, Section, Segmented, Sheet, Text, TextField, useToast, Wordmark } from '@/ui';
+import { Button, ListRow, Notice, Rows, Screen, Section, Segmented, Sheet, Text, TextField, useToast, Wordmark } from '@/ui';
+import { AccountWall } from './account/AccountWall';
+import { RoleRows } from './account/RoleRows';
 
 /** Shared account & settings screen for patient and clinician experiences. */
 export function AccountScreen({ experience }: { experience: 'patient' | 'clinician' }) {
@@ -25,15 +26,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
   const signOut = useSignOut();
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantName, setAssistantName] = useState('');
-  const current = activeExperience(me.data);
 
-  const switchRole = useMutation({
-    mutationFn: (role: Role) => api.me.update({ activeRole: role }),
-    onSuccess: async () => {
-      await qc.invalidateQueries();
-      resetTo('/');
-    },
-  });
   const saveAssistant = useMutation({
     mutationFn: () => api.me.update({ assistantName: assistantName.trim() }),
     onSuccess: async () => {
@@ -44,26 +37,34 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
     },
   });
 
-  const name = me.data?.profile.displayName ?? '';
-  const otherRoles = (me.data?.roles ?? []).filter((r) => r !== current && (r === 'PATIENT' || r === 'DOCTOR' || r === 'NURSE'));
+  const patient = experience === 'patient';
 
   return (
-    <Screen testID="account-screen" header={<Header title={t('me.title')} />}>
-      <Card>
-        <View style={{ flexDirection: 'row', gap: spacing.lg, alignItems: 'center' }}>
-          <Avatar name={name || '?'} size={60} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text variant="title3">{name}</Text>
-            <Text variant="footnote" color="textSecondary">{me.data?.user.email.endsWith('.invalid') ? me.data?.user.phoneNumber : me.data?.user.email}</Text>
-            <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-              {current ? <Badge label={t(`roles.${current}`)} tone="primary" /> : null}
-              <Badge label={me.data?.user.emailVerified ? t('me.emailVerified') : t('me.emailNotVerified')} tone={me.data?.user.emailVerified ? 'success' : 'warning'} />
-            </View>
-          </View>
-        </View>
-      </Card>
-
+    <Screen testID="account-screen" wall={<AccountWall me={me.data} />} wallSweep="corner">
       {me.data?.mfa.required && !me.data.mfa.enrolled ? <Notice tone="warning" title={t('me.twoFactor')} body={t('provider.mfaWarning')} /> : null}
+
+      <Rows>
+        {patient ? <ListRow icon="calendar" title={t('booking.myAppointments')} onPress={() => router.push('/patient/appointments')} testID="my-appointments-row" /> : null}
+        <ListRow icon="shopping-bag" title={t('orders.myOrders')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
+        {patient ? <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} /> : null}
+        {patient ? (
+          <ListRow
+            icon="message-circle-question-mark"
+            title={t('me.assistantName')}
+            subtitle={me.data?.profile.assistantName ?? t('me.assistantNameHint')}
+            onPress={() => {
+              setAssistantName(me.data?.profile.assistantName ?? '');
+              setAssistantOpen(true);
+            }}
+          />
+        ) : null}
+        {patient ? <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" /> : null}
+        <ListRow icon="lock-keyhole" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
+        <ListRow icon="lock" title={t('me.security')} subtitle={`${t('me.sessions')} · ${t('me.twoFactor')}`} onPress={() => router.push('/settings/security')} testID="open-security" />
+        <ListRow icon="activity" title={t('me.systemStatus')} onPress={() => router.push('/settings/system')} />
+      </Rows>
+
+      {me.data ? <RoleRows me={me.data} experience={experience} /> : null}
 
       <Section title={t('common.language')}>
         <Segmented testID="locale-switch" value={locale} onChange={setLocale} options={[{ value: 'ar', label: t('common.arabic') }, { value: 'en', label: t('common.english') }]} />
@@ -77,58 +78,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
         />
       </Section>
 
-      <Card padded={false}>
-        <View style={{ paddingHorizontal: spacing.lg }}>
-          {experience === 'patient' ? (
-            <>
-              <ListRow icon="calendar" title={t('booking.myAppointments')} onPress={() => router.push('/patient/appointments')} testID="my-appointments-row" />
-              <Divider />
-              <ListRow icon="shopping-bag" title={t('orders.myOrders')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
-              <Divider />
-              <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} />
-              <Divider />
-              <ListRow
-                icon="message-circle-question-mark"
-                title={t('me.assistantName')}
-                subtitle={me.data?.profile.assistantName ?? t('me.assistantNameHint')}
-                onPress={() => {
-                  setAssistantName(me.data?.profile.assistantName ?? '');
-                  setAssistantOpen(true);
-                }}
-              />
-              <Divider />
-            </>
-          ) : null}
-          {experience === 'patient' ? (
-            <>
-              <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" />
-              <Divider />
-            </>
-          ) : null}
-          <ListRow icon="lock-keyhole" title={t('privacy.title')} subtitle={t('privacy.subtitle')} onPress={() => router.push('/settings/privacy')} testID="open-privacy" />
-          <Divider />
-          <ListRow icon="lock" title={t('me.security')} subtitle={`${t('me.sessions')} · ${t('me.twoFactor')}`} onPress={() => router.push('/settings/security')} testID="open-security" />
-          <Divider />
-          <ListRow icon="activity" title={t('me.systemStatus')} onPress={() => router.push('/settings/system')} />
-        </View>
-      </Card>
-
-      <Notice tone="info" icon="lock-keyhole" title={t('me.privacy')} body={t('me.privacyBody')} />
-
-      <Section title={t('roles.switchRole')}>
-        <Card padded={false}>
-          <View style={{ paddingHorizontal: spacing.lg }}>
-            {otherRoles.map((r) => (
-              <View key={r}>
-                <ListRow icon="repeat" title={t(`roles.${r}`)} onPress={() => switchRole.mutate(r)} testID={`switch-role-${r}`} />
-                <Divider />
-              </View>
-            ))}
-            <ListRow icon="plus" title={t('roles.addRole')} onPress={() => router.push('/onboarding/role')} />
-          </View>
-        </Card>
-        {switchRole.error ? <Notice tone="danger" body={t(errorKey(switchRole.error))} /> : null}
-      </Section>
+      <Text variant="footnote" color="textTertiary">{t('me.privacyBody')}</Text>
 
       <Button
         testID="sign-out"

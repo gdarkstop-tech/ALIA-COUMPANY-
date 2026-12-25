@@ -1,6 +1,6 @@
 import { cityName } from '@ghayarly/shared';
 import { listSeparator } from '@ghayarly/i18n';
-import { radii, spacing } from '@ghayarly/tokens';
+import { spacing } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
@@ -64,9 +64,7 @@ export default function Verification() {
             m.credentials.map((c, i) => (
               <View key={c.id} style={{ padding: spacing.lg, gap: spacing.xs, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }} testID={`credential-${c.kind}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <View style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: c.status === 'APPROVED' ? colors.successSoft : colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={c.status === 'APPROVED' ? 'check' : 'file-text'} size={17} color={c.status === 'APPROVED' ? 'success' : 'textSecondary'} />
-                  </View>
+                  <Icon name={c.status === 'APPROVED' ? 'check' : 'file-text'} color={c.status === 'APPROVED' ? 'success' : 'textSecondary'} />
                   <View style={{ flex: 1 }}>
                     <Text variant="callout" weight="semibold">{t(`provider.cred_${c.kind}`)}</Text>
                     <Text variant="caption" color="textTertiary">{c.issuer} · {c.identifier}</Text>
