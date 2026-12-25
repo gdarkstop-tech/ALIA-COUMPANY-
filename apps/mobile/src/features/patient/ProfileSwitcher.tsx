@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Avatar, Icon, PressableScale, Text } from '@/ui';
+import { Icon, PressableScale, Text } from '@/ui';
 
 export function relationshipLabel(t: ReturnType<typeof useI18n>['t'], p: PatientSummary) {
   return p.relationship === 'SELF' ? t('family.me') : t(`family.rel_${p.relationship}`);
@@ -29,19 +29,15 @@ export function ProfileSwitcher({ patients, activeId, onSelect }: { patients: Pa
             accessibilityLabel={`${p.displayName} — ${relationshipLabel(t, p)}`}
             onPress={() => onSelect(p.id)}
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.sm,
-              paddingStart: 6,
-              paddingEnd: spacing.lg,
+              justifyContent: 'center',
+              paddingHorizontal: spacing.lg,
               minHeight: 48,
-              borderRadius: radii.pill,
-              backgroundColor: active ? colors.primary : colors.surface,
+              borderRadius: radii.md,
+              backgroundColor: active ? colors.primary : 'transparent',
               borderWidth: 1,
-              borderColor: active ? colors.primary : colors.border,
+              borderColor: active ? colors.primary : colors.borderStrong,
             }}
           >
-            <Avatar name={p.displayName} size={36} />
             <View>
               <Text variant="footnote" weight="semibold" style={{ color: active ? colors.textOnPrimary : colors.text }} numberOfLines={1}>
                 {p.relationship === 'SELF' ? t('family.me') : p.displayName}
@@ -62,7 +58,7 @@ export function ProfileSwitcher({ patients, activeId, onSelect }: { patients: Pa
         accessibilityRole="button"
         accessibilityLabel={t('home.addFamily')}
         onPress={() => router.push('/patient/family-add')}
-        style={{ width: 48, height: 48, borderRadius: radii.pill, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: 48, height: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon name="plus" color="textSecondary" />
       </PressableScale>

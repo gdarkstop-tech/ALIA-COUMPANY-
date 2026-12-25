@@ -3,14 +3,14 @@ import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { FAMILY_CONSENT_VERSION } from '@/lib/config';
 import { isValidIsoDate, maskDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
 import { useTheme } from '@/providers/theme';
-import { Button, Header, Icon, PressableScale, Screen, Segmented, Select, Text, TextField, useToast } from '@/ui';
+import { Button, Header, Icon, PressableScale, Screen, Segmented, Select, Switch, Text, TextField, useToast } from '@/ui';
 
 /**
  * Adding a family member never grants unrestricted access silently:
@@ -85,7 +85,7 @@ export default function AddFamilyMember() {
           {!minor ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
               <Text variant="footnote" color="textSecondary" style={{ flex: 1 }}>{t('family.useLegalAuthority')}</Text>
-              <Switch accessibilityLabel={t('family.useLegalAuthority')} value={legalAuthority} onValueChange={(v) => { setLegalAuthority(v); setAttested(false); }} trackColor={{ true: colors.accent, false: colors.border }} />
+              <Switch accessibilityLabel={t('family.useLegalAuthority')} value={legalAuthority} onValueChange={(v) => { setLegalAuthority(v); setAttested(false); }} />
             </View>
           ) : null}
           <PressableScale testID="family-consent" accessibilityRole="checkbox" aria-checked={attested} onPress={() => setAttested((v) => !v)} scaleTo={0.99} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>

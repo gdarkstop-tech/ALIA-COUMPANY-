@@ -7,8 +7,8 @@ import { useTheme } from '@/providers/theme';
 import { ProfilePhoto } from '../ProfilePhoto';
 import { Text } from '../Text';
 
-/** Soft inner shade, drawn as a few thin overlapping strokes: phones have no fast blur. Widths relative to the niche. */
-const SHADE = [0.2, 0.155, 0.115, 0.08, 0.05, 0.025];
+/** Soft inner shade, drawn as thin overlapping strokes: phones have no fast blur. Widths relative to the niche. */
+const SHADE = Array.from({ length: 14 }, (_, i) => 0.2 * (1 - i / 14) ** 1.35);
 
 export function useSvgId(tag: string): string {
   return `${tag}${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -47,7 +47,7 @@ export function Niche({ width, height, children, sill = 6, back }: { width: numb
         </Defs>
         <G clipPath={`url(#${id}c)`}>
           {SHADE.map((k) => (
-            <Path key={k} d={open} fill="none" stroke={c.shade} strokeOpacity={0.22} strokeWidth={width * k * 2} />
+            <Path key={k} d={open} fill="none" stroke={c.shade} strokeOpacity={0.1} strokeWidth={width * k * 2} />
           ))}
         </G>
       </Svg>
@@ -68,13 +68,15 @@ function ArchClip({ width, height, shoulder, children }: { width: number; height
 
 /** Portrait of a doctor or nurse: their photo standing in the niche, or their initials. */
 export function PersonNiche({ name, photoId, width, height, sill }: { name: string; photoId?: string | null; width: number; height: number; sill?: number }) {
+  // The niche keeps its own stone colour even on a dark wall, so the initials take their colour from it.
+  const { base } = useTheme();
   return (
     <Niche width={width} height={height} sill={sill}>
       {photoId ? (
         <ProfilePhoto photoId={photoId} width={width} height={height} />
       ) : (
         <View style={{ height: height * 0.72, justifyContent: 'center' }}>
-          <Text variant="title1" color="text" style={{ fontSize: width * 0.34, lineHeight: width * 0.54 }} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>
+          <Text variant="title1" style={{ fontSize: width * 0.34, lineHeight: width * 0.54, color: nicheColors[base].ink }} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>
             {initials(name).toUpperCase()}
           </Text>
         </View>

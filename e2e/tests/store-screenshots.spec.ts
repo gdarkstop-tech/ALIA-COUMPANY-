@@ -46,8 +46,10 @@ for (const size of SIZES) {
         await capture('01-home');
         await byId(page, 'tab-health').click();
         await capture('02-health-records');
-        await byId(page, 'tab-care').click();
+        await byId(page, 'tab-home').click();
+        await byId(page, 'go-doctor').click();
         await capture('03-care');
+        await page.goBack();
         await byId(page, 'tab-store').click();
         await capture('04-tetrasol-store');
         await byId(page, 'tab-me').click();

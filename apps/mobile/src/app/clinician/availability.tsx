@@ -2,13 +2,13 @@ import { availabilityOptionsFor, type AvailabilityStatus } from '@ghayarly/share
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useMyProvider, useSetMyProvider } from '@/features/provider/hooks';
 import { api, errorKey } from '@/lib/api';
 import { isValidIsoDate, maskDate, minutesToTime } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text, TextField, useToast } from '@/ui';
+import { Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Switch, Text, TextField, useToast } from '@/ui';
 
 const ORDER = [6, 0, 1, 2, 3, 4, 5];
 type Slot = { weekday: number; startMinute: number; endMinute: number };
@@ -158,7 +158,7 @@ export default function Availability() {
               <Text variant="callout">{t('availability.temporarilyUnavailable')}</Text>
               <Text variant="caption" color="textTertiary">{t('availability.temporarilyUnavailableHint')}</Text>
             </View>
-            <Switch testID="pause-switch" accessibilityLabel={t('availability.temporarilyUnavailable')} value={p.temporarilyUnavailable} onValueChange={(v) => update.mutate({ temporarilyUnavailable: v })} trackColor={{ true: colors.accent, false: colors.border }} />
+            <Switch testID="pause-switch" accessibilityLabel={t('availability.temporarilyUnavailable')} value={p.temporarilyUnavailable} onValueChange={(v) => update.mutate({ temporarilyUnavailable: v })} />
           </View>
           <Button testID="save-capacity" label={t('common.save')} variant="soft" size="md" loading={update.isPending} onPress={() => update.mutate({ maxDailyAppointments: maxDaily, ...(isDoctor ? {} : { serviceRadiusKm: radius }) })} />
         </View>
@@ -172,7 +172,7 @@ export default function Availability() {
               <View key={d} style={{ padding: spacing.lg, gap: spacing.sm, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text variant="callout" weight="medium">{t(`availability.weekday${d}` as 'availability.weekday0')}</Text>
-                  <Switch testID={`day-${d}`} accessibilityLabel={t(`availability.weekday${d}` as 'availability.weekday0')} value={Boolean(slot)} onValueChange={() => toggleDay(d)} trackColor={{ true: colors.accent, false: colors.border }} />
+                  <Switch testID={`day-${d}`} accessibilityLabel={t(`availability.weekday${d}` as 'availability.weekday0')} value={Boolean(slot)} onValueChange={() => toggleDay(d)} />
                 </View>
                 {slot ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>

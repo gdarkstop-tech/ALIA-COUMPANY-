@@ -1,12 +1,12 @@
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Text, useToast } from '@/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Switch, Text, useToast } from '@/ui';
 
 export default function NurseServices() {
   const { t, pickL, locale } = useI18n();
@@ -58,7 +58,7 @@ export default function NurseServices() {
                       accessibilityLabel={pickL(s, 'name')}
                       value={on}
                       onValueChange={(v) => setSelected((prev) => { const n = new Set(prev); if (v) n.add(s.id); else n.delete(s.id); return n; })}
-                      trackColor={{ true: colors.accent, false: colors.border }}
+                     
                     />
                   </View>
                 </View>

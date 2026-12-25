@@ -32,7 +32,7 @@ export function ListRow({ title, subtitle, icon, leading, trailing, onPress, che
           </Text>
         ) : null}
       </View>
-      {trailing}
+      {trailing ? <View>{trailing}</View> : null}
       {chevron ? <Icon name="chevron-right" size={20} color="textTertiary" /> : null}
     </View>
   );

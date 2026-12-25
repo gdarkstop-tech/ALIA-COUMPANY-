@@ -32,11 +32,11 @@ export default function ClinicianToday() {
         <LoadingScreen />
       ) : (
         <>
-          {!props.d.mfaEnrolled ? <Notice tone="warning" icon="lock" body={t('provider.mfaWarning')} /> : null}
           {me.data?.account.bookingsRestricted ? (
             <Notice tone="warning" icon="triangle-alert" testID="bookings-restricted" body={t('accounts.clinicianRestricted', { message: me.data.account.publicMessage ?? t(`accounts.reason_${me.data.account.reason ?? 'OTHER'}`) })} />
           ) : null}
           {isNurse ? <NurseHome {...props} /> : <DoctorHome {...props} />}
+          {!props.d.mfaEnrolled ? <Notice tone="warning" icon="lock" body={t('provider.mfaWarning')} /> : null}
         </>
       )}
     </Screen>

@@ -43,6 +43,7 @@ export const ar: Dictionary = {
     loading: 'جارٍ التحميل…',
     seeAll: 'عرض الكل',
     years: '{count:سنة واحدة|سنتان|# سنوات|# سنة|# سنة}',
+    yearsExperience: 'خبرة {count:سنة واحدة|سنتين|# سنوات|# سنة|# سنة}',
     yearsOld: '{count:سنة واحدة|سنتان|# سنوات|# سنة|# سنة}',
     minutes: '{count:دقيقة واحدة|دقيقتان|# دقائق|# دقيقة|# دقيقة}',
     perVisit: 'للزيارة',
@@ -705,6 +706,7 @@ export const ar: Dictionary = {
     noneBody: 'عندما يحجز مريض معك، يظهر موعده هنا.',
     weekNet: 'أرباح الأسبوع',
     todayNet: 'أرباح اليوم',
+    noEarnings: 'لا أرباح بعد',
     noRating: 'لا آراء بعد',
   },
   reviews: {

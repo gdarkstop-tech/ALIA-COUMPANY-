@@ -248,8 +248,8 @@ export const walls: Record<Role, { light: Wall; dark: Wall }> = {
 
 /** Recessed niche (photo, product, empty state): plaster, inner shade and the sill that catches the light. */
 export const nicheColors = {
-  light: { top: '#DCCFB8', bottom: '#F3ECDF', shade: 'rgba(70, 48, 20, 0.34)', sill: '#C3B395' },
-  dark: { top: '#19242E', bottom: '#24313C', shade: 'rgba(0, 0, 0, 0.55)', sill: '#C9AC77' },
+  light: { top: '#DCCFB8', bottom: '#F3ECDF', shade: 'rgba(70, 48, 20, 0.34)', sill: '#C3B395', ink: '#0A1D3D' },
+  dark: { top: '#19242E', bottom: '#24313C', shade: 'rgba(0, 0, 0, 0.55)', sill: '#C9AC77', ink: '#EFE7D6' },
 } as const;
 
 /**

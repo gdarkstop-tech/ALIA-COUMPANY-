@@ -96,7 +96,8 @@ export function HealthSnapshot({ d }: { d: PatientDashboard }) {
           ] as const
         ).map(([key, v], i) => (
           <View key={key} style={{ flex: 1, paddingStart: i ? spacing.md : 0, borderStartWidth: i ? 1 : 0, borderStartColor: colors.border }}>
-            <Text variant="title1" weight="regular" tabular>{n(v)}</Text>
+            {/* A dash, not a zero: nothing is written in the file, which is not the same as "none". */}
+            <Text variant="title1" weight="regular" tabular color={v ? 'text' : 'textTertiary'}>{v ? n(v) : '—'}</Text>
             <Text variant="caption" color="textTertiary">{t(key)}</Text>
           </View>
         ))}

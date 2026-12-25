@@ -1,12 +1,12 @@
 import { spacing } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { consentErrorKey, useConsents, useRecordConsents } from '@/features/compliance/hooks';
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, Divider, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Sheet, Text } from '@/ui';
+import { Button, Card, Divider, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Sheet, Switch, Text } from '@/ui';
 
 /** Privacy center: consent switches, what we keep, legal documents and account deletion. */
 export default function PrivacyCenter() {
@@ -40,7 +40,7 @@ export default function PrivacyCenter() {
             value={state.healthDataConsented}
             disabled={record.isPending}
             onValueChange={(v) => (v ? setHealth(true) : setConfirmPause(true))}
-            trackColor={{ true: colors.accent, false: colors.border }}
+           
           />
         </View>
         {!state.healthDataConsented ? <Notice tone="warning" body={t('privacy.healthDataOff')} testID="health-paused-notice" /> : null}
@@ -57,7 +57,7 @@ export default function PrivacyCenter() {
             value={marketing}
             disabled={record.isPending}
             onValueChange={(v) => record.mutate({ state, answers: { MARKETING_COMMUNICATIONS: v } })}
-            trackColor={{ true: colors.accent, false: colors.border }}
+           
           />
         </View>
         {aiConsent ? (
@@ -74,7 +74,7 @@ export default function PrivacyCenter() {
                 value={aiConsent.granted}
                 disabled={record.isPending}
                 onValueChange={(v) => record.mutate({ state, answers: { AI_ASSISTANT_PROCESSING: v } })}
-                trackColor={{ true: colors.accent, false: colors.border }}
+               
               />
             </View>
             <Button label={`${t('legal.read')} · ${t('legal.aiConsent')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/ai-assistant-consent' as Href)} testID="open-ai-consent" />
@@ -94,7 +94,7 @@ export default function PrivacyCenter() {
                 value={voiceConsent.granted}
                 disabled={record.isPending}
                 onValueChange={(v) => record.mutate({ state, answers: { AI_VOICE_PROCESSING: v } })}
-                trackColor={{ true: colors.accent, false: colors.border }}
+               
               />
             </View>
             <Button label={`${t('legal.read')} · ${t('legal.aiVoiceConsent')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/ai-voice-consent' as Href)} testID="open-ai-voice-consent" />
@@ -114,7 +114,7 @@ export default function PrivacyCenter() {
                 value={documentConsent.granted}
                 disabled={record.isPending}
                 onValueChange={(v) => record.mutate({ state, answers: { AI_DOCUMENT_PROCESSING: v } })}
-                trackColor={{ true: colors.accent, false: colors.border }}
+               
               />
             </View>
             <Button label={`${t('legal.read')} · ${t('legal.aiDocumentConsent')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/ai-document-consent' as Href)} testID="open-ai-document-consent" />

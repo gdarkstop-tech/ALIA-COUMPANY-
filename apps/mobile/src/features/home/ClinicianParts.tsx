@@ -46,6 +46,7 @@ export function RatingAndEarnings({ d, rating, period }: { d: ClinicianDashboard
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
+  const net = period === 'week' ? d.earnings.weekNetPiasters : d.earnings.todayNetPiasters;
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.borderStrong }}>
@@ -60,8 +61,14 @@ export function RatingAndEarnings({ d, rating, period }: { d: ClinicianDashboard
           )}
         </Half>
         <Half testID="earnings-card" onPress={() => router.push('/clinician/earnings')} label={t(period === 'week' ? 'provider.weekNet' : 'provider.todayNet')}>
-          <Text variant="title1" weight="regular" tabular>{amount(period === 'week' ? d.earnings.weekNetPiasters : d.earnings.todayNetPiasters, locale)}</Text>
-          <Text variant="footnote" color="textTertiary">{t('common.currency')}</Text>
+          {net ? (
+            <>
+              <Text variant="title1" weight="regular" tabular>{amount(net, locale)}</Text>
+              <Text variant="footnote" color="textTertiary">{t('common.currency')}</Text>
+            </>
+          ) : (
+            <Text variant="title3" color="textTertiary" style={{ lineHeight: 41 }}>{t('provider.noEarnings')}</Text>
+          )}
         </Half>
       </View>
       {d.earnings.containsDemoData ? <Badge label={t('app.demoData')} tone="demo" /> : null}

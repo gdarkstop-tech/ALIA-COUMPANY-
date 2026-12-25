@@ -24,7 +24,8 @@ test('Flow C — nurse services, availability and net earnings', async ({ page }
   await byId(page, 'save-services').click();
 
   // Change availability.
-  await byId(page, 'tab-availability').click();
+  await byId(page, 'tab-today').click();
+  await byId(page, 'open-availability').click();
   await byId(page, 'status-AVAILABLE_NOW').click();
   await expect(byId(page, 'status-AVAILABLE_NOW')).toHaveAttribute('aria-checked', 'true');
   await shot(page, 'C03-nurse-availability');
@@ -32,6 +33,7 @@ test('Flow C — nurse services, availability and net earnings', async ({ page }
   await expect(byId(page, 'status-AVAILABLE_TODAY')).toHaveAttribute('aria-checked', 'true');
 
   // Earnings UI — net amounts; synthetic ledger is explicitly labelled.
+  await page.goBack();
   await byId(page, 'tab-earnings').click();
   await expect(byId(page, 'earnings-screen')).toBeVisible();
   await expect(byId(page, 'earned-today')).toContainText('2,350');

@@ -84,7 +84,11 @@ for (const width of [320, 360, 390]) {
       await signInMobile(page, 'patient.demo@demo.ghayarly.test');
       await expect(byId(page, 'tab-home')).toBeVisible();
       await audit(page, `patient-home-${width}`);
-      for (const tab of ['tab-health', 'tab-care', 'tab-store', 'tab-me']) {
+      await byId(page, 'go-nurse').click();
+      await expect(byId(page, 'provider-results')).toBeVisible();
+      await audit(page, `find-care-${width}`);
+      await page.goBack();
+      for (const tab of ['tab-health', 'tab-appointments', 'tab-store', 'tab-me']) {
         await byId(page, tab).click();
         await audit(page, `${tab}-${width}`);
       }
@@ -105,7 +109,12 @@ for (const width of [320, 360, 390]) {
       await signInMobile(page, 'nurse.demo@demo.ghayarly.test');
       await expect(byId(page, 'clinician-dashboard')).toBeVisible();
       await audit(page, `clinician-dashboard-${width}`);
-      await byId(page, 'tab-availability').click();
+      await byId(page, 'open-reviews').click();
+      await expect(byId(page, 'reviews-screen')).toBeVisible();
+      await audit(page, `clinician-reviews-${width}`);
+      await page.goBack();
+      await byId(page, 'open-availability').click();
+      await expect(byId(page, 'availability-screen')).toBeVisible();
       await audit(page, `availability-${width}`);
     });
   });

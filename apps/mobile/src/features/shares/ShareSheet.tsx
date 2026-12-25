@@ -1,12 +1,12 @@
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { usePatients } from '@/features/patient/hooks';
 import { ApiError, api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Chip, Notice, Sheet, Text, useToast } from '@/ui';
+import { Button, Chip, Notice, Sheet, Switch, Text, useToast } from '@/ui';
 
 /** Shares one profile's record with this clinician, for a limited time; AI drafting is a separate choice. */
 export function ShareSheet({ providerUserId, providerName, visible, onClose }: { providerUserId: string; providerName: string; visible: boolean; onClose: () => void }) {
@@ -53,7 +53,7 @@ export function ShareSheet({ providerUserId, providerName, visible, onClose }: {
           <Text variant="callout" weight="semibold">{t('shares.allowAi')}</Text>
           <Text variant="footnote" color="textSecondary">{t('shares.allowAiBody')}</Text>
         </View>
-        <Switch testID="share-ai-switch" accessibilityLabel={t('shares.allowAi')} value={ai} onValueChange={setAi} trackColor={{ true: colors.accent, false: colors.border }} />
+        <Switch testID="share-ai-switch" accessibilityLabel={t('shares.allowAi')} value={ai} onValueChange={setAi} />
       </View>
       {error ? <Notice tone="danger" body={error} /> : null}
       <Button testID="share-confirm" label={t('shares.confirm')} icon="share-2" onPress={() => grant.mutate()} loading={grant.isPending} disabled={!patientId} />

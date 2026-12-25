@@ -1,7 +1,7 @@
 import { spacing } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { EMERGENCY_NUMBER, useAssistantErrorText, useAssistantPreferences, useAssistantStatus, useConversations, useCreateConversation, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
 import { EmergencyNotice } from '@/features/compliance/Safety';
@@ -10,7 +10,7 @@ import { errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, Divider, EmptyState, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Screen, Section, Text } from '@/ui';
+import { Button, Card, Divider, EmptyState, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Screen, Section, Switch, Text } from '@/ui';
 
 /** Patient health assistant: availability and weekly allowance come from the server, never the app. */
 export default function AssistantHome() {
@@ -83,7 +83,7 @@ export default function AssistantHome() {
                 <Text variant="callout" weight="semibold">{t('assistant.shareProfile', { name: profileName })}</Text>
                 <Text variant="footnote" color="textSecondary">{t('assistant.shareProfileBody')}</Text>
               </View>
-              <Switch testID="assistant-share-profile" accessibilityLabel={t('assistant.shareProfile', { name: profileName })} value={share} onValueChange={setShare} trackColor={{ true: colors.accent, false: colors.border }} />
+              <Switch testID="assistant-share-profile" accessibilityLabel={t('assistant.shareProfile', { name: profileName })} value={share} onValueChange={setShare} />
             </View>
           ) : null}
           <Button

@@ -2,12 +2,12 @@ import { DOCTOR_OFFERING_KINDS, GOVERNORATES, type DoctorOfferingKind, type Gove
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
+import { Button, Card, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Screen, Section, Select, Switch, Text, TextField, useToast } from '@/ui';
 
 type Draft = { kind: DoctorOfferingKind; on: boolean; duration: number; price: string; addrAr: string; addrEn: string };
 const DURATIONS = [15, 20, 30, 45, 60, 90] as const;
@@ -111,7 +111,7 @@ export default function BookingSettings() {
                     accessibilityLabel={t(`booking.kind_${d.kind}`)}
                     value={d.on}
                     onValueChange={(on) => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, on } : y)))}
-                    trackColor={{ true: colors.accent, false: colors.border }}
+                   
                   />
                 </View>
                 {d.on ? (

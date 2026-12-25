@@ -18,6 +18,7 @@ export * from './Screen';
 export * from './Segmented';
 export * from './Select';
 export * from './Sheet';
+export { Switch } from './Switch';
 export * from './States';
 export * from './Text';
 export * from './TextField';

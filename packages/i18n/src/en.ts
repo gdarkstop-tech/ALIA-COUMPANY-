@@ -41,6 +41,7 @@ export const en = {
     loading: 'Loading…',
     seeAll: 'See all',
     years: '{count:# yr|# yrs}',
+    yearsExperience: '{count:# year|# years} of experience',
     yearsOld: '{count:# year old|# years old}',
     minutes: '{count:# min|# min}',
     perVisit: 'per visit',
@@ -703,6 +704,7 @@ export const en = {
     noneBody: 'When a patient books with you, the appointment appears here.',
     weekNet: 'This week’s earnings',
     todayNet: 'Today’s earnings',
+    noEarnings: 'Nothing yet',
     noRating: 'No reviews yet',
   },
   reviews: {

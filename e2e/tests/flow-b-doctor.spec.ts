@@ -11,12 +11,13 @@ test('Flow B — doctor controls verification visibility and capacity', async ({
   await expect(byId(page, 'verification-status-badge')).toHaveText('Verified');
   await shot(page, 'B01-doctor-dashboard');
 
-  await byId(page, 'tab-verification').click();
+  await byId(page, 'verification-card').click();
   await expect(byId(page, 'verification-status')).toHaveText('Verified');
   await expect(byId(page, 'credential-MEDICAL_LICENSE')).toContainText('Verified');
   await shot(page, 'B02-verification-state');
 
-  await byId(page, 'tab-availability').click();
+  await page.goBack();
+  await byId(page, 'open-availability').click();
   await expect(byId(page, 'availability-screen')).toBeVisible();
   // Idempotent start: make sure the doctor is accepting new patients.
   if (await byId(page, 'resume-new-patients').isVisible().catch(() => false)) {
@@ -37,7 +38,6 @@ test('Flow B — doctor controls verification visibility and capacity', async ({
 
   // Persisted server-side (fresh page load).
   await page.reload();
-  await byId(page, 'tab-availability').click();
   await expect(byId(page, 'resume-new-patients')).toBeVisible();
 
   // Patients still discover the doctor but see they are not accepting new patients.

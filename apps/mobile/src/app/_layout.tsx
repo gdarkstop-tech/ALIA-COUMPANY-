@@ -12,14 +12,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, throttleDelayMs } from '@/lib/api';
 import { installGlobalErrorHandler, reportError } from '@/lib/errorReporting';
 import { installConnectionTracking, useOnline } from '@/lib/network';
-import { I18nProvider } from '@/providers/i18n';
+import { I18nProvider, useI18n } from '@/providers/i18n';
 import { PreferencesProvider, usePreferences } from '@/providers/preferences';
 import { ThemeProvider, useTheme } from '@/providers/theme';
 import { OfflineBanner, ToastProvider } from '@/ui';
@@ -60,8 +60,10 @@ function Shell() {
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
+  const { locale } = useI18n();
   return (
-    <>
+    // `lang` tells the browser build which way "start" and "end" point; phones know it from the system.
+    <View {...(Platform.OS === 'web' ? { lang: locale } : null)} style={{ flex: 1 }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <OfflineBanner />
       <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>
@@ -70,7 +72,7 @@ function Shell() {
           <Stack.Screen name="clinician" options={{ animation: 'fade' }} />
         </Stack>
       </SafeAreaInsetsContext.Provider>
-    </>
+    </View>
   );
 }
 

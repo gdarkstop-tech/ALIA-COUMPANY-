@@ -1,5 +1,6 @@
 import { glyphOverflow, isDisplayVariant, typography, type ColorTokens, type TextVariant } from '@ghayarly/tokens';
 import { PixelRatio, Platform, Text as RNText, StyleSheet, type TextProps as RNTextProps, type TextStyle } from 'react-native';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 export type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -41,12 +42,14 @@ function drawingRoom(style: TextStyle, maxScale: number, display: boolean): Text
 
 export function Text({ variant = 'body', weight, color = 'text', align = 'auto', tabular, style, maxFontSizeMultiplier = typography.maxFontSizeMultiplier, ...rest }: TextProps) {
   const { colors } = useTheme();
+  const { isRTL } = useI18n();
   const base: TextStyle = {
     fontFamily: family(variant, weight),
     fontSize: typography.size[variant],
     lineHeight: typography.lineHeight[variant],
     color: colors[color],
-    textAlign: align,
+    // The browser aligns each text by its own script, which put "TetraSol" on the left of an Arabic page.
+    textAlign: align === 'auto' && Platform.OS === 'web' ? (isRTL ? 'right' : 'left') : align,
     ...(tabular ? { fontVariant: ['tabular-nums'] } : {}),
   };
   // Honour the OS text-size setting (Dynamic Type / font scale) up to a tested ceiling.

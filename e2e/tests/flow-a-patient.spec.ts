@@ -93,7 +93,7 @@ test('Flow A — patient journey with family management and discovery', async ({
   await expect(byId(page, 'viewing-profile')).toBeHidden();
 
   // Find Doctor → View Doctor Profile
-  await byId(page, 'tab-care').click();
+  await byId(page, 'go-doctor').click();
   await expect(byId(page, 'find-care')).toBeVisible();
   const results = byId(page, 'provider-results');
   await expect(results).toBeVisible();
