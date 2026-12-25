@@ -9,7 +9,7 @@ import { api, errorKey } from '@/lib/api';
 import { formatDate, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Divider, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text, useToast, type Tone } from '@/ui';
+import { Badge, Button, Card, Divider, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text, type Tone, useToast } from '@/ui';
 
 export default function Verification() {
   const { t, pickL, locale } = useI18n();
@@ -71,7 +71,7 @@ export default function Verification() {
                   </View>
                   <Badge label={t(`provider.credStatus_${c.status}`)} tone={c.status === 'APPROVED' ? 'success' : c.status === 'REJECTED' ? 'danger' : 'info'} />
                   {c.status !== 'APPROVED' ? (
-                    <PressableScale accessibilityRole="button" accessibilityLabel={t('common.remove')} onPress={() => remove.mutate(c.id)} style={{ padding: 6 }}>
+                    <PressableScale accessibilityRole="button" accessibilityLabel={t('common.remove')} onPress={() => remove.mutate(c.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="trash-2" size={16} color="textTertiary" />
                     </PressableScale>
                   ) : null}
@@ -88,7 +88,7 @@ export default function Verification() {
       {m.canSubmit ? <Button testID="submit-verification" label={t('provider.submit')} icon="send" loading={submit.isPending} onPress={() => submit.mutate()} /> : null}
 
       <Section title={t('provider.profileDetails')} action={<Button label={t('common.edit')} icon="pencil" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/clinician/profile-edit')} />}>
-        <Card>
+        <View>
           <View style={{ gap: spacing.sm }}>
             <Text variant="callout" weight="semibold">{pickL(p, 'displayName')}</Text>
             <Text variant="footnote" color="textSecondary">
@@ -99,7 +99,7 @@ export default function Verification() {
             <Text variant="footnote" color="textSecondary">{t('provider.fee')}: {money(p.feePiasters ?? null, locale)}</Text>
             {p.submittedAt ? <Text variant="caption" color="textTertiary">{t('provider.submittedOn', { date: formatDate(p.submittedAt, locale) })}</Text> : null}
           </View>
-        </Card>
+        </View>
       </Section>
     </Screen>
   );

@@ -8,7 +8,7 @@ import { api, ApiError, errorKey } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { useMe, useResetTo } from '@/providers/session';
-import { Button, Card, Header, Notice, Screen, Text, TextField, useToast } from '@/ui';
+import { Button, Header, Icon, type IconName, Notice, Screen, Section, Text, TextField, useToast } from '@/ui';
 
 /**
  * In-app account deletion (App Store 5.1.1(v), Google Play account-deletion policy).
@@ -64,18 +64,8 @@ export default function DeleteAccount() {
       {storeSub ? (
         <Notice tone="warning" testID="delete-active-subscription" body={t('billing.activeStoreSubscription', { store: t(storeSub.source === 'APPLE' ? 'billing.appStore' : 'billing.googlePlay') })} />
       ) : null}
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="callout" weight="semibold">{t('deletion.deletedTitle')}</Text>
-        {t('deletion.deletedItems').split(' · ').map((item) => (
-          <Text key={item} variant="footnote" color="textSecondary">• {item}</Text>
-        ))}
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="callout" weight="semibold">{t('deletion.keptTitle')}</Text>
-        {t('deletion.keptItems').split(' · ').map((item) => (
-          <Text key={item} variant="footnote" color="textSecondary">• {item}</Text>
-        ))}
-      </Card>
+      <Items title={t('deletion.deletedTitle')} items={t('deletion.deletedItems')} icon="trash-2" />
+      <Items title={t('deletion.keptTitle')} items={t('deletion.keptItems')} icon="lock" />
       <View style={{ gap: spacing.md }}>
         {phoneOnly ? (
           <Text variant="footnote" color="textSecondary">{t('deletion.recentSignInNote')}</Text>
@@ -102,5 +92,20 @@ export default function DeleteAccount() {
         />
       </View>
     </Screen>
+  );
+}
+
+function Items({ title, items, icon }: { title: string; items: string; icon: IconName }) {
+  return (
+    <Section title={title}>
+      <View style={{ gap: spacing.md }}>
+        {items.split(' · ').map((item) => (
+          <View key={item} style={{ flexDirection: 'row', gap: spacing.md }}>
+            <View style={{ paddingTop: 2 }}><Icon name={icon} size={18} color="textTertiary" /></View>
+            <Text variant="callout" color="textSecondary" style={{ flex: 1 }}>{item}</Text>
+          </View>
+        ))}
+      </View>
+    </Section>
   );
 }

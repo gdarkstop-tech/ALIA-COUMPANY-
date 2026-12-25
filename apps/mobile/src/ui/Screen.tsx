@@ -2,7 +2,7 @@ import { layout, spacing, walls } from '@ghayarly/tokens';
 import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useContext, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
@@ -75,6 +75,8 @@ export function Screen({ children, scroll = true, wall, wallStyle, wallSweep, he
         {header ? <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding }}>{header}</View> : null}
         {scroll ? (
           <ScrollView
+            // In a browser the page can be scrolled from the keyboard, also when nothing on it can be pressed.
+            {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: wall ? 0 : spacing.sm }}
             refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}

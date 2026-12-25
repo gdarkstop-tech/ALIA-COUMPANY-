@@ -51,7 +51,7 @@ export default function FinanceCenter() {
         <div className="notice info" data-testid="finance-note">{t('finance.note')}</div>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} role="group" aria-label={t('finance.period')}>
           {PERIODS.map((p) => (
-            <button key={p} className={`btn btn-sm ${p === days ? 'btn-primary' : ''}`} aria-pressed={p === days} data-testid={`finance-period-${p}`} onClick={() => setDays(p)}>
+            <button key={p} className={`btn btn-sm ${p === days ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={p === days} data-testid={`finance-period-${p}`} onClick={() => setDays(p)}>
               {t('finance.lastDays', { n: p })}
             </button>
           ))}

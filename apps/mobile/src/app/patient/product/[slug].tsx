@@ -122,15 +122,15 @@ export default function ProductDetail() {
       </View>
 
       <Section title={t('store.approvedInfo')}>
-        <Card><Text variant="callout" color="textSecondary">{pickL(p, 'description')}</Text></Card>
+        <View><Text variant="callout" color="textSecondary">{pickL(p, 'description')}</Text></View>
       </Section>
       {pickL(p, 'approvedUses') ? (
         <Section title={t('store.approvedUses')}>
-          <Card testID="product-approved-uses"><Text variant="callout" color="textSecondary">{pickL(p, 'approvedUses')}</Text></Card>
+          <View testID="product-approved-uses"><Text variant="callout" color="textSecondary">{pickL(p, 'approvedUses')}</Text></View>
         </Section>
       ) : null}
       <Section title={t('store.usage')}>
-        <Card><Text variant="callout" color="textSecondary">{pickL(p, 'usage')}</Text></Card>
+        <View><Text variant="callout" color="textSecondary">{pickL(p, 'usage')}</Text></View>
       </Section>
       {pickL(p, 'warnings') ? <Notice tone="warning" icon="triangle-alert" title={t('store.warnings')} body={pickL(p, 'warnings')} testID="product-warnings" /> : null}
       {PRODUCT_KNOWLEDGE_KINDS.map((kind) => {
@@ -150,10 +150,10 @@ export default function ProductDetail() {
         ) : null;
       })}
       <Section title={t('store.regulatory')}>
-        <Card>
+        <View>
           <Text variant="footnote" color="textSecondary">{p.approvalReference ?? t('store.noApprovalRef')}</Text>
           {p.regulatoryNote ? <Text variant="footnote" color="textSecondary">{p.regulatoryNote}</Text> : null}
-        </Card>
+        </View>
       </Section>
       <Notice tone="info" icon="stethoscope" body={t('store.clinicianNote')} />
     </Screen>

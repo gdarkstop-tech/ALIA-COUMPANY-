@@ -17,6 +17,7 @@ export const OPS_TABS: { href: string; key: TranslationKey; any: Permission[] }[
   { href: '/ops/delivery', key: 'opsAdmin.tab_delivery', any: ['orders.manage'] },
   { href: '/ops/payments', key: 'opsAdmin.tab_payments', any: ['payments.read'] },
   { href: '/ops/notifications', key: 'opsAdmin.tab_notifications', any: ['ops.read'] },
+  { href: '/ops/reviews', key: 'opsAdmin.tab_reviews', any: ['ops.read'] },
   { href: '/ops/incidents', key: 'opsAdmin.tab_incidents', any: ['ops.read', 'orders.manage'] },
 ];
 

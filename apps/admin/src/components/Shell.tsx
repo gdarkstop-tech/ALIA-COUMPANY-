@@ -10,7 +10,7 @@ import { authClient } from '@/lib/auth-client';
 import { BrandLockup, Icon } from './brand';
 import { useI18n } from './Providers';
 
-type NavKey = 'admin.overview' | 'admin.verification' | 'admin.users' | 'admin.audit' | 'admin.features' | 'admin.security' | 'catalog.nav' | 'aiAdmin.nav' | 'woundAdmin.nav' | 'finance.nav' | 'opsAdmin.nav' | 'setupCenter.nav';
+type NavKey = 'admin.overview' | 'admin.verification' | 'admin.users' | 'admin.audit' | 'admin.features' | 'admin.security' | 'catalog.nav' | 'aiAdmin.nav' | 'woundAdmin.nav' | 'finance.nav' | 'opsAdmin.nav' | 'adsAdmin.nav' | 'setupCenter.nav';
 // `permissions`: shown when the account holds ANY of them (the API and the database enforce each action).
 const NAV: { href: string; key: NavKey; icon: IconGlyph; permissions?: Permission[] }[] = [
   { href: '/', key: 'admin.overview', icon: 'house', permissions: ['provider.verification.review'] },
@@ -18,6 +18,7 @@ const NAV: { href: string; key: NavKey; icon: IconGlyph; permissions?: Permissio
   // Operations Center: care sections need ops.read; commerce sections need orders.manage / payments.read.
   { href: '/ops', key: 'opsAdmin.nav', icon: 'calendar-days', permissions: ['ops.read', 'orders.manage', 'payments.read'] },
   { href: '/catalog', key: 'catalog.nav', icon: 'shopping-bag', permissions: ['catalog.tetrasol.manage', 'catalog.content.approve'] },
+  { href: '/ads', key: 'adsAdmin.nav', icon: 'megaphone', permissions: ['ads.manage', 'catalog.content.approve'] },
   { href: '/users', key: 'admin.users', icon: 'users', permissions: ['users.read'] },
   { href: '/audit', key: 'admin.audit', icon: 'history', permissions: ['audit.read'] },
   // Counts for registry readers; photos only through the research and presentation duties (ADR 0015).

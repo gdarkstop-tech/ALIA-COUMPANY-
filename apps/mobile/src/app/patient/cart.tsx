@@ -8,7 +8,7 @@ import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, EmptyState, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Text } from '@/ui';
+import { Badge, Button, EmptyState, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Text } from '@/ui';
 
 export default function Cart() {
   const { t, pickL, locale } = useI18n();
@@ -46,8 +46,9 @@ export default function Cart() {
       ) : cart.data.lines.length === 0 ? (
         <EmptyState icon="shopping-bag" title={t('store.cartEmpty')} actionLabel={t('home.openStore')} onAction={() => router.replace(storeHref)} />
       ) : (
-        cart.data.lines.map((l) => (
-          <Card key={l.id} testID={`cart-line-${l.productSlug}`}>
+        <Rows>
+        {cart.data.lines.map((l) => (
+          <View key={l.id} testID={`cart-line-${l.productSlug}`} style={{ paddingVertical: spacing.lg }}>
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
               <Icon name="bandage" color="primary" />
               <View style={{ flex: 1, gap: 3 }}>
@@ -60,19 +61,20 @@ export default function Cart() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, paddingHorizontal: spacing.xs }}>
-                <PressableScale accessibilityRole="button" accessibilityLabel="-" onPress={() => update.mutate({ id: l.id, quantity: l.quantity - 1 })} style={{ padding: spacing.sm }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.md }}>
+                <PressableScale accessibilityRole="button" accessibilityLabel={t(l.quantity === 1 ? 'common.remove' : 'common.decrease')} onPress={() => update.mutate({ id: l.id, quantity: l.quantity - 1 })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name={l.quantity === 1 ? 'trash-2' : 'minus'} size={16} />
                 </PressableScale>
                 <Text weight="semibold" tabular>{l.quantity}</Text>
-                <PressableScale accessibilityRole="button" accessibilityLabel="+" onPress={() => update.mutate({ id: l.id, quantity: Math.min(20, l.quantity + 1) })} style={{ padding: spacing.sm }}>
+                <PressableScale accessibilityRole="button" accessibilityLabel={t('common.increase')} onPress={() => update.mutate({ id: l.id, quantity: Math.min(20, l.quantity + 1) })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="plus" size={16} />
                 </PressableScale>
               </View>
               <Text variant="callout" weight="bold" tabular>{money(l.lineTotalPiasters, locale)}</Text>
             </View>
-          </Card>
-        ))
+          </View>
+        ))}
+        </Rows>
       )}
     </Screen>
   );

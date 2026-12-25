@@ -6,7 +6,7 @@ import { consentErrorKey, useConsents, useRecordConsents } from '@/features/comp
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useResetTo, useSignOut } from '@/providers/session';
-import { Button, Card, Checkbox, ErrorState, Header, Lockup, LoadingScreen, Notice, Screen, Text } from '@/ui';
+import { Button, Checkbox, ErrorState, Header, LoadingScreen, Lockup, Notice, Screen, Text } from '@/ui';
 
 /**
  * Consent gate: shown after sign-in whenever the account has not accepted the CURRENT terms and
@@ -68,7 +68,7 @@ export default function ConsentGate() {
         <Lockup compact />
       </View>
       {previouslyAnswered ? <Notice tone="info" body={t('legal.updatedNotice')} /> : null}
-      <Card style={{ gap: spacing.md }}>
+      <View style={{ gap: spacing.md }}>
         <Checkbox testID="consent-terms" checked={terms} onChange={setTerms} label={t('legal.acceptTerms')}>
           <Button label={`${t('legal.read')} · ${t('legal.terms')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => open('terms')} testID="read-terms" />
         </Checkbox>
@@ -76,7 +76,7 @@ export default function ConsentGate() {
           <Button label={`${t('legal.read')} · ${t('legal.privacy')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => open('privacy')} testID="read-privacy" />
         </Checkbox>
         <Checkbox testID="consent-marketing" checked={marketing} onChange={setMarketing} label={t('legal.marketingOptional')} />
-      </Card>
+      </View>
       <Text variant="caption" color="textTertiary" align="center">
         {t('privacy.noTracking')}
       </Text>

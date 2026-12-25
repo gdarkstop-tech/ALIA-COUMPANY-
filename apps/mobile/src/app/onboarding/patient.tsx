@@ -14,7 +14,7 @@ import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Checkbox, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
+import { Badge, Button, Checkbox, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
 
 const QUICK_ADD: Record<HealthEntryKind, 'onboarding.quickAddAllergy' | 'onboarding.quickAddCondition' | 'onboarding.quickAddMedication' | 'onboarding.quickAddSurgery'> = {
   ALLERGY: 'onboarding.quickAddAllergy',
@@ -36,6 +36,7 @@ function Progress({ step }: { step: number }) {
 
 /** Progressive patient onboarding: 1) basics → 2) optional health baseline → 3) emergency contact. */
 export default function PatientOnboarding() {
+  const { colors } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const qc = useQueryClient();
@@ -223,13 +224,13 @@ export default function PatientOnboarding() {
           <TextField testID="onb-city" label={t('onboarding.city')} value={city} onChangeText={setCity} maxLength={80} />
           <TextField testID="onb-phone" label={t('auth.phone')} hint={t('onboarding.phoneHint')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+2010…" autoComplete="tel" ltr />
           {needsHealthConsent ? (
-            <Card testID="health-consent-card" style={{ gap: spacing.sm }}>
+            <View testID="health-consent-card" style={{ gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.xl }}>
               <Text variant="callout" weight="semibold">{t('privacy.healthConsentTitle')}</Text>
               <Text variant="footnote" color="textSecondary">{t('privacy.healthConsentBody')}</Text>
               <Checkbox testID="health-consent" checked={healthConsent} onChange={setHealthConsent} label={t('privacy.healthConsentAgree')}>
                 <Button label={`${t('legal.read')} · ${t('legal.healthConsent')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/health-consent')} />
               </Checkbox>
-            </Card>
+            </View>
           ) : null}
         </Animated.View>
       ) : step === 1 ? (

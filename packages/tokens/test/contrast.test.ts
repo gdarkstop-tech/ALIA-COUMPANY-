@@ -12,6 +12,7 @@ const PAIRS: [keyof ColorTokens, keyof ColorTokens, number, string][] = [
   ['textTertiary', 'background', 4.5, 'captions on canvas'],
   ['textOnPrimary', 'primary', 4.5, 'navy button label'],
   ['textOnAccent', 'accent', 4.5, 'orange CTA label'],
+  ['textOnAccent', 'accentPressed', 4.5, 'orange CTA label, pointed at or pressed'],
   ['primarySoftText', 'primarySoft', 4.5, 'soft navy button'],
   ['accentText', 'accentSoft', 4.5, 'orange chip/selection text'],
   ['success', 'successSoft', 4.5, 'success badge'],

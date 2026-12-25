@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useMe, useResetTo, useSignOut } from '@/providers/session';
-import { Button, Card, ErrorState, Header, LoadingScreen, Notice, Screen, Text, TextField, useToast } from '@/ui';
+import { Button, ErrorState, Header, LoadingScreen, Notice, Screen, Text, TextField, useToast } from '@/ui';
 
 /**
  * Shown to a suspended or blocked account: why (in the words staff wrote for the person), until
@@ -63,11 +63,11 @@ export default function AccountRestricted() {
       }
     >
       <Notice tone="danger" icon="triangle-alert" body={account.publicMessage ?? t('accounts.restrictedBody')} testID="restricted-message" />
-      <Card style={{ gap: spacing.sm }}>
+      <View style={{ gap: spacing.sm }}>
         {account.reason ? <Text variant="callout" weight="semibold">{t(`accounts.reason_${account.reason}`)}</Text> : null}
         {until ? <Text variant="footnote" color="textSecondary">{until}</Text> : null}
         <Text variant="footnote" color="textSecondary">{t('accounts.restrictedBody')}</Text>
-      </Card>
+      </View>
 
       {latest && latest.status === 'OPEN' ? <Notice tone="info" body={t('accounts.appealPending')} testID="appeal-pending" /> : null}
       {latest && (latest.status === 'GRANTED' || latest.status === 'DENIED') ? (
@@ -75,13 +75,13 @@ export default function AccountRestricted() {
       ) : null}
 
       {canAppeal ? (
-        <Card style={{ gap: spacing.md }} testID="appeal-form">
+        <View style={{ gap: spacing.md }} testID="appeal-form">
           <Text variant="title3">{t('accounts.appealTitle')}</Text>
           <Text variant="footnote" color="textSecondary">{t('accounts.appealBody')}</Text>
           <TextField testID="appeal-message" label={t('accounts.appealMessage')} value={message} onChangeText={setMessage} multiline maxLength={2000} />
           {appeal.error ? <Notice tone="danger" body={t(errorKey(appeal.error))} /> : null}
           <Button testID="appeal-submit" label={t('accounts.submitAppeal')} disabled={message.trim().length < 10} loading={appeal.isPending} onPress={() => appeal.mutate()} />
-        </Card>
+        </View>
       ) : null}
 
       <Notice tone="info" icon="phone" body={t('accounts.emergencyReminder')} />

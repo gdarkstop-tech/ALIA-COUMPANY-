@@ -10,7 +10,7 @@ import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Button, Card, ErrorState, Header, LoadingScreen, Notice, Screen, Text, TextField } from '@/ui';
+import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, Screen, Text, TextField } from '@/ui';
 
 const LISTS = new Set(['instructions', 'whenToSeekHelp', 'checksForClinician']);
 const toForm = (c: ClinicalDraftContent | null) => Object.fromEntries(Object.entries(c ?? {}).map(([k, v]) => [k, Array.isArray(v) ? v.join('\n') : v]));
@@ -57,7 +57,7 @@ export default function DraftEditor() {
       ) : null}
 
       {editable ? (
-        <Card style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.md }}>
           {DOC_SECTIONS[d.docType].map((k) => (
             <TextField
               key={k}
@@ -70,18 +70,18 @@ export default function DraftEditor() {
               maxLength={3000}
             />
           ))}
-        </Card>
+        </View>
       ) : d.content ? (
-        <Card>
+        <View>
           <NoteView note={d} />
-        </Card>
+        </View>
       ) : null}
 
       {d.clinicianInput ? (
-        <Card style={{ gap: spacing.sm }}>
+        <View style={{ gap: spacing.sm }}>
           <Button label={t('copilot.yourNotes')} variant="ghost" size="sm" fullWidth={false} icon={showNotes ? 'chevron-up' : 'chevron-down'} onPress={() => setShowNotes(!showNotes)} />
           {showNotes ? <Text variant="footnote" color="textSecondary" testID="draft-original-notes">{d.clinicianInput}</Text> : null}
-        </Card>
+        </View>
       ) : null}
 
       {act.error ? <Notice tone="danger" body={t(copilotErrorKey(act.error))} testID="draft-action-error" /> : null}

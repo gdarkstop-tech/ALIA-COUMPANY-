@@ -11,7 +11,7 @@ import { api, errorKey } from '@/lib/api';
 import { ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Sheet, Text, useToast } from '@/ui';
+import { Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Sheet, Text, useToast } from '@/ui';
 
 const CHECK_WINDOW_MS = 3 * 60_000;
 
@@ -92,9 +92,8 @@ export default function OrderDetail() {
         ) : null
       }
     >
-      <Card>
         <View style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' }}>
             <OrderStatusBadge status={o.status} testID="order-status" />
             <PaymentStatusBadge order={o} testID="order-payment-status" />
           </View>
@@ -105,15 +104,14 @@ export default function OrderDetail() {
           {checking ? <Text variant="footnote" color="textSecondary" testID="order-checking" accessibilityLiveRegion="polite">{t('orders.checking')}</Text> : null}
           {o.trackingReference ? <Text variant="footnote">{`${t('orders.tracking')}: `}<Text variant="footnote" weight="semibold">{ltr(o.trackingReference)}</Text></Text> : null}
         </View>
-      </Card>
       {o.paymentStatus === 'FAILED' && o.can.pay ? <Notice tone="warning" body={t('orders.paymentFailedRetry')} testID="order-payment-failed" /> : null}
       {testMode ? <Notice tone="demo" body={t('orders.testMode')} testID="order-test-mode" /> : null}
       {o.isDemo ? <Notice tone="demo" body={t('store.demoProductNotice')} /> : null}
 
       <Section title={t('orders.items')}>
-        <Card padded={false}>
-          {o.lines.map((l, i) => (
-            <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+        <Rows>
+          {o.lines.map((l) => (
+            <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.md }}>
               <View style={{ flex: 1 }}>
                 <Text variant="footnote" weight="semibold">{pickL(l, 'name')}</Text>
                 <Text variant="caption" color="textTertiary">{`${pickL(l, 'label')} × ${l.quantity}`}</Text>
@@ -121,10 +119,8 @@ export default function OrderDetail() {
               <Text variant="footnote" weight="semibold" tabular>{money(l.lineTotalPiasters, locale)}</Text>
             </View>
           ))}
-        </Card>
-      </Section>
-
-      <Card>
+        </Rows>
+        <View style={{ height: 1, backgroundColor: colors.divider }} />
         <View style={{ gap: spacing.md }}>
           <Row label={t('store.subtotal')} value={money(o.subtotalPiasters, locale)} />
           {o.discountPiasters ? <Row label={[t('store.discount'), o.discount ? ((locale === 'ar' ? o.discount.nameAr : o.discount.nameEn) ?? o.discount.code) : null].filter(Boolean).join(' · ')} value={`− ${money(o.discountPiasters, locale)}`} /> : null}
@@ -133,10 +129,9 @@ export default function OrderDetail() {
           <Row label={t('orders.total')} value={money(o.totalPiasters, locale)} strong testID="order-total" />
           {o.refundedPiasters ? <Row label={t('orders.refunded')} value={money(o.refundedPiasters, locale)} testID="order-refunded" /> : null}
         </View>
-      </Card>
+      </Section>
 
       <Section title={t('orders.deliveryTitle')}>
-        <Card>
           <View style={{ gap: spacing.xs }}>
             <Text variant="footnote" weight="semibold">{o.delivery.recipientName}</Text>
             <Text variant="footnote" color="textSecondary">{ltr(o.delivery.phone)}</Text>
@@ -144,12 +139,10 @@ export default function OrderDetail() {
             <Text variant="footnote" color="textSecondary">{o.delivery.address}</Text>
             {o.delivery.notes ? <Text variant="caption" color="textTertiary">{o.delivery.notes}</Text> : null}
           </View>
-        </Card>
       </Section>
 
       {o.events?.length ? (
         <Section title={t('orders.history')}>
-          <Card>
             <View style={{ gap: spacing.md }}>
               {o.events.map((e, i) => (
                 <View key={`${e.at}-${i}`} style={{ gap: 2 }}>
@@ -158,7 +151,6 @@ export default function OrderDetail() {
                 </View>
               ))}
             </View>
-          </Card>
         </Section>
       ) : null}
 

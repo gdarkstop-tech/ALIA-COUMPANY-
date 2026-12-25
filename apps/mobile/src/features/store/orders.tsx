@@ -7,7 +7,7 @@ import { Platform, View } from 'react-native';
 import { ApiError, api, errorKey } from '@/lib/api';
 import { formatDate, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Card, PressableScale, Text } from '@/ui';
+import { Badge, PressableScale, Text } from '@/ui';
 
 const ORDER_ERRORS = new Set([
   'CART_EMPTY',
@@ -64,13 +64,13 @@ export function PaymentStatusBadge({ order, testID }: { order: Pick<Order, 'paym
   return <Badge label={t(`orders.pay_${status}`)} tone={PAY_TONE[status]} testID={testID} />;
 }
 
-export function OrderCard({ order, onPress, testID }: { order: Order; onPress: () => void; testID?: string }) {
+/** One order in a list of hairline rows (`Rows`). */
+export function OrderRow({ order, onPress, testID }: { order: Order; onPress: () => void; testID?: string }) {
   const { t, locale } = useI18n();
   const items = order.lines.reduce((n, l) => n + l.quantity, 0);
   return (
     <PressableScale testID={testID} accessibilityRole="button" accessibilityLabel={`${t('orders.reference')} ${order.reference}`} onPress={onPress} scaleTo={0.99}>
-      <Card>
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md }}>
             <Text variant="callout" weight="semibold" tabular>{order.reference}</Text>
             <OrderStatusBadge status={order.status} />
@@ -80,7 +80,6 @@ export function OrderCard({ order, onPress, testID }: { order: Order; onPress: (
             <Text variant="footnote" weight="semibold" tabular>{money(order.totalPiasters, locale)}</Text>
           </View>
         </View>
-      </Card>
     </PressableScale>
   );
 }

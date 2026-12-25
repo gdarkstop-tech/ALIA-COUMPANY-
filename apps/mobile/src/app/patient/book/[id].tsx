@@ -10,7 +10,7 @@ import { api, ApiError, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
-import { Button, Card, Checkbox, Chip, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
+import { Button, Checkbox, Chip, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
 
 /** Refusals after which the chosen time is gone, or may already be booked. */
 const SLOT_ERRORS = ['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'OUTCOME_UNKNOWN'];
@@ -202,7 +202,7 @@ export default function BookProvider() {
 
           {opt && home ? (
             <Section title={t('booking.visitAddress')}>
-              <Card>
+              <View>
                 <View style={{ gap: spacing.md }}>
                   <Select testID="booking-governorate" label={t('onboarding.governorate')} value={governorate} onChange={setGovernorate} options={GOVERNORATES.map((g) => ({ value: g, label: t(`governorate.${g}`) }))} />
                   <TextField testID="booking-city" label={t('booking.city')} value={city} onChangeText={setCity} />
@@ -210,7 +210,7 @@ export default function BookProvider() {
                   <TextField testID="booking-street" label={t('booking.street')} value={street} onChangeText={setStreet} multiline />
                   <TextField testID="booking-phone" label={t('booking.contactPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" ltr />
                 </View>
-              </Card>
+              </View>
             </Section>
           ) : null}
 

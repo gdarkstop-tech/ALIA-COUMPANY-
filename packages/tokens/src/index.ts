@@ -68,6 +68,7 @@ export type ColorTokens = {
   navySoft: string;
   /** Gauze orange: the strip of the one main action, small marks. Too light for text or icons on paper: accentText. */
   accent: string;
+  /** The main button while it is pointed at or pressed: lighter, so its navy label stays readable. */
   accentPressed: string;
   textOnAccent: string;
   accentSoft: string;
@@ -125,7 +126,7 @@ export const lightColors: ColorTokens = {
   navy: palette.navy[900],
   navySoft: palette.navy[50],
   accent: palette.orange[500],
-  accentPressed: palette.orange[600],
+  accentPressed: palette.orange[400],
   textOnAccent: palette.navy[900],
   accentSoft: palette.orange[100],
   accentText: palette.orange[700],

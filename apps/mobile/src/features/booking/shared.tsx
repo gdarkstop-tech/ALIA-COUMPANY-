@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { ApiError, errorKey } from '@/lib/api';
 import { ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Card, Icon, PressableScale, Text, type Tone } from '@/ui';
+import { Badge, Icon, PressableScale, Text, type Tone } from '@/ui';
 
 /** Bookings are always shown in Cairo time (where every provider works), whatever the phone's zone. */
 const TZ = 'Africa/Cairo';
@@ -110,7 +110,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
     if (a.visit.contactPhone) rows.push(['phone', t('booking.contactPhone'), ltr(a.visit.contactPhone)]);
   }
   return (
-    <Card>
+    <View>
       <View style={{ gap: spacing.md }}>
         {rows.map(([icon, label, value]) => (
           <View key={label} style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
@@ -124,7 +124,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
         {a.visit && !a.visit.address && a.viewerRole === 'PROVIDER' ? <Text variant="footnote" color="textSecondary">{t('booking.addressAfterAccept')}</Text> : null}
         <Text variant="footnote" color="textSecondary">{t('booking.payAtVisit')}</Text>
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -132,7 +132,7 @@ export function AppointmentHistory({ a }: { a: Appointment }) {
   const { t, locale } = useI18n();
   if (!a.events?.length) return null;
   return (
-    <Card>
+    <View>
       <View style={{ gap: spacing.sm }}>
         {a.events.map((e, i) => (
           <View key={`${e.at}-${i}`} style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -145,6 +145,6 @@ export function AppointmentHistory({ a }: { a: Appointment }) {
           </View>
         ))}
       </View>
-    </Card>
+    </View>
   );
 }

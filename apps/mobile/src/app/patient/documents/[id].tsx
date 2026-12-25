@@ -125,7 +125,7 @@ export default function DocumentDetail() {
 
   return (
     <Screen testID="document-detail" header={<Header back title={d.title} subtitle={t(`documents.kind_${d.kind}`)} />} refreshing={doc.isRefetching} onRefresh={() => void doc.refetch()}>
-      <Card style={{ gap: spacing.md }}>
+      <View style={{ gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Icon name={d.contentType === 'application/pdf' ? 'file-text' : 'image'} size={28} color="primary" />
           <View style={{ flex: 1, gap: 2 }}>
@@ -137,7 +137,7 @@ export default function DocumentDetail() {
         </View>
         {open.error ? <Notice tone="danger" body={t(errorKey(open.error))} /> : null}
         <Button testID="document-open" label={t('documents.openOriginal')} icon="external-link" variant="secondary" size="sm" fullWidth={false} loading={open.isPending} onPress={() => open.mutate()} />
-      </Card>
+      </View>
 
       {ai.data ? <AiCard doc={d} status={ai.data} /> : null}
 

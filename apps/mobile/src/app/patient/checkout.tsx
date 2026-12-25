@@ -9,7 +9,7 @@ import { ApiError, api, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Select, Text, TextField } from '@/ui';
+import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Select, Text, TextField } from '@/ui';
 
 const newAttemptKey = () => `co-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
@@ -111,9 +111,9 @@ export default function Checkout() {
           {p.payment.simulated ? <Notice tone="warning" icon="triangle-alert" title={t('store.simulatedTitle')} body={t('store.simulatedBody')} testID="simulated-notice" /> : null}
           {p.notices.includes('CONTAINS_SYNTHETIC_DEMO_ITEMS') ? <Notice tone="demo" body={t('store.demoProductNotice')} /> : null}
           <Section title={t('store.cart')}>
-            <Card padded={false}>
-              {p.lines.map((l, i) => (
-                <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            <Rows>
+              {p.lines.map((l) => (
+                <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.md }}>
                   <View style={{ flex: 1 }}>
                     <Text variant="footnote" weight="semibold">{pickL(l, 'productName')}</Text>
                     <Text variant="caption" color="textTertiary">{pickL(l, 'variantLabel')} × {l.quantity}{l.forPatientName ? ` · ${l.forPatientName}` : ''}</Text>
@@ -121,12 +121,11 @@ export default function Checkout() {
                   <Text variant="footnote" weight="semibold" tabular>{money(l.lineTotalPiasters, locale)}</Text>
                 </View>
               ))}
-            </Card>
+            </Rows>
           </Section>
 
           <Section title={t('orders.deliveryTitle')}>
-            <Card>
-              <View style={{ gap: spacing.md }}>
+              <View style={{ gap: spacing.lg }}>
                 <Select testID="delivery-governorate" label={t('onboarding.governorate')} value={governorate} onChange={setGovernorate} options={GOVERNORATES.map((g) => ({ value: g, label: t(`governorate.${g}`) }))} />
                 {notDelivered ? <Notice tone="info" body={t('orders.notDelivered')} testID="not-delivered" /> : null}
                 <TextField testID="delivery-recipient" label={t('orders.recipient')} value={recipient} onChangeText={setRecipient} autoComplete="name" textContentType="name" maxLength={80} />
@@ -136,26 +135,22 @@ export default function Checkout() {
                 <TextField testID="delivery-address" label={t('orders.address')} value={address} onChangeText={setAddress} multiline maxLength={300} autoComplete="street-address" />
                 <TextField testID="delivery-notes" label={t('orders.notes')} value={notes} onChangeText={setNotes} multiline maxLength={300} optional />
               </View>
-            </Card>
           </Section>
 
-          <Card>
+          <Section title={t('store.payTitle')}>
             <View style={{ gap: spacing.sm }}>
               <TextField testID="discount-code" label={t('store.discountCode')} value={codeInput} onChangeText={(v) => setCodeInput(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={24} />
               <Button testID="apply-code" label={t('store.applyCode')} variant="secondary" size="sm" disabled={!codeInput.trim()} onPress={() => setCode(codeInput.trim())} />
               {p.discountCodeRejected ? <Notice tone="info" body={t('store.codeNotApplied')} testID="code-not-applied" /> : null}
             </View>
-          </Card>
-          <Card>
-            <View style={{ gap: spacing.md }}>
+            <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
               <Row label={t('store.subtotal')} value={money(p.subtotalPiasters, locale)} />
               {p.discount ? <Row label={`${t('store.discount')} · ${pickL(p.discount, 'name')}`} value={`− ${money(p.discount.amountPiasters, locale)}`} testID="checkout-discount" /> : null}
               <Row label={t('store.delivery')} value={p.deliveryFeePiasters === null ? t('store.deliveryTbd') : money(p.deliveryFeePiasters, locale)} muted testID="checkout-delivery" />
               <View style={{ height: 1, backgroundColor: colors.divider }} />
               <Row label={t('store.total')} value={money(p.totalPiasters, locale)} strong testID="checkout-total" />
+              <View style={{ height: 1, backgroundColor: colors.divider }} />
             </View>
-          </Card>
-          <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text variant="callout">{t('store.paymentStatus')}</Text>
               <View style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'center' }}>
@@ -164,7 +159,7 @@ export default function Checkout() {
               </View>
             </View>
             {configured ? <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>{t('orders.paidOnlyAfter')}</Text> : null}
-          </Card>
+          </Section>
         </>
       ) : null}
     </Screen>

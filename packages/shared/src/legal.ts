@@ -40,6 +40,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
             'Store: items in your TetraSol cart. Product payments are not processed in this version.',
             'Subscriptions (where offered): paid plans are bought and paid through the Apple App Store or Google Play — we never receive your card details. We receive the store’s transaction identifiers, the plan and its status (active, renewed, cancelled, refunded) to unlock your plan.',
             'AI health assistant (only if you turn it on, with separate consent): what you type, and a profile summary only when you choose to share it, is sent to an AI provider acting on our behalf to produce the answer. Conversations are visible only to you and are deleted with your account; usage counts and costs are kept without their content. [Provider names and processing locations — to be confirmed by legal.]',
+            'Profile photo and reviews (both optional): a photo you add, and the stars and words you write after a finished visit. Other signed-in people see your review with your first name only, and a verified clinician’s photo. You can remove both at any time.',
             'Technical: sign-in sessions (device type and IP address, to protect your account) and anonymous app error reports that contain no account identifier.',
           ],
         },
@@ -49,7 +50,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
             'To provide the service you ask for: your medical timeline, family profiles, finding verified clinicians and the TetraSol store.',
             'Health information is processed only with your explicit consent, which you can withdraw at any time in Privacy & consent. Withdrawing stops new health records from being added.',
             'To keep the platform safe: verifying clinicians, preventing fraud and abuse, and keeping an audit log of access to sensitive data.',
-            'We do not sell your data, we do not use it for advertising, and we do not track you across other companies’ apps or websites.',
+            'We do not sell your data, and we do not track you across other companies’ apps or websites. The app shows labelled ads for clinicians, products and its own screens. They are the same for everyone: we do not use your data to choose them.',
           ],
         },
         {
@@ -93,6 +94,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
             'المتجر: المنتجات في سلة TetraSol. لا تتم معالجة أي مدفوعات للمنتجات في هذا الإصدار.',
             'الاشتراكات (عند توفرها): تُشترى الباقات المدفوعة وتُدفع عبر App Store من Apple أو Google Play، ولا نتلقى بيانات بطاقتك أبداً. نتلقى معرّفات المعاملة من المتجر والباقة وحالتها (نشطة، مُجدَّدة، مُلغاة، مُستردَّة) لتفعيل باقتك.',
             'المساعد الصحي الذكي (فقط إذا فعّلته وبموافقة منفصلة): يُرسَل ما تكتبه، وملخص الملف فقط عندما تختار مشاركته، إلى مزوّد ذكاء اصطناعي يعمل نيابةً عنا لإنتاج الإجابة. المحادثات مرئية لك وحدك وتُحذف مع حسابك، وتُحفظ أعداد الاستخدام والتكاليف دون محتواها. [أسماء المزوّدين ومواقع المعالجة — يحددها الفريق القانوني.]',
+            'صورة الحساب والآراء (اختيارية): صورة تضيفها، والنجوم والكلام الذي تكتبه بعد زيارة مكتملة. يرى المستخدمون المسجّلون رأيك باسمك الأول فقط، ويرون صورة مقدّم الرعاية الموثَّق. ويمكنك حذفهما في أي وقت.',
             'بيانات تقنية: جلسات تسجيل الدخول (نوع الجهاز وعنوان IP لحماية حسابك) وتقارير أعطال مجهولة لا تحتوي على أي معرّف للحساب.',
           ],
         },
@@ -102,7 +104,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
             'لتقديم الخدمة التي تطلبها: سجلك الطبي، ملفات العائلة، الوصول إلى مقدمي رعاية موثَّقين، ومتجر TetraSol.',
             'لا تتم معالجة المعلومات الصحية إلا بموافقتك الصريحة، ويمكنك سحبها في أي وقت من "الخصوصية والموافقات". سحب الموافقة يوقف إضافة سجلات صحية جديدة.',
             'للحفاظ على أمان المنصة: التحقق من مقدمي الرعاية، ومنع الاحتيال وإساءة الاستخدام، والاحتفاظ بسجل تدقيق للوصول إلى البيانات الحساسة.',
-            'لا نبيع بياناتك، ولا نستخدمها للإعلانات، ولا نتتبعك عبر تطبيقات أو مواقع الشركات الأخرى.',
+            'لا نبيع بياناتك، ولا نتتبعك عبر تطبيقات أو مواقع الشركات الأخرى. تظهر في التطبيق إعلانات عن مقدمي رعاية ومنتجات وشاشات في التطبيق نفسه، ومكتوب عليها «إعلان». وهي واحدة للجميع: لا نستخدم بياناتك لاختيارها.',
           ],
         },
         {

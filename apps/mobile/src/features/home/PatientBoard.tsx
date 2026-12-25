@@ -96,7 +96,7 @@ function LatestReadings({ patientId }: { patientId: string }) {
   const shown = data.series.filter((s) => s.kind && s.stats).sort((a, b) => rank(a) - rank(b)).slice(0, 3);
   const day = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' });
   return (
-    <PressableScale testID="home-readings" accessibilityRole="button" onPress={() => router.push('/patient/readings')} scaleTo={0.99} style={{ gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.lg }}>
+    <PressableScale testID="home-readings" accessibilityRole="button" onPress={() => router.push('/patient/readings')} scaleTo={0.99} style={{ minHeight: 52, gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.lg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text variant="footnote" color="textSecondary">{t('home.lastReadings')}</Text>
         {shown.length ? <Icon name="chevron-right" size={18} color="textTertiary" /> : <Text variant="callout" weight="semibold" color="accentText">{t('home.addReading')}</Text>}

@@ -5,13 +5,11 @@ import { useSharedPatients } from '@/features/clinician/hooks';
 import { errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Avatar, Badge, Card, ErrorState, Header, Icon, LoadingScreen, PressableScale, Screen, Text } from '@/ui';
+import { Avatar, Badge, EmptyState, ErrorState, Header, Icon, LoadingScreen, PressableScale, Rows, Screen, Text } from '@/ui';
 
 /** Records patients shared with this clinician (read-only, for as long as they choose). */
 export default function SharedPatients() {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const q = useSharedPatients();
   return (
@@ -21,13 +19,11 @@ export default function SharedPatients() {
       ) : q.error ? (
         <ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} />
       ) : !q.data.length ? (
-        <Card>
-          <Text variant="footnote" color="textTertiary">{t('copilot.patientsEmpty')}</Text>
-        </Card>
+        <EmptyState icon="users" title={t('copilot.patientsNone')} body={t('copilot.patientsEmpty')} />
       ) : (
-        <Card padded={false}>
-          {q.data.map((p, i) => (
-            <PressableScale key={p.patientId} testID={`clinician-patient-${p.displayName}`} accessibilityRole="button" accessibilityLabel={p.displayName} onPress={() => router.push(`/clinician/patient/${p.patientId}` as Href)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+        <Rows>
+          {q.data.map((p) => (
+            <PressableScale key={p.patientId} testID={`clinician-patient-${p.displayName}`} accessibilityRole="button" accessibilityLabel={p.displayName} onPress={() => router.push(`/clinician/patient/${p.patientId}` as Href)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md, minHeight: 72 }}>
               <Avatar name={p.displayName} size={44} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Text variant="callout" weight="semibold">{p.displayName}</Text>
@@ -37,7 +33,7 @@ export default function SharedPatients() {
               <Icon name="chevron-right" color="textTertiary" />
             </PressableScale>
           ))}
-        </Card>
+        </Rows>
       )}
     </Screen>
   );

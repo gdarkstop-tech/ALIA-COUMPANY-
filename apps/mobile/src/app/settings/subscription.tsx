@@ -7,8 +7,7 @@ import { ConsentGate } from '@/features/compliance/ConsentGate';
 import { errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, Screen, Text, useToast } from '@/ui';
+import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, Rows, Screen, Text, useToast } from '@/ui';
 
 /**
  * Plans & subscription. Digital plans are sold ONLY through the platform store inside the apps
@@ -27,7 +26,6 @@ export default function SubscriptionRoute() {
 
 function Subscription() {
   const { t, locale, pickL } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const billing = useStoreBilling();
@@ -55,18 +53,19 @@ function Subscription() {
       {needsStore ? (
         <Notice tone="warning" testID="billing-needs-store" body={t(activeStore?.status === 'PAUSED' ? 'billing.paused' : 'billing.billingRetry', { store: subStore })} />
       ) : null}
+      <Rows>
       {billing.plans.data.map((plan) => {
         const isCurrent = plan.code === current;
         return (
-          <Card key={plan.code} testID={`plan-${plan.code}`} style={{ gap: spacing.md, borderWidth: isCurrent ? 1.5 : 0, borderColor: isCurrent ? colors.accent : 'transparent' }}>
+          <View key={plan.code} testID={`plan-${plan.code}`} style={{ gap: spacing.md, paddingVertical: spacing.xxl }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-              <Text variant="title3">{pickL(plan, 'name')}</Text>
+              <Text variant="title2" accessibilityRole="header">{pickL(plan, 'name')}</Text>
               {isCurrent ? <Badge label={t('billing.currentPlan')} tone="primary" /> : plan.code === 'SILVER' ? <Badge label={t('billing.free')} /> : null}
             </View>
             {plan.benefits.map((b) => (
               <View key={b.key} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
                 <Icon name="check" size={16} color="success" />
-                <Text variant="footnote" color="textSecondary" style={{ flex: 1 }}>
+                <Text variant="callout" color="textSecondary" style={{ flex: 1 }}>
                   {locale === 'ar' ? b.ar : b.en}
                   {b.kind === 'REAL_WORLD' ? ` · ${t('billing.realWorld')}` : ''}
                 </Text>
@@ -106,9 +105,10 @@ function Subscription() {
                 {t(`billing.unavailable_${plan.unavailableReason}`)}
               </Text>
             ) : null}
-          </Card>
+          </View>
         );
       })}
+      </Rows>
 
       <View style={{ gap: spacing.sm }}>
         {billing.enabled ? (
