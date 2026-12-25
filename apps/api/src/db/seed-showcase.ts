@@ -88,6 +88,16 @@ export async function seedShowcase(client: pg.PoolClient): Promise<void> {
     }
   }
 
+  // One finished visit of the demo patient without a review, so the "how was it?" card can be tried.
+  await client.query(
+    `insert into app.appointments (reference, kind, provider_user_id, patient_id, booked_by_user_id, patient_display_name, provider_name_ar, provider_name_en, starts_at, ends_at, status, price_piasters, service_id, respond_by, requested_at, confirmed_at, completed_at)
+     select $1, 'NURSE_HOME_VISIT', p.user_id, me.id, u.id, me.display_name, p.display_name_ar, p.display_name_en, v.at, v.at + interval '30 minutes', 'COMPLETED', p.fee_piasters,
+            (select s.id from app.nursing_services s where s.code = 'WOUND_DRESSING'), v.at - interval '1 day', v.at - interval '2 days', v.at - interval '1 day', v.at + interval '30 minutes'
+     from app.provider_profiles p, auth."user" u join app.patients me on me.linked_user_id = u.id and me.is_demo, lateral (select date_trunc('day', now()) - interval '4 days' + interval '14 hours' as at) v
+     where p.user_id = $2 and u.email = $3 and not exists (select 1 from app.appointments a where a.booked_by_user_id = u.id and a.provider_user_id = p.user_id and a.status = 'COMPLETED')`,
+    [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, provider.get(email('nurse.demo')) ?? null, email('patient.demo')],
+  );
+
   if (!(await client.query('select 1 from app.promotions where is_demo limit 1')).rowCount) {
     for (const ad of ADS) {
       const user = ad.kind === 'PROVIDER' ? provider.get(email(ad.target)) : null;

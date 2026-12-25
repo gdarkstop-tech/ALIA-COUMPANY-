@@ -19,5 +19,5 @@
 6. Demo reviews are marked `is_demo`, labelled in the app, and exist only where demo data is loaded.
 
 ## Consequences
-- Deleting an account deletes its photo and disconnects its reviews from the person.
+- Deleting an account deletes its photo and the reviews its owner wrote.
 - A free-text comment can contain health information written by the patient. The form says that the text is public, and "contains personal information" is a report reason.

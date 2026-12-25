@@ -199,7 +199,8 @@ Rules, all **[verified-official]** at https://developer.apple.com/app-store/revi
 | Social media capabilities | No. There is no feed, public profile or follower feature. | |
 | User-generated content | Health records are private, visible only to the owner and authorised family. Nothing is shared publicly. | Legal confirms the wording. |
 | Unrestricted web access | No. There is no WebView or in-app browser; the only external links are `tel:123` and the App Store subscriptions page. | |
-| Advertising, gambling, contests, violence, mature or suggestive themes, alcohol/tobacco/drugs | None | |
+| Gambling, contests, violence, mature or suggestive themes, alcohol/tobacco/drugs | None | |
+| Advertising | Yes: the app's own labelled ads (ADR 0030), not based on personal data, no ad network | |
 | In-app controls (parental controls, age assurance) | None implemented. Terms set an 18+ account policy, and guardians manage child profiles. | |
 
 Status: NEEDS_LEGAL_APPROVAL, NEEDS_ACCOUNT_ACTION (entered in App Store Connect). Verified: by config inspection (code facts); the answers themselves are not verified.
