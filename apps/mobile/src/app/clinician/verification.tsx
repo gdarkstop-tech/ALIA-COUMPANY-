@@ -9,7 +9,7 @@ import { api, errorKey } from '@/lib/api';
 import { formatDate, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Divider, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text, type Tone, useToast } from '@/ui';
+import { Badge, Button, Card, Divider, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text, type Tone, useToast } from '@/ui';
 
 export default function Verification() {
   const { t, pickL, locale } = useI18n();
@@ -44,25 +44,25 @@ export default function Verification() {
       </Card>
 
       <Section title={t('provider.checklist')}>
-        <Card padded={false}>
-          {m.checklist.map((c, i) => (
-            <View key={c.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }} testID={`check-${c.key}`}>
+        <Rows>
+          {m.checklist.map((c) => (
+            <View key={c.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }} testID={`check-${c.key}`}>
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.done ? colors.success : colors.surfaceSunken, alignItems: 'center', justifyContent: 'center' }}>
                 {c.done ? <Icon name="check" size={15} tint="#fff" /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.borderStrong }} />}
               </View>
               <Text variant="callout" color={c.done ? 'text' : 'textSecondary'}>{t(`provider.check_${c.key}` as 'provider.check_profile')}</Text>
             </View>
           ))}
-        </Card>
+        </Rows>
       </Section>
 
       <Section title={t('provider.credentials')} action={<Button testID="add-credential" label={t('provider.addCredential')} icon="plus" variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/clinician/add-credential')} />}>
-        <Card padded={false}>
+        <Rows>
           {m.credentials.length === 0 ? (
-            <View style={{ padding: spacing.lg }}><Text variant="footnote" color="textTertiary">{t('provider.notBookableYet')}</Text></View>
+            <View style={{ paddingVertical: spacing.lg }}><Text variant="footnote" color="textTertiary">{t('provider.notBookableYet')}</Text></View>
           ) : (
-            m.credentials.map((c, i) => (
-              <View key={c.id} style={{ padding: spacing.lg, gap: spacing.xs, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }} testID={`credential-${c.kind}`}>
+            m.credentials.map((c) => (
+              <View key={c.id} style={{ paddingVertical: spacing.lg, gap: spacing.xs }} testID={`credential-${c.kind}`}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                   <Icon name={c.status === 'APPROVED' ? 'check' : 'file-text'} color={c.status === 'APPROVED' ? 'success' : 'textSecondary'} />
                   <View style={{ flex: 1 }}>
@@ -80,7 +80,7 @@ export default function Verification() {
               </View>
             ))
           )}
-        </Card>
+        </Rows>
         <Notice tone="info" icon="cloud-upload" body={t('provider.documentNotUploaded')} />
       </Section>
 

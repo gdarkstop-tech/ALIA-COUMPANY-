@@ -15,15 +15,13 @@ import { ProfileSwitcher } from '@/features/patient/ProfileSwitcher';
 import { errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Text } from '@/ui';
+import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text } from '@/ui';
 
-function DocumentRow({ doc, first, onPress }: { doc: MedicalDocument; first: boolean; onPress: () => void }) {
+function DocumentRow({ doc, onPress }: { doc: MedicalDocument; onPress: () => void }) {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const pdf = doc.contentType === 'application/pdf';
   return (
-    <PressableScale testID={`document-${doc.title}`} accessibilityRole="button" accessibilityLabel={doc.title} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: first ? 0 : 1, borderTopColor: colors.divider }}>
+    <PressableScale testID={`document-${doc.title}`} accessibilityRole="button" accessibilityLabel={doc.title} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
       <Icon name={pdf ? 'file-text' : 'image'} color="primary" />
       <View style={{ flex: 1, gap: 3 }}>
         <Text variant="callout" weight="semibold">{doc.title}</Text>
@@ -68,29 +66,29 @@ export default function Documents() {
         ) : docs.error ? (
           <ErrorState message={t(errorKey(docs.error))} onRetry={() => void docs.refetch()} />
         ) : (
-          <Card padded={false}>
+          <Rows>
             {docs.data.length === 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
                 <Icon name="file-text" color="textTertiary" />
                 <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('documents.empty')}</Text>
               </View>
             ) : (
-              docs.data.map((d, i) => <DocumentRow key={d.id} doc={d} first={i === 0} onPress={() => router.push(`/patient/documents/${d.id}` as Href)} />)
+              docs.data.map((d) => <DocumentRow key={d.id} doc={d} onPress={() => router.push(`/patient/documents/${d.id}` as Href)} />)
             )}
-          </Card>
+          </Rows>
         )}
       </Section>
 
       <Section title={t('documents.resultsTitle')} testID="lab-results" action={healthOff ? undefined : <Button testID="lab-add" label={t('documents.manualAdd')} icon="plus" variant="ghost" size="sm" fullWidth={false} onPress={() => setSheet({ kind: 'manual', patientId: active.id })} />}>
-        <Card padded={false}>
+        <Rows>
           {results.data?.length ? (
-            results.data.map((r, i) => <LabResultRow key={r.id} result={r} first={i === 0} />)
+            results.data.map((r) => <LabResultRow key={r.id} result={r} />)
           ) : (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">{t('documents.resultsEmpty')}</Text>
             </View>
           )}
-        </Card>
+        </Rows>
         <Text variant="caption" color="textTertiary">{t('documents.rangeExplainer')}</Text>
       </Section>
 

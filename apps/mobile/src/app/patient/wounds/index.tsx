@@ -12,13 +12,11 @@ import { NewWoundSheet } from '@/features/wounds/Sheets';
 import { api, errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Screen, Section, Text } from '@/ui';
+import { Badge, Button, Card, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text } from '@/ui';
 
 /** Wounds of the active profile: the scanning permission first, then cases with their next follow-up. */
 export default function Wounds() {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const invalidate = useInvalidateWounds();
   const { data: patients, active, setActive, isPending } = useActivePatient();
@@ -60,15 +58,15 @@ export default function Wounds() {
 
       <Section title={t('wounds.title')}>
         {wounds.error ? <ErrorState message={t(errorKey(wounds.error))} onRetry={() => void wounds.refetch()} /> : null}
-        <Card padded={false}>
+        <Rows>
           {!wounds.data?.length ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
               <Icon name="bandage" color="textTertiary" />
               <Text variant="footnote" color="textTertiary" style={{ flex: 1 }}>{t('wounds.emptyList')}</Text>
             </View>
           ) : (
-            wounds.data.map((w, i) => (
-              <PressableScale key={w.id} testID={`wound-${w.label}`} accessibilityRole="button" accessibilityLabel={w.label} onPress={() => router.push(`/patient/wounds/${w.id}` as Href)} style={{ padding: spacing.lg, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            wounds.data.map((w) => (
+              <PressableScale key={w.id} testID={`wound-${w.label}`} accessibilityRole="button" accessibilityLabel={w.label} onPress={() => router.push(`/patient/wounds/${w.id}` as Href)} style={{ paddingVertical: spacing.lg, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{w.label}</Text>
                   <Icon name="chevron-right" color="textTertiary" />
@@ -82,7 +80,7 @@ export default function Wounds() {
               </PressableScale>
             ))
           )}
-        </Card>
+        </Rows>
       </Section>
 
       <ListRow

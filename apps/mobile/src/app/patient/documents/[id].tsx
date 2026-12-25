@@ -15,7 +15,7 @@ import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, BrandLoader, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, Screen, Section, Text } from '@/ui';
+import { Badge, BrandLoader, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, Rows, Screen, Section, Text } from '@/ui';
 
 /** Opens a single-use link to the original (the link is never stored). */
 async function openOriginal(id: string) {
@@ -149,19 +149,19 @@ export default function DocumentDetail() {
           {x?.simulated ? <Badge label={t('documents.simulated')} tone="demo" testID="document-simulated" /> : null}
           {x?.completedAt ? <Text variant="caption" color="textTertiary">{t('documents.readOn', { date: formatDate(x.completedAt, locale) })}{x.labName ? ` · ${x.labName}` : ''}</Text> : null}
           {review.error ? <Notice tone="danger" body={t(documentErrorKey(review.error))} /> : null}
-          <Card padded={false}>
-            {d.results.map((r, i) => (
+          <Rows>
+            {d.results.map((r) => (
               <LabResultRow
                 key={r.id}
                 result={r}
-                first={i === 0}
+               
                 busy={review.isPending}
                 onConfirm={() => decide(r, 'CONFIRM')}
                 onCorrect={() => setSheet({ kind: 'correct', result: r })}
                 onReject={() => decide(r, 'REJECT')}
               />
             ))}
-          </Card>
+          </Rows>
           <Text variant="caption" color="textTertiary">{t('documents.rangeExplainer')}</Text>
         </Section>
       ) : x?.status === 'COMPLETED' ? (

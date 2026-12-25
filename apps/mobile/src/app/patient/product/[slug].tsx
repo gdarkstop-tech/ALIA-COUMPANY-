@@ -13,7 +13,7 @@ import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Section, Select, TetraSolLogo, Text, useToast } from '@/ui';
+import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Select, TetraSolLogo, Text, useToast } from '@/ui';
 
 export default function ProductDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -137,15 +137,15 @@ export default function ProductDetail() {
         const items = p.knowledge.filter((k) => k.kind === kind);
         return items.length ? (
           <Section key={kind} title={t(`store.knowledge_${kind}`)} testID={`product-knowledge-${kind}`}>
-            <Card padded={false}>
-              {items.map((k, i) => (
-                <View key={k.versionId} style={{ padding: spacing.lg, gap: spacing.xs, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            <Rows>
+              {items.map((k) => (
+                <View key={k.versionId} style={{ paddingVertical: spacing.lg, gap: spacing.xs }}>
                   <Text variant="callout" weight="semibold">{pickL(k, 'title')}</Text>
                   <Text variant="callout" color="textSecondary">{pickL(k, 'body')}</Text>
                   <Text variant="caption" color="textTertiary">{t('store.knowledgeApproved', { version: k.version, date: formatDate(k.approvedAt, locale) })}</Text>
                 </View>
               ))}
-            </Card>
+            </Rows>
           </Section>
         ) : null;
       })}

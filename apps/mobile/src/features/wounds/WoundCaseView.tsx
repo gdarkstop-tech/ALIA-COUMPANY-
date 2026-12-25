@@ -10,7 +10,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Chip, Icon, Notice, PressableScale, Section, Sheet, Text, useToast, type Tone } from '@/ui';
+import { Badge, Button, Card, Chip, Icon, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useToast } from '@/ui';
 import { useInvalidateWounds, woundErrorKey } from './hooks';
 import { cameraAvailable, pickWoundPhoto, woundPhotosAvailable } from './pick';
 import { ClinicianReviewSheet, ObservationSheet, TreatmentSheet } from './Sheets';
@@ -181,7 +181,6 @@ function Similar({ wound }: { wound: WoundCaseDetail }) {
 /** The whole wound: status, plan, photos, comparison, measurements, notes, treatments (patient and clinician views). */
 export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const toast = useToast();
   const router = useRouter();
   const invalidate = useInvalidateWounds();
@@ -303,14 +302,14 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       <Measurements wound={wound} />
 
       <Section title={t('wounds.observationsTitle')} testID="wound-observations" action={canAdd ? <Button testID="wound-add-observation" label={t('wounds.addObservation')} icon="plus" variant="ghost" size="sm" fullWidth={false} onPress={() => setObserving(true)} /> : undefined}>
-        <Card padded={false}>
+        <Rows>
           {wound.observations.length === 0 ? (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">—</Text>
             </View>
           ) : (
-            [...wound.observations].reverse().map((o, idx) => (
-              <View key={o.id} style={{ padding: spacing.lg, gap: 4, borderTopWidth: idx ? 1 : 0, borderTopColor: colors.divider }}>
+            [...wound.observations].reverse().map((o) => (
+              <View key={o.id} style={{ paddingVertical: spacing.lg, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
                   <Text variant="footnote" weight="semibold">{o.day ? t('wounds.photoDay', { day: o.day }) : formatDate(o.observedOn, locale)}</Text>
                   <Badge label={t(`wounds.source_${o.provenance}`)} tone={SOURCE_TONE[o.provenance] ?? 'neutral'} />
@@ -327,18 +326,18 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
               </View>
             ))
           )}
-        </Card>
+        </Rows>
       </Section>
 
       <Section title={t('wounds.treatmentsTitle')} testID="wound-treatments" action={canAdd ? <Button testID="wound-add-treatment" label={t('wounds.addTreatment')} icon="plus" variant="ghost" size="sm" fullWidth={false} onPress={() => setTreating(true)} /> : undefined}>
-        <Card padded={false}>
+        <Rows>
           {wound.treatments.length === 0 ? (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">—</Text>
             </View>
           ) : (
-            wound.treatments.map((tr, idx) => (
-              <View key={tr.id} testID={`wound-treatment-${tr.kind}`} style={{ padding: spacing.lg, gap: 4, borderTopWidth: idx ? 1 : 0, borderTopColor: colors.divider }}>
+            wound.treatments.map((tr) => (
+              <View key={tr.id} testID={`wound-treatment-${tr.kind}`} style={{ paddingVertical: spacing.lg, gap: 4 }}>
                 <Text variant="footnote" weight="semibold">{tr.product ? (locale === 'en' ? tr.product.nameEn : tr.product.nameAr) : tr.description}</Text>
                 <Text variant="caption" color="textSecondary">
                   {[t(`wounds.kind_${tr.kind}`), tr.frequency, `${formatDate(tr.startedOn, locale)} → ${tr.endedOn ? formatDate(tr.endedOn, locale) : t('wounds.ongoing')}`].filter(Boolean).join(' · ')}
@@ -348,7 +347,7 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
               </View>
             ))
           )}
-        </Card>
+        </Rows>
         <Text variant="caption" color="textTertiary">{t('wounds.treatmentNote')}</Text>
       </Section>
 

@@ -96,9 +96,9 @@ export function AppointmentRow({ a, onPress, testID }: { a: Appointment; onPress
 export function AppointmentFacts({ a }: { a: Appointment }) {
   const { t, locale } = useI18n();
   const rows: [string, string, string][] = [
-    ['calendar', t('booking.chooseDay'), `${cairoDay(a.startsAt, locale)} · ${cairoTime(a.startsAt, locale)}`],
+    ['calendar', t('booking.when'), `${cairoDay(a.startsAt, locale)} · ${cairoTime(a.startsAt, locale)}`],
     ['stethoscope', t('booking.chooseType'), t(`booking.kind_${a.kind}`) + (a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : '')],
-    ['user', t('booking.whoFor'), a.patient.displayName],
+    ['user', t(a.viewerRole === 'PROVIDER' ? 'booking.patient' : 'booking.whoFor'), a.patient.displayName],
     ['credit-card', t('booking.price'), money(a.pricePiasters, locale)],
     ['hash', t('booking.reference'), ltr(a.reference)],
   ];

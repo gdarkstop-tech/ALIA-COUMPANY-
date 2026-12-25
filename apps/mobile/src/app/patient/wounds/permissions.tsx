@@ -12,8 +12,7 @@ import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Text, useToast, type Tone } from '@/ui';
+import { Badge, Button, Card, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Text, type Tone, useToast } from '@/ui';
 
 const STATUS_TONE: Record<WoundPresentationView['status'], Tone> = {
   NOMINATED: 'neutral', AWAITING_PATIENT: 'accent', PATIENT_APPROVED: 'info', PATIENT_DECLINED: 'neutral', APPROVED: 'success', REJECTED: 'neutral', WITHDRAWN: 'neutral',
@@ -64,7 +63,6 @@ function Request({ r, canDecide }: { r: WoundPresentationView; canDecide: boolea
 /** Privacy Center → Wound data permissions (A / B / C), presentation requests, history and deletion. */
 export default function WoundPermissions() {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const invalidate = useInvalidateWounds();
@@ -105,14 +103,14 @@ export default function WoundPermissions() {
           </Section>
 
           <Section title={t('wounds.historyTitle')} testID="wound-history">
-            <Card padded={false}>
+            <Rows>
               {perms.data.history.length === 0 ? (
-                <View style={{ padding: spacing.lg }}>
+                <View style={{ paddingVertical: spacing.lg }}>
                   <Text variant="footnote" color="textTertiary">—</Text>
                 </View>
               ) : (
-                perms.data.history.map((e, i) => (
-                  <View key={e.id} style={{ padding: spacing.md, gap: 2, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+                perms.data.history.map((e) => (
+                  <View key={e.id} style={{ paddingVertical: spacing.md, gap: 2 }}>
                     <Text variant="footnote" weight="semibold">{`${{ SCAN: 'A', RESEARCH: 'B', PRESENTATION: 'C' }[e.purpose]} · ${t(`wounds.history_${e.action}`)}`}</Text>
                     <Text variant="caption" color="textSecondary">
                       {[t(`wounds.basis_${e.basis as 'SELF'}`), e.reason === 'SCAN_WITHDRAWN' ? t('wounds.reason_SCAN_WITHDRAWN') : null, formatDate(e.at, locale), e.version].filter(Boolean).join(' · ')}
@@ -120,7 +118,7 @@ export default function WoundPermissions() {
                   </View>
                 ))
               )}
-            </Card>
+            </Rows>
           </Section>
 
           {/* Shown to everyone who manages the profile; the server allows it only to its administrators. */}

@@ -106,4 +106,11 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     await expect(ads).toContainText('TetraSol');
     await shot(page, 'J04-ads');
   });
+
+  test('J5 — an address that leads nowhere says so and leads back home', async ({ page }) => {
+    await page.goto('/no/such/page');
+    await expect(byId(page, 'page-not-found')).toContainText('This page does not exist');
+    await page.getByRole('button', { name: 'Go to the home page' }).click();
+    await expect(byId(page, 'welcome-get-started')).toBeVisible();
+  });
 });

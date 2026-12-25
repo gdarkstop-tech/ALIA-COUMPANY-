@@ -11,15 +11,13 @@ import { useWounds } from '@/features/wounds/hooks';
 import { api, errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Avatar, Badge, BrandLoader, Button, Card, Chip, ErrorState, Header, LoadingScreen, Notice, PressableScale, Screen, Section, Sheet, Text, TextField, type Tone } from '@/ui';
+import { Avatar, Badge, BrandLoader, Button, Card, Chip, ErrorState, Header, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Sheet, Text, TextField, type Tone } from '@/ui';
 
 const STATUS_TONE: Record<string, Tone> = { DRAFT: 'accent', SIGNED: 'success', FAILED: 'neutral', GENERATING: 'info', DISCARDED: 'neutral' };
 
 /** Wound cases of the shared profile — only when the person included wound photos in this share. */
 function SharedWounds({ patientId, allowed }: { patientId: string; allowed: boolean }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const wounds = useWounds(allowed ? patientId : undefined);
   return (
@@ -27,21 +25,21 @@ function SharedWounds({ patientId, allowed }: { patientId: string; allowed: bool
       {!allowed ? (
         <Notice tone="info" body={t('wounds.noClinicianAccess')} />
       ) : (
-        <Card padded={false}>
+        <Rows>
           {!wounds.data?.length ? (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">{t('wounds.emptyList')}</Text>
             </View>
           ) : (
-            wounds.data.map((w, i) => (
-              <PressableScale key={w.id} testID={`clinician-wound-${w.label}`} accessibilityRole="button" accessibilityLabel={w.label} onPress={() => router.push(`/clinician/wound/${w.id}` as Href)} style={{ padding: spacing.lg, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            wounds.data.map((w) => (
+              <PressableScale key={w.id} testID={`clinician-wound-${w.label}`} accessibilityRole="button" accessibilityLabel={w.label} onPress={() => router.push(`/clinician/wound/${w.id}` as Href)} style={{ paddingVertical: spacing.lg, gap: 4 }}>
                 <Text variant="callout" weight="semibold">{w.label}</Text>
                 <Text variant="caption" color="textSecondary">{`${t(`wounds.site_${w.bodySite}`)} · ${t('wounds.photos', { count: w.photoCount })}`}</Text>
                 {w.clinical ? <Badge label={t('wounds.reviewed', { category: t(`wounds.category_${w.clinical.category}`) })} tone="success" /> : <Badge label={t('wounds.notReviewed')} tone="neutral" />}
               </PressableScale>
             ))
           )}
-        </Card>
+        </Rows>
       )}
     </Section>
   );
@@ -118,7 +116,6 @@ function NewDraftSheet({ patientId, role, status, visible, onClose }: { patientI
 export default function SharedPatient() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const q = useSharedPatient(id);
   const status = useCopilotStatus();
@@ -153,10 +150,10 @@ export default function SharedPatient() {
         {reason === 'CLINICIAN_TERMS_REQUIRED' ? <TermsCard /> : null}
         {reason === 'FEATURE_DISABLED' || reason === 'NOT_CONFIGURED' || reason === 'PAUSED' ? <Notice tone="info" body={t('copilot.off')} testID="copilot-off" /> : null}
         {reason === 'NOT_VERIFIED' ? <Notice tone="warning" body={t('copilot.notVerified')} /> : null}
-        <Card padded={false}>
+        <Rows>
           {drafts.length ? (
-            drafts.map((d, i) => (
-              <PressableScale key={d.id} testID={`draft-${d.docType}-${d.status}`} accessibilityRole="button" accessibilityLabel={t(`copilot.doc_${d.docType}`)} onPress={() => router.push(`/clinician/draft/${d.id}` as Href)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            drafts.map((d) => (
+              <PressableScale key={d.id} testID={`draft-${d.docType}-${d.status}`} accessibilityRole="button" accessibilityLabel={t(`copilot.doc_${d.docType}`)} onPress={() => router.push(`/clinician/draft/${d.id}` as Href)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="callout" weight="semibold">{t(`copilot.doc_${d.docType}`)}</Text>
                   <Text variant="caption" color="textSecondary">{formatDate(d.signedAt ?? d.createdAt, locale)}</Text>
@@ -165,11 +162,11 @@ export default function SharedPatient() {
               </PressableScale>
             ))
           ) : (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">—</Text>
             </View>
           )}
-        </Card>
+        </Rows>
       </Section>
 
       <SharedWounds patientId={p.patientId} allowed={p.woundsAllowed} />

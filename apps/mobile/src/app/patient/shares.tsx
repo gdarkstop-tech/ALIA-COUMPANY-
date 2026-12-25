@@ -10,8 +10,7 @@ import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Checkbox, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Text, type Tone } from '@/ui';
+import { Badge, Button, Card, Checkbox, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Text, type Tone } from '@/ui';
 import { woundErrorKey } from '@/features/wounds/hooks';
 
 const STATUS_TONE: Record<string, Tone> = { ACTIVE: 'success', REVOKED: 'neutral', EXPIRED: 'neutral' };
@@ -19,7 +18,6 @@ const STATUS_TONE: Record<string, Tone> = { ACTIVE: 'success', REVOKED: 'neutral
 /** Who can read this profile's record, and the notes clinicians signed. */
 export default function Shares() {
   const { t, locale } = useI18n();
-  const { colors } = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
   const { data: patients, active, setActive, isPending } = useActivePatient();
@@ -34,10 +32,10 @@ export default function Shares() {
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
       <Section title={t('shares.activeTitle')} action={<Button label={t('shares.findClinician')} variant="ghost" size="sm" fullWidth={false} icon="search" onPress={() => router.push('/patient/care')} />}>
         {shares.error ? <ErrorState message={t(errorKey(shares.error))} onRetry={() => void shares.refetch()} /> : null}
-        <Card padded={false}>
+        <Rows>
           {shares.data?.length ? (
-            shares.data.map((s, i) => (
-              <View key={s.id} testID={`share-${s.providerName}`} style={{ padding: spacing.lg, gap: spacing.xs, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            shares.data.map((s) => (
+              <View key={s.id} testID={`share-${s.providerName}`} style={{ paddingVertical: spacing.lg, gap: spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{s.providerName ?? '—'}</Text>
                   <Badge label={t(`shares.status_${s.status}`)} tone={STATUS_TONE[s.status]} />
@@ -60,11 +58,11 @@ export default function Shares() {
               </View>
             ))
           ) : (
-            <View style={{ padding: spacing.lg }}>
+            <View style={{ paddingVertical: spacing.lg }}>
               <Text variant="footnote" color="textTertiary">{t('shares.none')}</Text>
             </View>
           )}
-        </Card>
+        </Rows>
       </Section>
 
       {wounds.error ? <Notice tone="danger" body={t(woundErrorKey(wounds.error))} /> : null}

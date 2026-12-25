@@ -156,7 +156,8 @@ export function Pad({ width, height, cut = width * 0.2, foot = width * 0.12, chi
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <PadCloth width={width} height={height} cut={cut} foot={foot} />
-      {children}
+      {/* In its own view: the browser paints a bare icon under the cloth. */}
+      <View>{children}</View>
     </View>
   );
 }

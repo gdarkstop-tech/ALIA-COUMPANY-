@@ -13,12 +13,12 @@ export const RANGE_TONE: Record<LabRangeStatus, Tone> = { LOW: 'warning', HIGH: 
  * One result row. The value, unit, range and flag are shown exactly as read (or typed); the range
  * chip compares only with the printed range. Rows still to check offer confirm / correct / reject.
  */
-export function LabResultRow({ result, onConfirm, onCorrect, onReject, busy, first }: { result: LabResult; onConfirm?: () => void; onCorrect?: () => void; onReject?: () => void; busy?: boolean; first?: boolean }) {
+export function LabResultRow({ result, onConfirm, onCorrect, onReject, busy }: { result: LabResult; onConfirm?: () => void; onCorrect?: () => void; onReject?: () => void; busy?: boolean }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const pending = result.reviewStatus === 'PENDING_REVIEW';
   return (
-    <View testID={`lab-row-${result.testName}`} style={{ gap: spacing.sm, padding: spacing.lg, borderTopWidth: first ? 0 : 1, borderTopColor: colors.divider }}>
+    <View testID={`lab-row-${result.testName}`} style={{ gap: spacing.sm, paddingVertical: spacing.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="callout" weight="semibold">{result.testName}</Text>

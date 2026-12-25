@@ -25,7 +25,7 @@ function RoleDoor({ role, held, onPress }: { role: SelfSelectableRole; held: boo
         <View style={{ minHeight: 104, justifyContent: 'flex-end', gap: spacing.xs, paddingEnd: spacing['3xl'] }}>
           <Text variant="title1">{t(`roles.${role}`)}</Text>
           <Text variant="callout" color="textSecondary">{t(`roles.${role}_desc`)}</Text>
-          {held ? <Text variant="footnote" weight="medium">{t('family.activeNow')}</Text> : null}
+          {held ? <Text variant="footnote" weight="medium">{t('roles.held')}</Text> : null}
         </View>
         <View style={{ position: 'absolute', end: spacing.lg, bottom: 0 }}>
           <Icon name="chevron-right" />

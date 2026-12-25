@@ -10,7 +10,7 @@ import { errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, Divider, EmptyState, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Screen, Section, Switch, Text } from '@/ui';
+import { Button, Card, EmptyState, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text } from '@/ui';
 
 /** Patient health assistant: availability and weekly allowance come from the server, never the app. */
 export default function AssistantHome() {
@@ -117,16 +117,11 @@ export default function AssistantHome() {
       {unavailableReason !== 'FEATURE_DISABLED' ? (
         <Section title={t('assistant.conversations')}>
           {conversations.data?.length ? (
-            <Card padded={false}>
-              <View style={{ paddingHorizontal: spacing.lg }}>
-                {conversations.data.map((c, i) => (
-                  <View key={c.id}>
-                    {i ? <Divider /> : null}
-                    <ListRow testID={`assistant-conversation-${i}`} icon="message-circle" title={c.title} subtitle={formatDate(c.updatedAt, locale)} onPress={() => router.push({ pathname: '/patient/assistant/[id]', params: { id: c.id } })} />
-                  </View>
-                ))}
-              </View>
-            </Card>
+            <Rows>
+              {conversations.data.map((c, i) => (
+                <ListRow key={c.id} testID={`assistant-conversation-${i}`} icon="message-circle" title={c.title} subtitle={formatDate(c.updatedAt, locale)} onPress={() => router.push({ pathname: '/patient/assistant/[id]', params: { id: c.id } })} />
+              ))}
+            </Rows>
           ) : (
             <Card>
               <EmptyState compact icon="message-circle" title={t('assistant.conversations')} body={t('assistant.empty')} />

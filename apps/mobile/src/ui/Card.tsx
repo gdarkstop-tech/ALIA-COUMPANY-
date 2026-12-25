@@ -8,7 +8,6 @@ type Props = {
   children: ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
-  padded?: boolean;
   /** `hero`: solid navy, for the ONE card that leads a screen. Its content switches to light by itself. */
   tone?: 'surface' | 'muted' | 'primary' | 'accent' | 'hero';
   testID?: string;
@@ -16,15 +15,13 @@ type Props = {
 };
 
 /**
- * A flat sheet on the paper: a hairline, no shadow. `padded={false}` holds a list of rows that bring their own side
- * padding; a list needs no box, so it is drawn straight on the page and lines up with the text around it.
+ * A flat sheet on the paper: a hairline, no shadow. For one thing that stands out; a list needs no box and goes in
+ * `Rows`, straight on the page.
  */
-export function Card({ children, onPress, style, padded = true, tone = 'surface', testID, accessibilityLabel }: Props) {
+export function Card({ children, onPress, style, tone = 'surface', testID, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const bg = { surface: colors.surface, muted: colors.surfaceMuted, primary: colors.primarySoft, accent: colors.accentSoft, hero: heroColors.background }[tone];
-  const base: ViewStyle = padded
-    ? { backgroundColor: bg, borderRadius: radii.lg, padding: spacing.xl, borderWidth: 1, borderColor: tone === 'surface' ? colors.border : 'transparent' }
-    : { marginHorizontal: -spacing.lg };
+  const base: ViewStyle = { backgroundColor: bg, borderRadius: radii.lg, padding: spacing.xl, borderWidth: 1, borderColor: tone === 'surface' ? colors.border : 'transparent' };
   const content = tone === 'hero' ? <HeroTheme>{children}</HeroTheme> : children;
   if (onPress) {
     return (
