@@ -1,6 +1,6 @@
 'use client';
 import { COMMERCE_BRAND } from '@ghayarly/shared';
-import { brandConfig } from '@ghayarly/tokens';
+import { brandConfig, iconPaths, type IconGlyph } from '@ghayarly/tokens';
 import { useI18n } from './Providers';
 
 /**
@@ -13,6 +13,15 @@ export function TetraSolLogo({ height = 24, variant = 'wordmark', testId }: { he
     <span className="tetrasol-logo" data-testid={testId}>
       <img src={variant === 'full' ? '/brand/tetrasol-logo.png' : '/brand/tetrasol-wordmark.png'} alt="TetraSol" style={{ height }} />
     </span>
+  );
+}
+
+/** The app's own outline icons (packages/tokens/src/icons.ts). Decorative: the label is next to it. */
+export function Icon({ name, size = 20 }: { name: IconGlyph; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={(1.5 * 24) / size} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
+      <path d={iconPaths[name]} />
+    </svg>
   );
 }
 
@@ -34,24 +43,20 @@ export function BrandLoader({ size = 48, label }: { size?: number; label?: strin
 }
 
 /**
- * The official Dress My Wound wordmark (vector files from scripts/brand/generate-assets.ts). The
- * artwork itself is tagline-free; the console subtitle is live, localised text under it and is used
- * in this admin console only — never on patient-facing screens.
- *
- * `onInverse`: placed on the inverse surface (the sidebar: navy in light mode, pale in dark mode).
- * Otherwise it sits on the page surface. Each case picks the lettering colour per colour scheme.
+ * The name غير لي with Dress My Wound on its gauze (vector files from scripts/brand/generate-assets.mts). `onNavy`: on the
+ * menu, which is navy in both colour schemes. Otherwise it sits on the page and its lettering follows the scheme. The
+ * subtitle under it is live text and is used in this console only.
  */
-export function DmwWordmark({ width = 220, onInverse = false, subtitle = false, testId }: { width?: number; onInverse?: boolean; subtitle?: boolean; testId?: string }) {
+export function BrandLockup({ width = 200, onNavy = false, testId }: { width?: number; onNavy?: boolean; testId?: string }) {
   const { t } = useI18n();
-  const darkLettering = '/brand/dmw-wordmark.svg'; // for light surfaces
-  const lightLettering = '/brand/dmw-wordmark-inverse.svg'; // for dark surfaces
+  const name = `${brandConfig.product.nameEn} | ${brandConfig.product.nameAr}`;
   return (
-    <div className="dmw-lockup" style={{ width }} data-testid={testId}>
+    <div className="brand-lockup" data-testid={testId}>
       <picture>
-        <source srcSet={onInverse ? darkLettering : lightLettering} media="(prefers-color-scheme: dark)" />
-        <img src={onInverse ? lightLettering : darkLettering} alt={`${brandConfig.product.nameEn} | ${brandConfig.product.nameAr}`} width={width} />
+        {onNavy ? null : <source srcSet="/brand/name-inverse.svg" media="(prefers-color-scheme: dark)" />}
+        <img src={onNavy ? '/brand/name-inverse.svg' : '/brand/name.svg'} alt={name} width={width} />
       </picture>
-      {subtitle ? <div className="dmw-subtitle">{t('admin.consoleSubtitle')}</div> : null}
+      <div className="brand-subtitle">{t('admin.consoleSubtitle')}</div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppointmentRow } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
+import { activeExperience, useMe } from '@/providers/session';
 import { Button, EmptyState, ErrorState, Header, LoadingScreen, Rows, Screen, Segmented } from '@/ui';
 
 const SCOPES = ['requests', 'upcoming', 'past'] as const;
@@ -11,12 +12,13 @@ const SCOPES = ['requests', 'upcoming', 'past'] as const;
 export default function ClinicianAppointments() {
   const { t } = useI18n();
   const router = useRouter();
+  const isNurse = activeExperience(useMe().data) === 'NURSE';
   // In the address, so the home screen can open the part it speaks of.
   const asked = useLocalSearchParams<{ scope?: string }>().scope;
   const scope = SCOPES.find((s) => s === asked) ?? 'requests';
   const q = useQuery({ queryKey: ['appointments', 'provider', scope], queryFn: () => api.appointments.mine(scope) });
   return (
-    <Screen testID="clinician-appointments" header={<Header title={t('booking.myAppointments')} />}>
+    <Screen testID="clinician-appointments" header={<Header title={t(isNurse ? 'nav.visits' : 'nav.appointments')} />}>
       <Segmented
         value={scope}
         onChange={(s) => router.setParams({ scope: s })}

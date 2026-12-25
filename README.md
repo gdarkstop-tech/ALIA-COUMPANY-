@@ -106,7 +106,7 @@ cd apps/mobile && APP_VARIANT=production EXPO_PUBLIC_API_URL=https://api.example
 bash scripts/release/verify-android.sh apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 
 pnpm release:check        # brand spelling, store metadata limits, icons, native config, no committed keys
-pnpm brand:assets         # regenerate the PROVISIONAL icon / splash / store graphics
+pnpm brand:assets         # regenerate the icon / splash / favicons / store graphics
 pnpm --filter @ghayarly/api review:seed   # App Store / Play review accounts (isolated synthetic data)
 pnpm --filter @ghayarly/site build        # public support / privacy / delete-account pages
 ```

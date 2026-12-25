@@ -17,6 +17,7 @@ export function Chip({ label, selected, onPress, icon, testID }: { label: string
         alignItems: 'center',
         gap: 6,
         minHeight: 44,
+        maxWidth: '100%',
         paddingHorizontal: spacing.lg,
         borderRadius: radii.md,
         // Selected = filled with the role colour, never a clinical colour.
@@ -26,7 +27,7 @@ export function Chip({ label, selected, onPress, icon, testID }: { label: string
       }}
     >
       {icon ? <Icon name={icon} size={16} tint={selected ? colors.textOnPrimary : colors.textSecondary} /> : null}
-      <Text variant="footnote" weight="medium" style={{ color: selected ? colors.textOnPrimary : colors.text }}>
+      <Text variant="footnote" weight="medium" style={{ flexShrink: 1, color: selected ? colors.textOnPrimary : colors.text }}>
         {label}
       </Text>
     </PressableScale>

@@ -31,7 +31,7 @@ export function AdSlot({ placement }: { placement: PromotionPlacement }) {
         <AdPanel ad={ad} />
       </Animated.View>
       {data.length > 1 ? (
-        <PressableScale testID="ad-next" accessibilityRole="button" accessibilityLabel={`${t('ads.next')}. ${t('ads.position', { n: at + 1, count: data.length })}`} onPress={() => setTurn(at + 1)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, alignSelf: 'center', paddingHorizontal: spacing.lg, marginBottom: -spacing.md }}>
+        <PressableScale testID="ad-next" accessibilityRole="button" accessibilityLabel={`${t('ads.next')}. ${t('ads.position', { n: at + 1, count: data.length })}`} onPress={() => setTurn(at + 1)} style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, alignSelf: 'center', paddingHorizontal: spacing.lg, marginBottom: -spacing.md }}>
           {data.map((a, i) => (
             <Nuqta key={a.id} size={i === at ? 10 : 7} color={i === at ? 'accent' : 'borderControl'} />
           ))}

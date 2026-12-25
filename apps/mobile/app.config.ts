@@ -64,10 +64,8 @@ const withReleaseHardening: ConfigPlugin = (cfg) =>
     return c;
   });
 
-/** canvas / night: the app's own page colours (packages/tokens), so the splash hands over without a flash. */
-const BRAND = { navy: '#0A1D3D', canvas: '#F7F4EC', night: '#101820' } as const;
-/** Soft cream of the official Dress My Wound glass icon (adaptive-icon background fallback colour). */
-const DMW_CREAM = '#FFF7EE';
+/** The navy of the icon and of the opening (heroColors in packages/tokens), so the splash hands over without a flash. */
+const NAVY = '#0A1D3D';
 
 /**
  * Realtime voice (ADR 0010) ships only in development and preview builds until it is approved for
@@ -119,7 +117,7 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
   },
   ios: {
     bundleIdentifier: appId,
-    // Official glass icon (scripts/brand/generate-assets.ts): light, dark and tinted home-screen appearances.
+    // The dressed hand (scripts/brand/generate-assets.mts): light, dark and tinted home-screen appearances.
     icon: { light: './assets/icon.png', dark: './assets/icon-ios-dark.png', tinted: './assets/icon-ios-tinted.png' },
     // iPhone only until iPad layouts are designed and tested.
     supportsTablet: false,
@@ -172,7 +170,7 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
       backgroundImage: './assets/adaptive-icon-background.png',
       // Android 13+ themed icons.
       monochromeImage: './assets/adaptive-icon-monochrome.png',
-      backgroundColor: DMW_CREAM,
+      backgroundColor: NAVY,
     },
     // Medical data must not leave the device through Android cloud backup.
     allowBackup: false,
@@ -267,14 +265,12 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
     [
       'expo-splash-screen',
       {
-        // Android 12+ shows the splash icon inside a circle: the emblem alone, sized to stay inside it.
+        // The dressed hand on navy, in both schemes: the app's own opening starts on the same page. Android 12+ keeps only a
+        // circle of this picture, and the hand is sized to stay inside it.
         image: './assets/splash-icon.png',
         imageWidth: 168,
         resizeMode: 'contain',
-        backgroundColor: BRAND.canvas,
-        dark: { image: './assets/splash-icon.png', backgroundColor: BRAND.night },
-        // iOS has no mask: the tagline-free wordmark, with light lettering in dark mode.
-        ios: { image: './assets/splash-wordmark.png', imageWidth: 260, dark: { image: './assets/splash-wordmark-dark.png', backgroundColor: BRAND.night } },
+        backgroundColor: NAVY,
       },
     ],
   ],

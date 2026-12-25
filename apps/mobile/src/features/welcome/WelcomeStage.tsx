@@ -27,9 +27,9 @@ export function WelcomeStage({ words, laid, bar, actions, testID }: { words: boo
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const column = Math.min(width, 440);
-  // The letter takes the room that is left. On a very short screen it stops shrinking and the page scrolls.
+  // The letter takes the room that is left, so the buttons stay in view. Below 200 (a phone on its side) the page scrolls.
   const room = height - insets.top - insets.bottom - BAR - ACTIONS - spacing.xl * 2;
-  const w = Math.min(column, Math.max(300, (room / letterHeight(locale, 390)) * 390));
+  const w = Math.min(column, Math.max(200, (room / letterHeight(locale, 390)) * 390));
   const s = w / 390;
   return (
     <HeroTheme>

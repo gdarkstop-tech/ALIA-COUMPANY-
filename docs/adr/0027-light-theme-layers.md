@@ -1,6 +1,6 @@
 # ADR 0027 — Light theme: cool canvas, white cards, one navy card
 
-- Status: accepted (2026-12-25), after the owner reported that the light theme looks very bad.
+- Status: superseded by ADR 0029 (accepted and replaced on 2026-12-25).
 - Code: `packages/tokens/src/index.ts` (`lightColors`, `heroColors`), `apps/mobile/src/providers/theme.tsx` (`HeroTheme`),
   `apps/mobile/src/ui/Card.tsx`, `Pressable.tsx`.
 - Tests: `packages/tokens/test/contrast.test.ts` (WCAG pairs of light, dark and navy card; separation of the layers).

@@ -1,8 +1,8 @@
 # Brand identity (as implemented): Dress My Wound | غير لي
 
-Verified on: 2026-10-15 · Dress My Wound identity (§4.2, §11) updated and re-verified on 2026-10-28
+Verified on: 2026-10-15 · visual identity (§1.7, §1.8, §1.12, §4.2, §5–§8, §11) rewritten on 2026-12-25 for the mark drawn for this project
 
-> **The brand system is PROVISIONAL, and the app is not ready for submission.** No official Alia Group or TetraSol brand guidelines or colour specifications have been supplied. `packages/tokens/src/brand.ts` holds `status: 'PROVISIONAL'`. **The TetraSol logo file was supplied on 2026-10-28** and is rendered as supplied in TetraSol contexts (§4.1), together with the supplied orange swirl as the loading indicator; **no Alia Group logo exists**, so that name appears only as plain text. **The Dress My Wound product identity (emblem + wordmark) was supplied on 2026-10-28** as two reference images; it is vectorised and drives the app icons, splash, store graphics and in-app wordmark (§4.2). The original vector handoff archive was **not** received. Nothing has been tested on a physical or virtual device. Overall release status is in [RELEASE_STATUS.md](RELEASE_STATUS.md), which the lead engineer maintains.
+> **The app is not ready for submission.** The Dress My Wound mark, icon and colours were drawn for this project and **approved by the project owner in December 2026** (§4.2, [ADR 0029](../adr/0029-visual-identity-gauze.md)). They replace the emblem supplied on 2026-10-28, which is kept as an archive. **No trademark search has been done.** No official Alia Group or TetraSol guidelines have been supplied, so `packages/tokens/src/brand.ts` still holds `status: 'PROVISIONAL'`. The TetraSol logo file was supplied on 2026-10-28 and is rendered as supplied (§4.1); no Alia Group logo exists, so that name is plain text. Nothing has been tested on a physical or virtual device. Overall release status is in [RELEASE_STATUS.md](RELEASE_STATUS.md).
 
 Companion documents: [APPLE_APP_STORE_CHECKLIST.md](APPLE_APP_STORE_CHECKLIST.md) · [GOOGLE_PLAY_CHECKLIST.md](GOOGLE_PLAY_CHECKLIST.md) · [evidence/STORE_REQUIREMENTS_EVIDENCE.md](evidence/STORE_REQUIREMENTS_EVIDENCE.md)
 
@@ -35,12 +35,12 @@ Companion documents: [APPLE_APP_STORE_CHECKLIST.md](APPLE_APP_STORE_CHECKLIST.md
 | 1.4 | Store listing names and keywords (`store/metadata/en.json` en-GB, `ar.json`) | `STORE_METADATA_READY` · `NEEDS_ACCOUNT_ACTION` · `NEEDS_STORE_REVIEW` | verified by automated test (`scripts/release/check.ts`: name/title ≤ 30, keywords contain no app or company names) |
 | 1.5 | Brand hierarchy: product primary, Alia Group as endorsement, TetraSol only for commerce (§3) | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (usage rules) | verified by config inspection; TetraSol-only catalogue verified by automated test (`apps/api/test/rls.test.ts`, "TetraSol-only commerce") |
 | 1.6 | TetraSol logo rendered from the supplied file in TetraSol contexts only; Alia Group as plain text (§4, §4.1) | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (TetraSol usage guidelines; Alia Group logo) | verified by config inspection; provisional flag verified by automated test (`packages/tokens/test/contrast.test.ts`, "is explicitly marked provisional…") |
-| 1.7 | Product mark / app icon: **official Dress My Wound artwork** (supplied 2026-10-28), traced to vectors; iOS light/dark/tinted, Android adaptive + themed, splash, store graphics (§4.2, §11) | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (original vector files; brand-owner sign-off of the traced vectors and renders) | verified by automated test (`scripts/release/check.ts`: sizes, alpha, 66 dp safe zone, splash circle; `packages/tokens/test/dmw.test.ts`); verified by native build inspection (`expo prebuild`, 2026-10-28) |
-| 1.8 | Colour tokens (navy, orange, stone, brass) with WCAG 2.2 AA pairs (§5) | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (official colour specs) | verified by automated test (`packages/tokens/test/contrast.test.ts`, 43 tests); rendered contrast verified by automated test (`e2e/tests/a11y.spec.ts`, Expo **web** only) |
+| 1.7 | Product mark / app icon: gauze-lettered `غير لي` and the dressed hand, drawn for this project; iOS light/dark/tinted, Android adaptive + themed, splash, store graphics (§4.2, §11) | `CODE_READY` · `NEEDS_LEGAL_APPROVAL` (trademark search) | approved by the owner 2026-12-25; formats verified by automated test (`scripts/release/check.ts`: sizes, alpha, 66 dp safe zone, splash circle); **not verified** on a device |
+| 1.8 | Colour tokens (navy, orange, ivory, brass) with WCAG 2.2 AA pairs, a light and a dark theme, and one wall per role (§5) | `CODE_READY` | verified by automated test (`packages/tokens/test/contrast.test.ts`); rendered contrast verified by automated test (`e2e/tests/a11y.spec.ts`, Expo **web** only) |
 | 1.9 | Orange usage rule (§6) | `CODE_READY` (convention) | verified by config inspection; accent ≠ clinical colours verified by automated test (`packages/tokens/test/contrast.test.ts`) |
 | 1.10 | Separate clinical status scale (§5.3) | `CODE_READY` | verified by automated test (`packages/tokens/test/contrast.test.ts`) |
-| 1.11 | Alia Group architectural language kept extremely subtle (§7) | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (motif approval) | verified by config inspection |
-| 1.12 | Typography: IBM Plex Sans Arabic; Dynamic Type up to 1.8× (§8) | `CODE_READY` | verified by config inspection; Dynamic Type **not verified** |
+| 1.11 | No architectural or folkloric ornament; the only motif is gauze (§7) | `CODE_READY` | verified by config inspection |
+| 1.12 | Typography: Alyamama in the app, the admin console and the site; Dynamic Type up to 1.8× (§8) | `CODE_READY` | verified by config inspection; Dynamic Type **not verified** |
 | 1.13 | RTL/LTR switching (§9) | `CODE_READY` | verified by automated test (`e2e/tests/a11y.spec.ts` asserts `dir=rtl`; Arabic RTL flow; Expo **web**); native RTL **not verified** |
 | 1.14 | Reduced motion through Reanimated `ReducedMotionConfig` (§10) | `CODE_READY` | verified by config inspection; native behaviour **not verified** |
 | 1.15 | Store screenshots (final, EN + AR, native captures) | `NEEDS_OFFICIAL_ASSETS` | not verified (none exist) |
@@ -110,7 +110,7 @@ Rules as implemented:
 | `aliaGroupLogo` | `null` | No official file supplied. The name renders as text. **No logo is drawn or imitated.** | `NEEDS_OFFICIAL_ASSETS` |
 | `tetrasolLogo` | `store/assets/official/tetrasol/tetrasol-logo-supplied.png` | Supplied by the project owner, 2026-10-28. Rendered as supplied (backdrop removed only) — see §4.1 | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (usage guidelines) |
 | `loaderArtwork` | `store/assets/official/tetrasol/loader-swirl-supplied.png` | Orange swirl supplied with the logo as the loading-indicator reference | `CODE_READY` |
-| `productMark` / `productMarkSource` | `'OFFICIAL'` / `store/assets/official/dmw/reference` | Dress My Wound emblem and wordmark supplied 2026-10-28, vectorised — see §4.2 | `CODE_READY` · `NEEDS_OFFICIAL_ASSETS` (original vector files) |
+| `productMark` / `productMarkSource` | see `packages/tokens/src/brand.ts` | Gauze-lettered name and dressed hand, drawn for this project — see §4.2 | `CODE_READY` · `NEEDS_LEGAL_APPROVAL` (trademark search) |
 | `corporate.officialAssetsReceived` / `commerce.officialAssetsReceived` | `false` / `false` | | `NEEDS_OFFICIAL_ASSETS` |
 
 ### 4.1 TetraSol logo and loader (supplied 2026-10-28)
@@ -121,22 +121,16 @@ Rules as implemented:
 - **Loader.** `BrandLoader` (mobile: Reanimated rotation, 1.4 s per turn; admin: CSS) replaces screen-level loading (`LoadingScreen`), the app start screen, the assistant's "thinking" row, document reading, health-summary and clinical-draft generation, and admin loading states. With Reduce Motion on, it stays still and breathes. Small in-button spinners stay native.
 - **Pending:** TetraSol brand-owner confirmation of these usages and of the derived wordmark crop (`NEEDS_OFFICIAL_ASSETS`, usage guidelines).
 
-### 4.2 Dress My Wound identity (supplied 2026-10-28)
+### 4.2 Dress My Wound identity (drawn for this project, approved 2026-12-25)
 
-- **Received.** Two images attached by the project owner: the brand usage board (glass icon, light/dark/brand-colour/mono variants, palette) and the full wordmark with the console subtitle. Stored unchanged in `store/assets/official/dmw/reference/` with their SHA-256 (README there). **`DMW_Brand_Handoff.zip` (named in the request) was not received** — no original vector, font or icon file exists in the repository.
-- **Vectorised, not redrawn.** `scripts/brand/trace-dmw-reference.py` (`pnpm brand:trace`) separates the board colours (orange, medical silver, navy) at 4× supersampling and traces each with potrace into `packages/tokens/src/dmw-artwork.ts`. Proportions, gaps and letterforms are those of the reference. Limit: the source is a ~1.7k px raster, so very fine detail is as precise as the image allows; replace the paths with the original vectors when they arrive.
-- **One painter for every surface.** `packages/tokens/src/dmw.ts` applies the board colours (Primary Orange `#F97316`, Text/Dark `#1F2937`, Medical Silver `#9CA3AF`) with the reference's shading, and emits the SVG used by the asset generator, the app (`react-native-svg` `SvgXml`) and the admin console (static SVG files).
-- **Two distinct assets:**
-  - *External app icon* — the emblem only (cross, heart, ECG, leaf), **no text**, on a soft glass surface. Centred on its bounding box and scaled uniformly (never stretched or cropped); see §11 for every file. Android layers keep the emblem inside a 27 dp radius (66 dp safe zone = 33 dp), checked by `scripts/release/check.ts`.
-  - *Internal wordmark* — emblem + "Dress My Wound", tagline-free: welcome (`Lockup`), sign in / sign up (`Header brand`), consent (`Lockup compact`), account footer ("about": wordmark + version), iOS splash. On dark surfaces "Dress My" turns soft white `#F8FAFC`; "Wound" stays orange.
-  - *Console subtitle* — "Operations & clinical review console" is **live, localised text** under the wordmark in the admin console only (sidebar, sign-in), uppercase with flanking rules in English; never on patient-facing screens and never inside the artwork.
-- **Arabic.** No Arabic is added to the artwork. غير لي is set as text under the wordmark (`Lockup`, larger when the app is in Arabic); the artwork keeps its left-to-right reading in RTL layouts (`direction: 'ltr'` on the mark only).
-- **Unchanged on purpose.** The app's UI colour tokens (§5), the TetraSol logo and loader (§4.1) and the welcome hero ornament (§7) are not modified by this change.
-- **Placeholder removed.** The arch + care-cross placeholder mark, `apps/admin/public/mark.png` and `store/assets/shared/mark.svg` are gone; `geometry.ts` remains for the welcome hero ornament.
-
-**Documentation gaps found while verifying (config inspection):**
-- The comment in `packages/tokens/src/brand.ts` mentions a `PartnerName` component in `apps/mobile/src/ui/brand`. **No such component exists.** The partner names render as ordinary i18n text.
-- (Resolved 2026-10-28.) `brand.ts` and the generator no longer refer to the non-existent `store/assets/PLACEHOLDER_ASSETS.md`; §11 is the asset inventory.
+- **Origin.** The owner rejected the emblem supplied on 2026-10-28 and asked for a mark that says "wound dressing" at first sight, built from both names in dark blue and orange. `scripts/brand/build-mark.py` builds it from letter outlines and gauze strips into `packages/tokens/src/mark-artwork.ts`; `mark.ts` paints it for every surface. No stock artwork is used.
+- **Two forms:**
+  - *The name*: `غير لي` with a strip of orange gauze that carries "Dress My Wound". Used on sign-in, sign-up, consent, the account footer, the admin console, the site and the Play feature graphic. On dark surfaces the letters turn ivory; the gauze stays orange.
+  - *The dressed hand*: the app icon, splash, favicons and the opening. No text.
+- **Opening.** The app opens on the letter غ (D in English) with the dressed hand; the hand gives way to the sentence and the two buttons.
+- **Arabic** is part of the mark, not text set beside it. The mark never mirrors with the layout direction.
+- **Archive.** The 2026-10-28 references stay in `store/assets/official/dmw/reference/`. Nothing uses them.
+- **Open:** trademark search; the mark on real devices and in print.
 
 ---
 
@@ -144,30 +138,18 @@ Rules as implemented:
 
 Defined in `packages/tokens/src/brand.ts` (core hues) and `packages/tokens/src/index.ts` (palette, light and dark themes, `semanticColors()`). Components consume semantic tokens only. The admin console gets the same tokens as CSS variables through `cssVariables()`. `apps/site/build.ts` reads `brandConfig.hues` directly.
 
-### 5.1 Core hues: PROVISIONAL
+### 5.1 Core hues
 
-These are design-team choices that follow the written direction. They are **not official**.
-
-| Hue | Value | Direction | Role |
-|---|---|---|---|
-| navy | `#0A1F3D` | TetraSol: deep navy | Structure: headers, primary actions, active navigation, the hero, the icon background |
-| orange | `#EE6B1F` | TetraSol: signature orange | Deliberate highlights only (§6) |
-| stone | `#FAF7F2` | Alia Group: warm limestone | Canvas (light), splash background |
-| brass | `#A8844E` | Alia Group: brushed brass | Hairlines, ornament, the endorsement line |
-
-### 5.2 Key semantic roles
-
-| Token | Light | Dark |
+| Hue | Value | Role |
 |---|---|---|
-| `primary` (structural, navy) | `#102A4C` | `#C9D7EC` |
-| `accent` (orange) | `#EE6B1F` | `#F5863F` |
-| `textOnAccent` | `#0A1F3D` (navy) | `#07152A` |
-| `accentText` / `accentSoft` | `#9A3D0C` / `#FEF3EA` | `#F9A66E` / `#2A1A10` |
-| `brass` (text-safe brass) / `ornament` | `#8A6A3B` / `#C2A16A` | `#D9C29A` / `#A8844E` |
-| `heroBackground` / `heroText` | `#0A1F3D` / `#F7F3EC` | `#0A1B33` / `#F7F3EC` |
-| `background` (canvas) / `surface` | `#FAF7F2` / `#FFFFFF` | `#07152A` / `#0D2140` |
+| navy | `#0A1D3D` | Text and structure, the doctor's wall, every dark ground, the icon |
+| orange | `#F26A1B` | Gauze: the main action, where you are, the nurse's wall |
+| ivory (`stone`) | `#F7F4EC` | Paper in the light theme, the patient's wall |
+| brass | `#A8844E` | Hairlines |
 
-Text on orange is **navy, never white**. By the WCAG formula, white on `#EE6B1F` is about 3.1:1, which fails the 4.5:1 body-text minimum. This figure was computed for this document; no test asserts it. The tested pair is `textOnAccent` on `accent`.
+### 5.2 Semantic roles
+
+Values live in `packages/tokens/src/index.ts` (`lightColors`, `darkColors`, `heroColors`, role walls) and are not repeated here. Rules: text on orange is navy, never white; orange text on paper uses `accentText`; the dark theme is one family of navy with orange as the only other colour; notices keep their colour in the icon and the title.
 
 ### 5.3 Clinical status scale: separate from the brand
 
@@ -190,41 +172,17 @@ Text on orange is **navy, never white**. By the WCAG formula, white on `#EE6B1F`
 
 ---
 
-## 6. Orange (accent) usage rule
+## 6. Orange usage rule
 
-**Rule.** Orange is reserved for **the one hero call-to-action on a screen, selections, progress and the active-tab indicator**. It is **never** used for clinical warnings: those use the separate amber and red scale (§5.3). The rule appears in comments (`Button.tsx`, `Chip.tsx`, `TabBar.tsx`, `packages/tokens/src/index.ts`). No lint rule enforces it. The only automated guard is the token test that keeps accent distinct from warning and danger.
+Orange means gauze. It has three uses: **the one main action of a screen, where you are (active tab, selected segment), and what is switched on**. It is never a clinical warning: those use the separate scale (§5.3), always with a word or an icon. The token test keeps orange distinct from warning and danger; the rest is a convention (`docs/design/MAQAM.md`).
 
-| Use | Where (config inspection) | Within the rule? |
-|---|---|---|
-| Hero CTA (`Button variant="accent"`) | `welcome.tsx` "Create an account"; `consent.tsx` accept button | Yes: one per screen |
-| Selection | `Chip` (selected), `Checkbox`, radio cards (`clinician/(tabs)/availability.tsx`, `patient/product/[slug].tsx`), `Switch` track colour (privacy, availability, services, family-add) | Yes |
-| Progress | Onboarding step bar (`onboarding/patient.tsx`) | Yes |
-| Active indicator | Tab bar indicator (`features/TabBar.tsx`); `Segmented` indicator | Yes. The tab icon tint stays navy. |
-| Focus ring | `focusRing` = orange | Accessibility affordance |
-| Current-plan border | `settings/subscription.tsx` | Selection-like |
-| Brand highlight (soft) | `Card tone="accent"` and `Badge tone="accent"` on the patient-home assistant card; `Badge tone="accent"` for the `CAREGIVER` family access level | Not a CTA or a clinical meaning. The brand owner should confirm it. |
-| **Open:** several orange "Subscribe" buttons | `settings/subscription.tsx` renders an accent button for **each** purchasable offer, so once store subscriptions are on there could be up to one per plan × period. Today none render: `billing.store_subscriptions` is off and there are no product IDs. | **No.** It breaks "one hero CTA". Fix before enabling purchases (open, not `CODE_READY`). |
+**Open:** `settings/subscription.tsx` renders a main button for each purchasable offer. None render today (`billing.store_subscriptions` is off). Fix before enabling purchases.
 
 ---
 
-## 7. Alia Group architectural language: EXTREMELY subtle
+## 7. Ornament
 
-Tokens are in `packages/tokens/src/index.ts` (`ornament`). Components are in `apps/mobile/src/ui/brand/Ornaments.tsx`.
-
-| Element | Token / value | Where it is used (config inspection) |
-|---|---|---|
-| Mashrabiya / khatam lattice, hero | `latticeOpacityHero: 0.05` (5%) | **Welcome hero only** (`app/welcome.tsx`); the Play feature graphic |
-| Lattice, light canvas | `latticeOpacityCanvas: 0.03` (3%) | Token and `Mashrabiya` default only. **No screen uses it today.** |
-| Pointed-arch hairline | `archStrokeOpacity: 0.35` (35%), 1 px, brass/ornament colour | Welcome hero frame around the `Lockup`; the feature graphic |
-| Arch fill | `rgba(247,243,236,0.03)` | Welcome hero; the feature graphic |
-| Brass rule (hairline with a lozenge) | 1 px | `Lockup` only, between the name and the endorsement |
-| Geometry | `archCrownRatio 0.42`, `latticeCell 28` | `geometry.ts`, shared with the asset generator |
-
-Rules:
-- Ornament **never sits behind clinical content, forms, lists or data**. Only `welcome.tsx` uses `Mashrabiya` and `ArchShape`. Config inspection by grep; no test enforces it.
-- Ornaments are decorative. They are hidden from screen readers (`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`, `aria-hidden`) and ignore touches (`pointerEvents="none"`).
-- **The app icon has no texture.**
-- Alia Group has not approved this interpretation of its architectural language: `NEEDS_OFFICIAL_ASSETS`.
+The lattice, arches and brass lozenge of the first version are gone at the owner's request. The only motif is gauze: a woven sweep across a wall, the strip on the main button, the band around a portrait, the active tab. It never sits behind small text, forms, tables or numbers, is hidden from screen readers and ignores touches.
 
 ---
 
@@ -232,8 +190,7 @@ Rules:
 
 | Item | Implementation | Status | Verification |
 |---|---|---|---|
-| Typeface | **IBM Plex Sans Arabic** 400/500/600/700, used for all mobile text (`typography.fontFamily`). Loaded with `useFonts` in `app/_layout.tsx` from `@expo-google-fonts/ibm-plex-sans-arabic` 0.4.2, whose package licence field reads `MIT AND OFL-1.1`. The admin loads the same TTFs through `next/font/local`. | `CODE_READY` | verified by config inspection |
-| `apps/site` | Uses a **system font stack** (`system-ui … "Noto Sans Arabic"`), not Plex | `CODE_READY` (inconsistency noted) | verified by config inspection |
+| Typeface | **Alyamama** 400/500/600/700 (SIL OFL 1.1), an Arabic-first family with Latin, used for all text in the app, the admin console (`next/font/local`) and the site. Letters inside the mark are outlines. | `CODE_READY` | verified by config inspection |
 | Type scale | display 32/44 · title1 26/38 · title2 21/31 · title3 18/27 · body 16/25 · callout 15/23 · footnote 13/20 · caption 12/18 · micro 11/16 (size/line-height, generous for Arabic glyphs) | `CODE_READY` | verified by config inspection |
 | Dynamic Type / font scale | The `Text` component honours the OS setting up to `maxFontSizeMultiplier: 1.8` | `CODE_READY` | **not verified**: no on-device run at 1.8× |
 | Arabic line metrics on Android 16 | [verified-official] For apps targeting API 36, `elegantTextHeight` is ignored and the taller Arabic metrics apply. https://developer.android.com/about/versions/16/behavior-changes-16. The project targets SDK 36, so Arabic text in buttons, chips, tab bars and inputs must not clip. | `CODE_READY` | **not verified** on device |
@@ -267,23 +224,19 @@ Rules:
 
 ## 11. Asset inventory
 
-All files below come from `pnpm brand:assets` (`scripts/brand/generate-assets.ts`, then `scripts/brand/flatten-icon.py`), rendered by Chromium directly from the vector artwork (§4.2) — nothing is upscaled from a bitmap. Formats were inspected on 2026-10-28 with PIL, the PNG header and `scripts/release/check.ts`. The artwork is the **official** Dress My Wound identity as supplied; the open item for all of them is brand-owner sign-off of the traced vectors and renders (`NEEDS_OFFICIAL_ASSETS`, original vector files).
+All files below come from `pnpm brand:assets` (`scripts/brand/generate-assets.mts`, then `scripts/brand/flatten-icon.py`), rendered by Chromium from the vector artwork (§4.2). Formats are checked by `scripts/release/check.ts`. None has been seen on a device.
 
 | File | Format | Purpose | Status | Verification |
 |---|---|---|---|---|
-| `apps/mobile/assets/icon.png` | 1024×1024, RGB (no alpha) | Light glass icon: Expo `icon`, iOS `ios.icon.light`, App Store icon | `CODE_READY` | verified by automated test (`scripts/release/check.ts`); verified by native build inspection (`AppIcon.appiconset`, prebuild) |
-| `apps/mobile/assets/icon-ios-dark.png` | 1024×1024, RGB | iOS dark appearance (deep-navy glass) | `CODE_READY` | verified by automated test; native build inspection (`appearances: dark`) |
-| `apps/mobile/assets/icon-ios-tinted.png` | 1024×1024, RGB | iOS tinted appearance (grayscale emblem on black) | `CODE_READY` | verified by automated test; native build inspection (`appearances: tinted`) |
-| `apps/mobile/assets/adaptive-icon.png` | 1024×1024, RGBA | Android adaptive foreground (emblem, 27 dp radius) | `CODE_READY` | verified by automated test (66 dp safe zone); native build inspection (`ic_launcher_foreground`, mdpi–xxxhdpi) |
-| `apps/mobile/assets/adaptive-icon-background.png` | 1024×1024, RGB | Android adaptive background (cream glass) | `CODE_READY` | verified by automated test; native build inspection |
-| `apps/mobile/assets/adaptive-icon-monochrome.png` | 1024×1024, RGBA | Android 13+ themed icon (white silhouette) | `CODE_READY` | verified by automated test (safe zone); native build inspection (`<monochrome>`) |
-| `apps/mobile/assets/splash-icon.png` | 1024×1024, RGBA | Android splash (emblem in its circle, `imageWidth 168` < 192 dp mask), light `#FAF7F2` / dark `#07152A` | `CODE_READY` | verified by automated test (fits its circle); native build inspection (`splashscreen_logo`, light + night) |
-| `apps/mobile/assets/splash-wordmark.png`, `splash-wordmark-dark.png` | 1200×354, RGBA | iOS splash: tagline-free wordmark (`imageWidth 260`), light / dark lettering | `CODE_READY` | verified by native build inspection (`SplashScreenLogo.imageset`, `image` + `dark_image`) |
-| `apps/mobile/assets/favicon.png`, `apps/admin/public/favicon.png` | 196×196, RGBA | Web / admin favicon (rounded glass tile) | `CODE_READY` | verified by config inspection |
-| `apps/admin/public/brand/dmw-wordmark.svg`, `dmw-wordmark-inverse.svg`, `dmw-emblem.svg` | SVG | Admin wordmark (lettering per surface and colour scheme) | `CODE_READY` | verified by screenshot inspection (Chromium, light + dark) |
-| `store/assets/google-play/icon-512.png` | 512×512, RGBA (32-bit) | Play store icon | `STORE_METADATA_READY` (format) | verified by automated test (`scripts/release/check.ts`) |
-| `store/assets/google-play/feature-graphic-1024x500.png` | 1024×500, RGB (24-bit) | Play feature graphic: light glass, wordmark, غير لي and "by Alia Group" as text | `STORE_METADATA_READY` (format) | verified by automated test (`scripts/release/check.ts`) |
-| `store/assets/official/dmw/exports/` | SVG + PNG up to 4096 px | High-resolution exports: icon light / dark / tinted / brand colour / mono (1024), emblem 2048, wordmark 4096 (+ inverse), console lockup 2400 | `CODE_READY` | verified by config inspection |
+| `apps/mobile/assets/icon.png` | 1024×1024, RGB (no alpha) | Dressed hand on navy: Expo `icon`, iOS light, App Store icon | `CODE_READY` | verified by automated test |
+| `apps/mobile/assets/icon-ios-dark.png`, `icon-ios-tinted.png` | 1024×1024, RGB | iOS dark and tinted appearances | `CODE_READY` | verified by automated test |
+| `apps/mobile/assets/adaptive-icon.png`, `adaptive-icon-background.png`, `adaptive-icon-monochrome.png` | 1024×1024 | Android adaptive layers and themed icon | `CODE_READY` | verified by automated test (66 dp safe zone) |
+| `apps/mobile/assets/splash-icon.png` | 1024×1024, RGBA | Splash on both systems and in both themes: the hand on navy, the same picture the opening starts from | `CODE_READY` | verified by automated test (fits its circle) |
+| `apps/mobile/assets/favicon.png`, `apps/admin/public/favicon.png` | 196×196, RGBA | Favicons | `CODE_READY` | verified by config inspection |
+| `apps/admin/public/brand/{name,name-inverse,hand,hand-inverse}.svg` | SVG | Admin console | `CODE_READY` | verified by screenshot inspection (Chromium, light + dark) |
+| `store/assets/google-play/icon-512.png` | 512×512, RGBA | Play store icon | `STORE_METADATA_READY` (format) | verified by automated test |
+| `store/assets/google-play/feature-graphic-1024x500.png` | 1024×500, RGB | Play feature graphic: the name on navy and one line of Arabic | `STORE_METADATA_READY` (format) | verified by automated test |
+| `store/assets/official/mark/` | SVG + PNG up to 4096 px | Exports for documents and print | `CODE_READY` | verified by config inspection |
 | Store screenshots | **none exist**. Drafts can be generated from the web harness (`e2e/tests/store-screenshots.spec.ts`, `STORE_SHOTS=1`, written to `store/screenshots/draft-web-harness/`, not committed) and must be replaced by native captures | — | `NEEDS_OFFICIAL_ASSETS` | not verified |
 
 **Asset requirements:**
@@ -306,8 +259,8 @@ All files below come from `pnpm brand:assets` (`scripts/brand/generate-assets.ts
 |---|---|---|---|---|
 | 1 | **Vector logos** (SVG or PDF) with clear-space, minimum-size and colour variants, plus written permission to use them in the app, the store listings and the support site | Alia Group, TetraSol | `brandConfig.assets.aliaGroupLogo` / `tetrasolLogo` | `NEEDS_OFFICIAL_ASSETS` |
 | 2 | **Official colour specifications** (HEX/sRGB, plus P3 if defined) for navy, orange, stone and brass, or the official replacements | Alia Group, TetraSol | `brandConfig.hues`, then a re-run of `contrast.test.ts` | `NEEDS_OFFICIAL_ASSETS` |
-| 3 | **Usage rules**: the endorsement wording ("by Alia Group" / "من Alia Group", uppercase treatment, Latin or Arabic script); TetraSol co-branding and the "TetraSol Care" store label; approval of the arch and mashrabiya motif and the orange-usage rule | Alia Group, TetraSol | §3, §6, §7 | `NEEDS_OFFICIAL_ASSETS` |
-| 4 | **The Dress My Wound handoff archive** (`DMW_Brand_Handoff.zip`: original vector logo, fonts, icon masters) — referenced in the 2026-10-28 request but not received — and sign-off of the traced vectors and the rendered icon set | Product owner | Replaces `dmw-artwork.ts`; confirms every file in §11 | `NEEDS_OFFICIAL_ASSETS` |
+| 3 | **Usage rules**: the endorsement wording ("by Alia Group" / "من Alia Group", uppercase treatment, Latin or Arabic script); TetraSol co-branding and the "TetraSol Care" store label; approval of the orange-usage rule | Alia Group, TetraSol | §3, §6, §7 | `NEEDS_OFFICIAL_ASSETS` |
+| 4 | **Trademark search** for the mark and both names before registration or print | Alia Group legal | §4.2 | `NEEDS_LEGAL_APPROVAL` |
 | 5 | Final **EN and AR store screenshots** captured from the native builds | Product team (needs EAS/Xcode builds) | §11 | `NEEDS_OFFICIAL_ASSETS` · `NEEDS_ACCOUNT_ACTION` |
 | 6 | Trademark clearance of the product names, and the legal entity name for the copyright line (`<ALIA_GROUP_LEGAL_ENTITY_TO_CONFIRM>`) | Alia Group legal | §2, the store metadata | `NEEDS_LEGAL_APPROVAL` |
 
@@ -328,18 +281,18 @@ Components read only from tokens, so they need no code change. Remove the "TEMPO
   - the hierarchy, with TetraSol kept out of the lockup
   - text-only partner names
   - the provisional token system: light and dark themes, a separate clinical scale
-  - restrained ornament, used on the welcome hero only
-  - IBM Plex Sans Arabic with Dynamic Type up to 1.8×
+  - gauze as the only motif
+  - Alyamama with Dynamic Type up to 1.8×
   - RTL switching
   - the reduced-motion root config
-  - the asset generator, rendering the official Dress My Wound icon set and wordmark from vectors (§4.2)
+  - the asset generator, rendering the icon set, splash and store graphics from vectors (§4.2)
 - **Verified by automated test:**
   - `scripts/release/check.ts` (58/58 on 2026-10-22: canonical names, spellings, metadata limits, off-feature claims, icon formats)
-  - `packages/tokens/test/contrast.test.ts` (43) and `packages/tokens/test/dmw.test.ts` (6: no lettering in the emblem, no Arabic or subtitle in the artwork, proportions, lettering colour and contrast, scoped gradient ids, flat paints)
+  - `packages/tokens/test` (132 on 2026-12-25: contrast of both themes and every role wall, gauze geometry, typography)
   - `scripts/release/check.ts` on 2026-10-28: 82 passed, 0 failed (icon formats, dark/tinted, adaptive layers, 66 dp safe zone, splash circle); 14 submission blockers are legal/listing placeholders
   - `apps/api/test/rls.test.ts` (TetraSol-only catalogue)
   - `e2e/tests/a11y.spec.ts` (9/9 at 320/360/390 px, Expo web only)
-- **Verified by native build inspection:** Android labels EN/AR (`BUILT`, debug-signed, not distributable); iOS prebuild display names (no binary); `expo prebuild` (production variant, 2026-10-28) generates the adaptive icon XML with background / foreground / monochrome, every mipmap density, the light/night splash drawables, and the iOS `AppIcon.appiconset` with light, dark and tinted 1024 images plus the light/dark splash wordmark. No launcher, home screen or splash has been seen on a device or emulator.
+- **Verified by native build inspection:** Android labels EN/AR (`BUILT`, debug-signed, not distributable); iOS prebuild display names (no binary); `expo prebuild` (production variant, 2026-10-28) generates the adaptive icon XML with background / foreground / monochrome, every mipmap density, the light/night splash drawables, and the iOS `AppIcon.appiconset` with light, dark and tinted 1024 images plus the light/dark splash wordmark (the artwork has changed since; prebuild was not repeated). No launcher, home screen or splash has been seen on a device or emulator.
 - **Requires a developer account (`NEEDS_ACCOUNT_ACTION`):** entering the names, keywords, icon, feature graphic and screenshots in App Store Connect and Play Console; native builds for screenshots.
 - **Requires official assets (`NEEDS_OFFICIAL_ASSETS`):** everything in §12 items 1–5; every file in §11.
 - **Requires legal approval (`NEEDS_LEGAL_APPROVAL`):** trademark clearance (**to confirm**), the legal entity name.

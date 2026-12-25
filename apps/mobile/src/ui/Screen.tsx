@@ -110,9 +110,12 @@ export function BackButton() {
       accessibilityLabel={t('common.back')}
       testID="header-back"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      style={{ width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginStart: -10 }}
+      style={{ width: 44, height: 44, flexShrink: 0, justifyContent: 'center' }}
     >
-      <Icon name="chevron-left" size={26} />
+      {/* The arrow has empty room around it: pulled to the edge, it lines up with the title below. */}
+      <View style={{ width: 26, marginStart: -8 }}>
+        <Icon name="chevron-left" size={26} />
+      </View>
     </PressableScale>
   );
 }

@@ -34,7 +34,7 @@ export default function Features() {
                 </td>
                 <td><span className={`badge tone-${f.enabled ? 'success' : 'neutral'}`}>{f.enabled ? t('admin.enabled') : t('admin.disabled')}</span></td>
                 <td>
-                  <button className={`btn btn-sm ${f.enabled ? 'btn-secondary' : 'btn-primary'}`} disabled={toggle.isPending} onClick={() => toggle.mutate({ key: f.key, enabled: !f.enabled })}>
+                  <button className="btn btn-sm btn-secondary" disabled={toggle.isPending} onClick={() => toggle.mutate({ key: f.key, enabled: !f.enabled })}>
                     {f.enabled ? t('admin.disable') : t('admin.enable')}
                   </button>
                 </td>

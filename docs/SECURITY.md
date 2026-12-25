@@ -79,7 +79,7 @@ or the owner database URL. Logs redact `authorization`, `cookie` and `set-cookie
 
 ## 6. Synthetic data policy
 
-Seeds and fixtures are entirely synthetic: `.test` emails, "Synthetic Demo Authority" credentials
+Seeds and fixtures are entirely synthetic: `.test` emails, "جهة تجريبية غير حقيقية" (a made-up demo authority) credentials
 with `DEMO-*` identifiers, placeholder TetraSol items with no therapeutic claims, ledger lines and
 prices flagged `is_demo`. The seed refuses to run in production or without `DEMO_MODE=true`.
 

@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { DmwWordmark } from '@/components/brand';
+import { BrandLockup } from '@/components/brand';
 import { useI18n } from '@/components/Providers';
 import { authClient } from '@/lib/auth-client';
 
@@ -45,7 +45,7 @@ function LoginForm() {
           </button>
         </div>
         <div className="login-brand">
-          <DmwWordmark width={300} subtitle testId="login-brand" />
+          <BrandLockup width={190} testId="login-brand" />
         </div>
         <div>
           <h1>{t('admin.signInTitle')}</h1>

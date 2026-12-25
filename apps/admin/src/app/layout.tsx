@@ -1,18 +1,18 @@
-import { cssVariables, darkColors, lightColors } from '@ghayarly/tokens';
+import { cssVariables, darkColors, lightColors, palette } from '@ghayarly/tokens';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/Providers';
 import './globals.css';
 
-const plex = localFont({
+const alyamama = localFont({
   src: [
-    { path: '../fonts/IBMPlexSansArabic_400Regular.ttf', weight: '400' },
-    { path: '../fonts/IBMPlexSansArabic_500Medium.ttf', weight: '500' },
-    { path: '../fonts/IBMPlexSansArabic_600SemiBold.ttf', weight: '600' },
-    { path: '../fonts/IBMPlexSansArabic_700Bold.ttf', weight: '700' },
+    { path: '../fonts/Alyamama_400Regular.ttf', weight: '400' },
+    { path: '../fonts/Alyamama_500Medium.ttf', weight: '500' },
+    { path: '../fonts/Alyamama_600SemiBold.ttf', weight: '600' },
+    { path: '../fonts/Alyamama_700Bold.ttf', weight: '700' },
   ],
-  variable: '--font-plex',
+  variable: '--font-alyamama',
   display: 'swap',
 });
 
@@ -24,11 +24,12 @@ export const metadata: Metadata = {
 };
 
 // --color-logo-plate stays light in both schemes: official logos keep their colours on dark surfaces.
-const themeCss = `:root{${cssVariables(lightColors)}--color-logo-plate:${lightColors.surface};color-scheme:light}@media (prefers-color-scheme: dark){:root{${cssVariables(darkColors)}color-scheme:dark}}`;
+// --color-side: the menu is navy in both schemes.
+const themeCss = `:root{${cssVariables(lightColors)}--color-logo-plate:${lightColors.surface};--color-side:${palette.navy[900]};--color-side-text:${darkColors.text};color-scheme:light}@media (prefers-color-scheme: dark){:root{${cssVariables(darkColors)}--color-side:${darkColors.surfaceSunken};color-scheme:dark}}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={plex.variable} suppressHydrationWarning>
+    <html lang="en" dir="ltr" className={alyamama.variable} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
       </head>

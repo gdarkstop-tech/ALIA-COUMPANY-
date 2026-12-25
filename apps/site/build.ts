@@ -10,7 +10,7 @@
  * Without SUPPORT_EMAIL the pages show a clearly marked placeholder — they must not be published
  * as store URLs until the contact address is confirmed (docs/release/RELEASE_STATUS.md).
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEGAL_DOCUMENTS, LEGAL_DOC_IDS, type LegalDocId } from '../../packages/shared/src/legal.ts';
@@ -22,19 +22,24 @@ const out = join(here, 'dist');
 const support = process.env.SUPPORT_EMAIL ?? '[support email — to be confirmed]';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const css = `:root{--navy:${brandConfig.hues.navy};--orange:${brandConfig.hues.orange};--stone:${brandConfig.hues.stone};--brass:${brandConfig.hues.brass};--ink:#3A4A60}
-*{box-sizing:border-box}body{margin:0;background:var(--stone);color:var(--navy);font:16px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",sans-serif}
-header{background:var(--navy);color:#F7F3EC;padding:28px 20px}header a{color:#F7F3EC;text-decoration:none}
-.wrap{max-width:760px;margin:0 auto;padding:0 20px}.brand{font-size:22px;font-weight:700}.by{color:var(--brass);font-size:12px;letter-spacing:1.2px;text-transform:uppercase}
-main{padding:28px 0 56px}h1{font-size:28px;line-height:1.25}h2{font-size:19px;margin-top:28px}p,li{color:var(--ink)}
-.cols{display:grid;gap:32px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
-.note{background:#FFF4D6;border-radius:12px;padding:12px 16px;color:#5c3d00}a{color:var(--navy)}nav a{margin-inline-end:16px}
-footer{border-top:1px solid #E5DDD0;padding:20px 0;color:#5A6779;font-size:13px}`;
+const asset = (path: string) => join(here, '../..', path);
+const logo = readFileSync(asset('store/assets/official/mark/name-inverse.svg'), 'utf8');
+const FONTS = { 400: '400Regular/Alyamama_400Regular.ttf', 600: '600SemiBold/Alyamama_600SemiBold.ttf' } as const;
+
+const { navy, stone } = brandConfig.hues;
+const css = `${Object.entries(FONTS).map(([w, f]) => `@font-face{font-family:Alyamama;font-weight:${w};font-display:swap;src:url(/fonts/${f.split('/')[1]})}`).join('')}
+*{box-sizing:border-box}body{margin:0;background:${stone};color:${navy};font:17px/1.8 Alyamama,system-ui,"Noto Sans Arabic",sans-serif}
+header{background:${navy};color:${stone};padding:28px 0}header a{display:flex;align-items:center;gap:20px;color:inherit;text-decoration:none}header svg{width:132px;height:auto}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+main{padding:28px 0 56px}h1{font-size:28px;font-weight:600;line-height:1.4}h2{font-size:20px;font-weight:600;line-height:1.5;margin-top:32px}p,li{color:#3A4A60}
+.cols{display:grid;gap:48px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.note{background:#FBECC8;border-radius:12px;padding:12px 16px;color:#5C3D00}a{color:${navy}}nav{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:16px;border-bottom:1px solid #E4DBCB}nav a{padding:8px 0}
+footer{border-top:1px solid #E4DBCB;padding-block:20px;color:#5A6779;font-size:14px}`;
 
 function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} — ${BRAND_NAME_EN} | ${BRAND_NAME_AR}</title><meta name="robots" content="index,follow"><style>${css}</style></head>
-<body><header><div class="wrap"><a href="/"><div class="brand">${BRAND_NAME_EN} <span lang="ar" dir="rtl">| ${BRAND_NAME_AR}</span></div><div class="by">by ${CORPORATE_GROUP}</div></a></div></header>
+<title>${esc(title)} — ${BRAND_NAME_EN} | ${BRAND_NAME_AR}</title><meta name="robots" content="index,follow"><link rel="icon" href="/favicon.png"><style>${css}</style></head>
+<body><header><div class="wrap"><a href="/">${logo}<span>by ${CORPORATE_GROUP}</span></a></div></header>
 <main class="wrap"><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a><a href="/">Support</a></nav>${body}</main>
 <footer class="wrap">© ${CORPORATE_GROUP}. ${BRAND_NAME_EN} is not an emergency service — in Egypt call 123 for an ambulance.</footer></body></html>`;
 }
@@ -52,6 +57,10 @@ function write(path: string, html: string) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 }
+
+mkdirSync(join(out, 'fonts'), { recursive: true });
+for (const f of Object.values(FONTS)) copyFileSync(asset(`node_modules/@expo-google-fonts/alyamama/${f}`), join(out, 'fonts', f.split('/')[1]!));
+copyFileSync(asset('apps/mobile/assets/favicon.png'), join(out, 'favicon.png'));
 
 for (const id of LEGAL_DOC_IDS) {
   const doc = LEGAL_DOCUMENTS[id];

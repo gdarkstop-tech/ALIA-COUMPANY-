@@ -39,7 +39,7 @@ export const brandConfig = {
    *     only. Alia Group: no file yet, so the name renders as plain text.
    *   - Dress My Wound product identity: drawn for this project and approved by the project owner on 2026-12-25. It
    *     replaces the emblem supplied on 2026-10-28 (archived in store/assets/official/dmw/reference). Outlines come from
-   *     scripts/brand/build-mark.py, are painted by ./mark.ts and rendered by scripts/brand/generate-assets.ts. A
+   *     scripts/brand/build-mark.py, are painted by ./mark.ts and rendered by scripts/brand/generate-assets.mts. A
    *     trademark search has not been done yet (docs/release/BRAND_IDENTITY.md).
    */
   assets: {
