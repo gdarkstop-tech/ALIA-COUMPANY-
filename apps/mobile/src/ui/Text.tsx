@@ -1,4 +1,5 @@
 import { glyphOverflow, typography, type ColorTokens, type TextVariant } from '@ghayarly/tokens';
+import { Children, type ReactNode } from 'react';
 import { PixelRatio, Platform, Text as RNText, StyleSheet, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
@@ -32,9 +33,14 @@ function drawingRoom(style: TextStyle, maxScale: number): TextStyle | null {
   };
 }
 
-export function Text({ variant = 'body', weight, color = 'text', align = 'auto', tabular, style, maxFontSizeMultiplier = typography.maxFontSizeMultiplier, ...rest }: TextProps) {
+/** Beside Arabic digits a middle dot reads as a zero ("١ · ١٢٠" became ١٢٠٠١), so Arabic separates with its own comma. */
+function arabicSeparators(children: ReactNode): ReactNode {
+  return Children.map(children, (c) => (typeof c === 'string' ? c.replaceAll(' · ', '، ') : c));
+}
+
+export function Text({ variant = 'body', weight, color = 'text', align = 'auto', tabular, style, maxFontSizeMultiplier = typography.maxFontSizeMultiplier, children, ...rest }: TextProps) {
   const { colors } = useTheme();
-  const { isRTL } = useI18n();
+  const { isRTL, locale } = useI18n();
   const base: TextStyle = {
     fontFamily: typography.fontFamily[weight ?? typography.weight[variant]],
     fontSize: typography.size[variant],
@@ -46,5 +52,5 @@ export function Text({ variant = 'body', weight, color = 'text', align = 'auto',
   };
   // Honour the OS text-size setting (Dynamic Type / font scale) up to a tested ceiling.
   const room = drawingRoom(StyleSheet.flatten([base, style]), maxFontSizeMultiplier || Infinity);
-  return <RNText {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[base, style, room]} />;
+  return <RNText {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[base, style, room]}>{locale === 'ar' ? arabicSeparators(children) : children}</RNText>;
 }

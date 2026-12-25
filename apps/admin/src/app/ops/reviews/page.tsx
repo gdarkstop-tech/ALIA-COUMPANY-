@@ -70,7 +70,7 @@ export default function OpsReviews() {
                         <Icon name="star" size={14} />
                       </div>
                       <div>{r.comment ?? <span className="subtle">{t('reviews.noComment')}</span>}</div>
-                      <div className="subtle">{`${r.authorName} · ${formatDateTime(r.createdAt, locale)}`}</div>
+                      <div className="subtle">{[r.authorName, formatDateTime(r.createdAt, locale)].join(locale === 'ar' ? '، ' : ' · ')}</div>
                       {r.isDemo ? <span className="badge tone-demo">{t('reviews.demo')}</span> : null}
                     </td>
                     <td>{r.report ? <><div>{t(`reviews.reason_${r.report.reason}`)}</div><div className="subtle">{formatDateTime(r.report.at, locale)}</div></> : '—'}</td>

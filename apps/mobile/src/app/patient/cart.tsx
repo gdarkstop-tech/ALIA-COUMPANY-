@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useCart } from '@/features/store/hooks';
 import { api, errorKey } from '@/lib/api';
-import { money } from '@/lib/format';
+import { formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
@@ -55,7 +55,7 @@ export default function Cart() {
                 <Text variant="callout" weight="semibold">{pickL(l, 'productName')}</Text>
                 <Text variant="caption" color="textTertiary">{pickL(l, 'variantLabel')} · {money(l.unitPricePiasters, locale)}</Text>
                 <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-                  {l.forPatientName ? <Badge label={`${t('store.forWhom')} ${l.forPatientName}`} tone="info" /> : null}
+                  {l.forPatientName ? <Badge label={t('store.forPerson', { name: l.forPatientName })} tone="info" /> : null}
                   {l.isDemo ? <Badge label={t('app.demoBadge')} tone="demo" /> : null}
                 </View>
               </View>
@@ -65,7 +65,7 @@ export default function Cart() {
                 <PressableScale accessibilityRole="button" accessibilityLabel={t(l.quantity === 1 ? 'common.remove' : 'common.decrease')} onPress={() => update.mutate({ id: l.id, quantity: l.quantity - 1 })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name={l.quantity === 1 ? 'trash-2' : 'minus'} size={16} />
                 </PressableScale>
-                <Text weight="semibold" tabular>{l.quantity}</Text>
+                <Text weight="semibold" tabular>{formatNumber(l.quantity, locale)}</Text>
                 <PressableScale accessibilityRole="button" accessibilityLabel={t('common.increase')} onPress={() => update.mutate({ id: l.id, quantity: Math.min(20, l.quantity + 1) })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="plus" size={16} />
                 </PressableScale>

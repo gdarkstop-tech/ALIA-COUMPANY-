@@ -98,7 +98,7 @@ function ConsentRow({ title, body, value, disabled, onChange, read, children, te
         <Switch testID={testID} accessibilityLabel={title} value={value} disabled={disabled} onValueChange={onChange} />
       </View>
       {children}
-      {read ? <Button label={`${t('legal.read')} · ${read.label}`} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push(read.href as Href)} testID={read.testID} /> : null}
+      {read ? <Button label={t('legal.readDoc', { name: read.label })} variant="ghost" size="sm" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => router.push(read.href as Href)} testID={read.testID} /> : null}
     </View>
   );
 }

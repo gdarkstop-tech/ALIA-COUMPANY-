@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform, View } from 'react-native';
 import { ApiError, api, errorKey } from '@/lib/api';
-import { formatDate, money } from '@/lib/format';
+import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Badge, PressableScale, Text } from '@/ui';
 
@@ -76,7 +76,7 @@ export function OrderRow({ order, onPress, testID }: { order: Order; onPress: ()
             <OrderStatusBadge status={order.status} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md }}>
-            <Text variant="footnote" color="textSecondary">{`${formatDate(order.createdAt, locale)} · ${items} × ${t('orders.items')}`}</Text>
+            <Text variant="footnote" color="textSecondary">{`${formatDate(order.createdAt, locale)} · ${formatNumber(items, locale)} × ${t('orders.items')}`}</Text>
             <Text variant="footnote" weight="semibold" tabular>{money(order.totalPiasters, locale)}</Text>
           </View>
         </View>

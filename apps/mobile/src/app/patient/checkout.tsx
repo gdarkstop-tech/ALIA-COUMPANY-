@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { orderErrorKey } from '@/features/store/orders';
 import { ApiError, api, errorKey } from '@/lib/api';
-import { money } from '@/lib/format';
+import { formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Select, Text, TextField } from '@/ui';
@@ -116,7 +116,7 @@ export default function Checkout() {
                 <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.md }}>
                   <View style={{ flex: 1 }}>
                     <Text variant="footnote" weight="semibold">{pickL(l, 'productName')}</Text>
-                    <Text variant="caption" color="textTertiary">{pickL(l, 'variantLabel')} × {l.quantity}{l.forPatientName ? ` · ${l.forPatientName}` : ''}</Text>
+                    <Text variant="caption" color="textTertiary">{pickL(l, 'variantLabel')} × {formatNumber(l.quantity, locale)}{l.forPatientName ? ` · ${l.forPatientName}` : ''}</Text>
                   </View>
                   <Text variant="footnote" weight="semibold" tabular>{money(l.lineTotalPiasters, locale)}</Text>
                 </View>

@@ -8,7 +8,7 @@ import { Platform, View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { OrderStatusBadge, PaymentStatusBadge, orderErrorKey, useStartPayment } from '@/features/store/orders';
 import { api, errorKey } from '@/lib/api';
-import { ltr, money } from '@/lib/format';
+import { formatNumber, ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Sheet, Text, useToast } from '@/ui';
@@ -114,7 +114,7 @@ export default function OrderDetail() {
             <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.md }}>
               <View style={{ flex: 1 }}>
                 <Text variant="footnote" weight="semibold">{pickL(l, 'name')}</Text>
-                <Text variant="caption" color="textTertiary">{`${pickL(l, 'label')} × ${l.quantity}`}</Text>
+                <Text variant="caption" color="textTertiary">{`${pickL(l, 'label')} × ${formatNumber(l.quantity, locale)}`}</Text>
               </View>
               <Text variant="footnote" weight="semibold" tabular>{money(l.lineTotalPiasters, locale)}</Text>
             </View>

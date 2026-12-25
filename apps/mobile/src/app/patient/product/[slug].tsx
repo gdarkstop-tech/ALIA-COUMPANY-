@@ -9,7 +9,7 @@ import { relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { stockTone } from '@/features/store/hooks';
 import { ProductVisual } from '@/features/store/ProductVisual';
 import { api, errorKey } from '@/lib/api';
-import { formatDate, money } from '@/lib/format';
+import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
@@ -106,7 +106,7 @@ export default function ProductDetail() {
           <Text variant="footnote" weight="semibold" color="textSecondary">{t('store.quantity')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, minHeight: 52 }}>
             <PressableScale accessibilityRole="button" accessibilityLabel="-" onPress={() => setQty((q) => Math.max(1, q - 1))} style={{ padding: spacing.sm }}><Icon name="minus" /></PressableScale>
-            <Text variant="callout" weight="semibold" tabular testID="qty-value">{qty}</Text>
+            <Text variant="callout" weight="semibold" tabular testID="qty-value">{formatNumber(qty, locale)}</Text>
             <PressableScale accessibilityRole="button" accessibilityLabel="+" onPress={() => setQty((q) => Math.min(20, q + 1))} style={{ padding: spacing.sm }}><Icon name="plus" /></PressableScale>
           </View>
         </View>

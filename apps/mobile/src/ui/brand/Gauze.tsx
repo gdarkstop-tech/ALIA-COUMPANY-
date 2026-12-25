@@ -103,6 +103,8 @@ function nameLetter(name: string): string {
 
 /** Letters as wide as they are tall, or wider: set smaller so they stay inside the stem. */
 const WIDE = new Set('سشصضبتثفكينىMWQ');
+/** Alef with a hamza or madda on top: a little smaller, or the slanted edge takes the hamza off. */
+const CROWNED = new Set('أآ');
 
 /**
  * A person: their photo, or the first letter of their name standing as large as a photo would, in the stem of a letter
@@ -112,7 +114,7 @@ export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }
   const { base } = useTheme();
   const { portrait: back, ink } = padColors[base];
   const letter = nameLetter(name);
-  const size = width * (WIDE.has(letter) ? 0.6 : 0.92);
+  const size = width * (WIDE.has(letter) ? 0.6 : CROWNED.has(letter) ? 0.74 : 0.92);
   return (
     <View {...DECORATIVE} style={{ width, height, direction: 'ltr' }}>
       <StemClip width={width} height={height} foot={foot} back={back}>

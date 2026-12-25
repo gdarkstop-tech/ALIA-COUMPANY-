@@ -70,10 +70,10 @@ export default function ConsentGate() {
       {previouslyAnswered ? <Notice tone="info" body={t('legal.updatedNotice')} /> : null}
       <View style={{ gap: spacing.md }}>
         <Checkbox testID="consent-terms" checked={terms} onChange={setTerms} label={t('legal.acceptTerms')}>
-          <Button label={`${t('legal.read')} · ${t('legal.terms')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => open('terms')} testID="read-terms" />
+          <Button label={t('legal.readDoc', { name: t('legal.terms') })} variant="ghost" size="sm" fullWidth={false} onPress={() => open('terms')} testID="read-terms" />
         </Checkbox>
         <Checkbox testID="consent-privacy" checked={privacy} onChange={setPrivacy} label={t('legal.acceptPrivacy')}>
-          <Button label={`${t('legal.read')} · ${t('legal.privacy')}`} variant="ghost" size="sm" fullWidth={false} onPress={() => open('privacy')} testID="read-privacy" />
+          <Button label={t('legal.readDoc', { name: t('legal.privacy') })} variant="ghost" size="sm" fullWidth={false} onPress={() => open('privacy')} testID="read-privacy" />
         </Checkbox>
         <Checkbox testID="consent-marketing" checked={marketing} onChange={setMarketing} label={t('legal.marketingOptional')} />
       </View>
