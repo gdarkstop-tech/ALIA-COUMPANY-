@@ -42,7 +42,16 @@ const ACCEPTING: AvailabilityStatus[] = ['ACCEPTING_NEW_PATIENTS', 'LIMITED_AVAI
 
 const verifiedCount = sql<number>`(select count(*)::int from app.public_provider_credentials c where c.provider_user_id = ${providerProfiles.userId})`;
 
-export function toCard(p: typeof providerProfiles.$inferSelect, verifiedCredentialCount: number): ProviderCard {
+// Photo and rating shown on a card. Both read under RLS, so only approved clinicians' data can appear.
+// The outer column is written out in full: drizzle drops the table name, and an unqualified "user_id"
+// inside the photo subquery would mean the photo's own column (every photo would match).
+const photoId = sql<string | null>`(select ph.id::text from app.profile_photos ph where ph.user_id = provider_profiles.user_id)`;
+const reviewCount = sql<number>`(select count(*)::int from app.provider_reviews r where r.provider_user_id = provider_profiles.user_id and r.status = 'PUBLISHED')`;
+const ratingAverage = sql<string | null>`(select round(avg(r.rating), 1)::text from app.provider_reviews r where r.provider_user_id = provider_profiles.user_id and r.status = 'PUBLISHED')`;
+const cardColumns = { p: providerProfiles, verified: verifiedCount, photoId, reviewCount, ratingAverage };
+type CardRow = { p: typeof providerProfiles.$inferSelect; verified: number; photoId: string | null; reviewCount: number; ratingAverage: string | null };
+
+function toCard({ p, verified, photoId: photo, reviewCount: count, ratingAverage: average }: CardRow): ProviderCard {
   return {
     userId: p.userId,
     providerType: p.providerType,
@@ -57,8 +66,10 @@ export function toCard(p: typeof providerProfiles.$inferSelect, verifiedCredenti
     feePiasters: p.feePiasters,
     availabilityStatus: p.availabilityStatus,
     acceptingNewPatients: acceptsNewPatients(p.availabilityStatus) && !p.temporarilyUnavailable,
-    verifiedCredentialCount,
+    verifiedCredentialCount: verified,
     completedVisits: p.completedVisits,
+    photoId: photo,
+    rating: count > 0 && average !== null ? { average: Number(average), count } : null,
     isDemo: p.isDemo,
   };
 }
@@ -98,12 +109,12 @@ export async function searchProviders(tx: Tx, query: z.infer<typeof providerSear
           : // "Recommended" is NOT average stars: availability, verified volume, then experience.
             [acceptingFirst, desc(providerProfiles.completedVisits), desc(verifiedCount), desc(providerProfiles.yearsExperience)];
   const rows = await tx
-    .select({ p: providerProfiles, verified: verifiedCount })
+    .select(cardColumns)
     .from(providerProfiles)
     .where(and(...where))
     .orderBy(...order, asc(providerProfiles.userId))
     .limit(limit);
-  return rows.map((r) => toCard(r.p, r.verified));
+  return rows.map(toCard);
 }
 
 async function loadMine(tx: Tx, principal: Principal): Promise<MyProviderProfile> {
@@ -251,7 +262,7 @@ export async function providerRoutes(app: FastifyInstance) {
     const { userId } = parse(z.object({ userId: z.string().min(1).max(64) }), request.params);
     return inContext(request, principal, async (tx) => {
       const [row] = await tx
-        .select({ p: providerProfiles, verified: verifiedCount })
+        .select(cardColumns)
         .from(providerProfiles)
         .where(and(eq(providerProfiles.userId, userId), eq(providerProfiles.verificationStatus, 'APPROVED')));
       if (!row) throw notFound('Provider');
@@ -273,7 +284,7 @@ export async function providerRoutes(app: FastifyInstance) {
         .orderBy(asc(providerWorkingHours.weekday), asc(providerWorkingHours.startMinute));
       const options = await bookingOptions(tx, userId);
       return {
-        ...toCard(row.p, row.verified),
+        ...toCard(row),
         subspecialty: row.p.subspecialty,
         bioAr: row.p.bioAr,
         bioEn: row.p.bioEn,

@@ -75,6 +75,8 @@ export type MeResponse = {
     activeRole: (typeof ROLES)[number] | null;
     assistantName: string | null;
     onboardingCompletedAt: string | null;
+    /** The person's own photo (GET /v1/profile-photos/:id), or null. A new id with every upload. */
+    photoId: string | null;
     /**
      * Patients: required details still missing from their own profile (governorate, city / area,
      * mobile number). Non-empty → the app sends them back to complete onboarding.
@@ -260,6 +262,9 @@ export type ProviderCard = {
   acceptingNewPatients: boolean;
   verifiedCredentialCount: number;
   completedVisits: number;
+  photoId: string | null;
+  /** From published reviews of completed visits; null when there are none. Never used for ranking. */
+  rating: { average: number; count: number } | null;
   isDemo: boolean;
 };
 

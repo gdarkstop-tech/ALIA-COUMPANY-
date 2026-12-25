@@ -1,4 +1,12 @@
 import type {
+  AdminReview,
+  MyProviderReview,
+  OwnReview,
+  ProfilePhotoBody,
+  ReviewPage,
+  ReviewReportReason,
+  ReviewsQuery,
+  SubmitReviewBody,
   IntegrationCheckResult,
   IntegrationCode,
   IntegrationsOverview,
@@ -284,6 +292,9 @@ export function createApiClient(options: ApiClientOptions) {
       consents: () => get<ConsentsResponse>('/v1/me/consents'),
       recordConsents: (body: RecordConsentBody) => post<ConsentsResponse>('/v1/me/consents', body),
       deleteAccount: (body: DeleteAccountBody) => post<DeleteAccountResponse>('/v1/me/account-deletion', body),
+      /** The picture is cropped and shrunk on the device first; the server re-encodes it again. */
+      setPhoto: (body: ProfilePhotoBody) => put<{ photoId: string }>('/v1/me/photo', body),
+      removePhoto: () => del<{ photoId: null }>('/v1/me/photo'),
       accountStatus: () => get<MyAccountStatus>('/v1/me/account-status'),
       appeal: (body: { message: string; eventId?: string }) => post<Appeal>('/v1/me/appeals', body),
     },
@@ -309,6 +320,7 @@ export function createApiClient(options: ApiClientOptions) {
     providers: {
       search: (q: ProviderSearchQuery) => get<ProviderCard[]>('/v1/providers', q),
       get: (userId: string) => get<ProviderDetail>(`/v1/providers/${encodeURIComponent(userId)}`),
+      reviews: (userId: string, q: ReviewsQuery = {}) => get<ReviewPage>(`/v1/providers/${encodeURIComponent(userId)}/reviews`, q),
       availability: (userId: string, q: AvailabilityQuery) => get<AvailabilityResponse>(`/v1/providers/${encodeURIComponent(userId)}/availability`, q as Record<string, string | number | undefined>),
     },
     appointments: {
@@ -317,6 +329,8 @@ export function createApiClient(options: ApiClientOptions) {
       create: (body: CreateAppointmentBody) => post<Appointment>('/v1/appointments', body),
       cancel: (id: string, reason?: string) => post<Appointment>(`/v1/appointments/${id}/cancel`, { reason }),
       reschedule: (id: string, startsAt: string, reason?: string) => post<Appointment>(`/v1/appointments/${id}/reschedule`, { startsAt, reason }),
+      review: (id: string, body: SubmitReviewBody) => put<OwnReview>(`/v1/appointments/${id}/review`, body),
+      removeReview: (id: string) => del<{ ok: true }>(`/v1/appointments/${id}/review`),
       respond: (id: string, accept: boolean, reason?: string) => post<Appointment>(`/v1/appointments/${id}/respond`, { accept, reason }),
       progress: (id: string, action: 'START' | 'COMPLETE' | 'NO_SHOW' | 'FAIL', opts: { reason?: string; failureCategory?: VisitFailureCategory } = {}) =>
         post<Appointment>(`/v1/appointments/${id}/progress`, { action, ...opts }),
@@ -334,6 +348,8 @@ export function createApiClient(options: ApiClientOptions) {
       appointments: (q: { status?: string; kind?: string; providerUserId?: string; limit?: number } = {}) =>
         get<{ last30Days: Record<string, number>; appointments: OpsAppointment[] }>('/v1/admin/ops/appointments', q),
       cancelAppointment: (id: string, reason: string) => post<Appointment>(`/v1/admin/ops/appointments/${id}/cancel`, { reason }),
+      reviews: (show: 'reported' | 'hidden' | 'all' = 'reported') => get<{ waiting: number; reviews: AdminReview[] }>('/v1/admin/ops/reviews', { show }),
+      moderateReview: (id: string, body: { hide: boolean; note?: string }) => post<{ ok: true }>(`/v1/admin/ops/reviews/${id}/moderate`, body),
       incidents: (q: { status?: 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED' | 'UNRESOLVED'; domain?: 'CARE' | 'COMMERCE' | 'PLATFORM' } = {}) => get<OpsIncident[]>('/v1/admin/ops/incidents', q),
       acknowledgeIncident: (id: string) => post<{ ok: true }>(`/v1/admin/ops/incidents/${id}/acknowledge`),
       resolveIncident: (id: string, resolution: string) => post<{ ok: true }>(`/v1/admin/ops/incidents/${id}/resolve`, { resolution }),
@@ -358,6 +374,8 @@ export function createApiClient(options: ApiClientOptions) {
     },
     provider: {
       me: () => get<MyProviderProfile>('/v1/provider/me'),
+      reviews: (q: ReviewsQuery = {}) => get<ReviewPage<MyProviderReview>>('/v1/provider/me/reviews', q),
+      reportReview: (id: string, reason: ReviewReportReason) => post<{ ok: true }>(`/v1/provider/me/reviews/${id}/report`, { reason }),
       upsert: (body: UpsertProviderProfileBody) => put<MyProviderProfile>('/v1/provider/me', body),
       addCredential: (body: AddCredentialBody) => post<MyProviderProfile>('/v1/provider/me/credentials', body),
       removeCredential: (id: string) => del<MyProviderProfile>(`/v1/provider/me/credentials/${id}`),

@@ -1,12 +1,16 @@
-import { BRAND_NAME_EN, assignRoleBody, requiresMfa, updateMeBody, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
-import { eq } from 'drizzle-orm';
+import { BRAND_NAME_EN, assignRoleBody, PROFILE_PHOTO_MAX_BYTES, profilePhotoBody, requiresMfa, updateMeBody, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
+import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { patients, userProfiles, userRoles } from '../../db/schema';
 import { audit } from '../../lib/audit';
-import { AppError, forbidden } from '../../lib/errors';
+import { AppError, forbidden, notFound, unprocessable } from '../../lib/errors';
 import { inContext, requirePrincipal, type Principal } from '../../lib/principal';
+import { processProfilePhoto } from '../../lib/profile-photo';
+import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
+import { WoundImageError } from '../../lib/wound-images';
 
 async function ensureProfile(tx: Tx, principal: Principal) {
   const [existing] = await tx.select().from(userProfiles).where(eq(userProfiles.userId, principal.userId));
@@ -26,10 +30,21 @@ async function missingContactFields(tx: Tx, principal: Principal, roles: Role[])
   return [...(self.governorate ? [] : ['GOVERNORATE' as const]), ...(self.city?.trim() ? [] : ['CITY' as const]), ...(self.phone ? [] : ['PHONE' as const])];
 }
 
+async function photoIdOf(tx: Tx, userId: string): Promise<string | null> {
+  return (await tx.execute<{ id: string }>(sql`select id from app.profile_photos where user_id = ${userId}`)).rows[0]?.id ?? null;
+}
+
 export async function meRoutes(app: FastifyInstance) {
   const { env } = app.services;
 
-  const toResponse = (principal: Principal, profile: Awaited<ReturnType<typeof ensureProfile>>, roles: Role[], missing: SelfContactField[]): MeResponse => ({
+  type Loaded = { profile: Awaited<ReturnType<typeof ensureProfile>>; missing: SelfContactField[]; photoId: string | null };
+  const load = async (tx: Tx, principal: Principal, roles: Role[], profile?: Loaded['profile']): Promise<Loaded> => ({
+    profile: profile ?? (await ensureProfile(tx, principal)),
+    missing: await missingContactFields(tx, principal, roles),
+    photoId: await photoIdOf(tx, principal.userId),
+  });
+
+  const toResponse = (principal: Principal, { profile, missing, photoId }: Loaded, roles: Role[]): MeResponse => ({
     user: principal.user,
     roles,
     profile: {
@@ -38,6 +53,7 @@ export async function meRoutes(app: FastifyInstance) {
       activeRole: profile.activeRole,
       assistantName: profile.assistantName,
       onboardingCompletedAt: profile.onboardingCompletedAt,
+      photoId,
       missingContactFields: missing,
     },
     mfa: { required: requiresMfa(roles), enrolled: principal.user.twoFactorEnabled, enforcement: env.MFA_ENFORCEMENT },
@@ -47,15 +63,14 @@ export async function meRoutes(app: FastifyInstance) {
 
   app.get('/me', async (request) => {
     const principal = await requirePrincipal(request);
-    const [profile, missing] = await inContext(request, principal, async (tx) => [await ensureProfile(tx, principal), await missingContactFields(tx, principal, principal.roles)] as const);
-    return toResponse(principal, profile, principal.roles, missing);
+    return toResponse(principal, await inContext(request, principal, (tx) => load(tx, principal, principal.roles)), principal.roles);
   });
 
   app.patch('/me', async (request) => {
     const principal = await requirePrincipal(request);
     const body = parse(updateMeBody, request.body);
     if (body.activeRole && !principal.roles.includes(body.activeRole)) throw forbidden('ROLE_NOT_HELD', 'You do not hold that role');
-    const [profile, missing] = await inContext(request, principal, async (tx) => {
+    const loaded = await inContext(request, principal, async (tx) => {
       await ensureProfile(tx, principal);
       const [updated] = await tx
         .update(userProfiles)
@@ -67,9 +82,9 @@ export async function meRoutes(app: FastifyInstance) {
         })
         .where(eq(userProfiles.userId, principal.userId))
         .returning();
-      return [updated!, await missingContactFields(tx, principal, principal.roles)] as const;
+      return load(tx, principal, principal.roles, updated!);
     });
-    return toResponse(principal, profile, principal.roles, missing);
+    return toResponse(principal, loaded, principal.roles);
   });
 
   /** Self-service role selection — only PATIENT / DOCTOR / NURSE (validated here and by RLS). */
@@ -87,8 +102,7 @@ export async function meRoutes(app: FastifyInstance) {
       const rows = await tx.select({ role: userRoles.role }).from(userRoles).where(eq(userRoles.userId, principal.userId));
       return rows.map((r) => r.role);
     });
-    const [profile, missing] = await inContext(request, principal, async (tx) => [await ensureProfile(tx, principal), await missingContactFields(tx, principal, roles)] as const);
-    return toResponse({ ...principal, roles }, profile, roles, missing);
+    return toResponse({ ...principal, roles }, await inContext(request, principal, (tx) => load(tx, principal, roles)), roles);
   });
 
   app.post('/me/onboarding/complete', async (request) => {
@@ -104,5 +118,60 @@ export async function meRoutes(app: FastifyInstance) {
       await tx.update(userProfiles).set({ onboardingCompletedAt: new Date().toISOString() }).where(eq(userProfiles.userId, principal.userId));
     });
     return { ok: true };
+  });
+
+  // ---------------------------------------------------------------- profile photo (ADR 0028)
+  app.put(
+    '/me/photo',
+    { bodyLimit: Math.ceil(PROFILE_PHOTO_MAX_BYTES * 1.4), config: { rateLimit: { max: 10, timeWindow: '10 minutes', keyGenerator: sessionKey } } },
+    async (request) => {
+      const principal = await requirePrincipal(request);
+      const { imageBase64 } = parse(profilePhotoBody, request.body);
+      let photo: ReturnType<typeof processProfilePhoto>;
+      try {
+        photo = processProfilePhoto(Buffer.from(imageBase64, 'base64'));
+      } catch (e) {
+        if (e instanceof WoundImageError) throw unprocessable(e.code, 'Use a JPEG or PNG photo, up to 6 MB and at least 64 pixels wide');
+        throw e;
+      }
+      const photoId = await inContext(request, principal, async (tx) => {
+        const row = (
+          await tx.execute<{ id: string }>(sql`
+            insert into app.profile_photos (user_id, bytes, sha256, side) values (${principal.userId}, ${photo.bytes}, ${photo.sha256}, ${photo.side})
+            on conflict (user_id) do update set id = gen_random_uuid(), bytes = excluded.bytes, sha256 = excluded.sha256, side = excluded.side, created_at = clock_timestamp()
+            returning id`)
+        ).rows[0]!;
+        await audit(tx, { actorUserId: principal.userId, action: 'user.photo.updated', entityType: 'user', entityId: principal.userId, requestId: request.id, metadata: { side: photo.side, bytes: photo.bytes.length } });
+        return row.id;
+      });
+      return { photoId };
+    },
+  );
+
+  app.delete('/me/photo', async (request) => {
+    const principal = await requirePrincipal(request);
+    await inContext(request, principal, async (tx) => {
+      const gone = await tx.execute(sql`delete from app.profile_photos where user_id = ${principal.userId} returning id`);
+      if (gone.rows.length) await audit(tx, { actorUserId: principal.userId, action: 'user.photo.removed', entityType: 'user', entityId: principal.userId, requestId: request.id });
+    });
+    return { photoId: null };
+  });
+
+  /** Signed-in people only; RLS returns the viewer's own photo or an approved clinician's, anything else is a 404. */
+  app.get('/profile-photos/:id', async (request, reply) => {
+    const principal = await requirePrincipal(request);
+    const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
+    const row = await inContext(request, principal, async (tx) => (await tx.execute<{ bytes: Buffer; sha256: string }>(sql`select bytes, sha256 from app.profile_photos where id = ${id}::uuid`)).rows[0]);
+    if (!row) throw notFound('Photo');
+    const etag = `"${row.sha256}"`;
+    reply
+      .header('content-type', 'image/jpeg')
+      .header('etag', etag)
+      .header('cache-control', 'private, max-age=3600')
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .header('cross-origin-resource-policy', 'cross-origin')
+      .header('content-disposition', 'inline');
+    if (request.headers['if-none-match'] === etag) return reply.status(304).send();
+    return reply.send(row.bytes);
   });
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GOVERNORATES } from './enums';
+import type { OwnReview } from './reviews';
 
 /** Bookings (ADR 0021). Times are ISO instants; slots are generated in Africa/Cairo local time. */
 export const BOOKING_TIME_ZONE = 'Africa/Cairo';
@@ -134,7 +135,9 @@ export type Appointment = {
   rescheduleCount: number;
   /** What the viewer may do now (computed from the same rules the database enforces). */
   viewerRole: 'PATIENT' | 'PROVIDER' | 'ADMIN';
-  can: { cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean };
+  can: { cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean; review: boolean };
+  /** The viewer's own review of this visit. The clinician never sees which visit a review belongs to. */
+  review: OwnReview | null;
   events?: AppointmentEvent[];
   createdAt: string;
 };

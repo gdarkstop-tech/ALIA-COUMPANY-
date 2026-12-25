@@ -6,6 +6,7 @@ import {
   doctorOfferingsBody,
   hasPermission,
   homeCareRegionBody,
+  REVIEW_WINDOW_DAYS,
   progressAppointmentBody,
   reportAppointmentIssueBody,
   rescheduleAppointmentBody,
@@ -22,6 +23,7 @@ import {
   type OpsAppointment,
   type OpsIncident,
   type OpsSchedule,
+  type OwnReview,
   type TimeOff,
 } from '@ghayarly/shared';
 import { sql } from 'drizzle-orm';
@@ -88,7 +90,9 @@ type Row = {
   cancelled_by: Appointment['cancelledBy'];
   reschedule_count: number;
   created_at: string;
+  completed_at: string | null;
   can_view_patient: boolean;
+  review: OwnReview | null;
 };
 
 const SELECT = sql`
@@ -98,7 +102,8 @@ const SELECT = sql`
          s.name_ar as service_name_ar, s.name_en as service_name_en,
          o.clinic_address_ar, o.clinic_address_en, a.price_piasters, a.visit_governorate, a.visit_city, a.visit_district, a.visit_address,
          a.contact_phone, a.patient_note, a.status_reason, a.failure_category, a.cancelled_by, a.reschedule_count, a.created_at::text,
-         app.can_view_patient(a.patient_id) as can_view_patient
+         a.completed_at::text, app.can_view_patient(a.patient_id) as can_view_patient,
+         case when a.status = 'COMPLETED' then (select json_build_object('rating', m.rating, 'comment', m.comment, 'status', m.status, 'createdAt', m.created_at) from app.my_review(a.id) m) end as review
   from app.appointments a
   left join app.provider_profiles p on p.user_id = a.provider_user_id
   left join app.nursing_services s on s.id = a.service_id
@@ -150,7 +155,15 @@ function toDto(r: Row, viewer: Principal): Appointment {
       noShow: role === 'PROVIDER' && r.status === 'CONFIRMED' && now >= start + 15 * 60_000,
       fail: role === 'PROVIDER' && home && (r.status === 'CONFIRMED' || r.status === 'IN_PROGRESS') && now >= start - 2 * 3_600_000,
       reportIssue: role === 'PATIENT' && now >= start && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'VISIT_FAILED'].includes(r.status),
+      review:
+        r.booked_by_user_id === viewer.userId &&
+        r.provider_user_id !== viewer.userId &&
+        r.status === 'COMPLETED' &&
+        r.completed_at !== null &&
+        now - new Date(r.completed_at).getTime() < REVIEW_WINDOW_DAYS * 86_400_000 &&
+        r.review?.status !== 'HIDDEN',
     },
+    review: r.review ? { ...r.review, createdAt: iso(r.review.createdAt)! } : null,
     createdAt: iso(r.created_at)!,
   };
 }

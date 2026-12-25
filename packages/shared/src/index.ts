@@ -19,5 +19,6 @@ export * from './products';
 export * from './wounds';
 export * from './finance';
 export * from './appointments';
+export * from './reviews';
 export * from './orders';
 export * from './integrations';

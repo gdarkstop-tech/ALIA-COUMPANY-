@@ -39,7 +39,7 @@ export type ProcessedWoundImage = {
 };
 
 export class WoundImageError extends Error {
-  constructor(readonly code: 'IMAGE_TYPE_INVALID' | 'IMAGE_TOO_LARGE' | 'IMAGE_UNREADABLE') {
+  constructor(readonly code: 'IMAGE_TYPE_INVALID' | 'IMAGE_TOO_LARGE' | 'IMAGE_TOO_SMALL' | 'IMAGE_UNREADABLE') {
     super(code);
   }
 }
@@ -110,10 +110,10 @@ export function reencodeDerived(derived: Buffer): Buffer {
 }
 
 // ---------------------------------------------------------------- JPEG metadata removal
-type StrippedJpeg = { bytes: Buffer; removed: string[]; orientation: number; dateTimeOriginal: string | null };
+export type StrippedJpeg = { bytes: Buffer; removed: string[]; orientation: number; dateTimeOriginal: string | null };
 
 /** Segments kept: JFIF (APP0), ICC colour profile (APP2), Adobe colour transform (APP14) and every non-APP segment. */
-function stripJpeg(b: Buffer): StrippedJpeg {
+export function stripJpeg(b: Buffer): StrippedJpeg {
   const keep: Buffer[] = [b.subarray(0, 2)];
   const removed = new Set<string>();
   let orientation = 1;
@@ -225,7 +225,7 @@ function plausibleDate(v: string | null, now: Date): string | null {
 
 // ---------------------------------------------------------------- PNG metadata removal
 const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT']);
-function stripPng(b: Buffer): { bytes: Buffer; removed: string[] } {
+export function stripPng(b: Buffer): { bytes: Buffer; removed: string[] } {
   const keep: Buffer[] = [b.subarray(0, 8)];
   const removed = new Set<string>();
   let i = 8;
@@ -244,10 +244,10 @@ function stripPng(b: Buffer): { bytes: Buffer; removed: string[] } {
 }
 
 // ---------------------------------------------------------------- pixels
-type Rgba = { width: number; height: number; data: Uint8Array };
+export type Rgba = { width: number; height: number; data: Uint8Array };
 
 /** Area-average downscale; transparent areas are composited on white. */
-function downscale(src: Rgba, tw: number, th: number): Rgba {
+export function downscale(src: Rgba, tw: number, th: number): Rgba {
   if (tw === src.width && th === src.height) return flatten(src);
   const acc = new Float64Array(tw * th * 4);
   const xs = new Int32Array(src.width);
@@ -287,7 +287,7 @@ function flatten(src: Rgba): Rgba {
 }
 
 /** Applies an EXIF orientation (1–8) to the pixels. */
-function orient(src: Rgba, o: number): Rgba {
+export function orient(src: Rgba, o: number): Rgba {
   if (o <= 1 || o > 8) return src;
   const { width: w, height: h } = src;
   const swap = o >= 5;
