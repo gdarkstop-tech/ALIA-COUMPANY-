@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               shadowOffset: { width: 0, height: 8 },
             }}
           >
-            <Icon name={toast.kind === 'error' ? 'circle-alert' : toast.kind === 'info' ? 'info' : 'circle-check'} size={18} tint={toast.kind === 'error' ? colors.danger : colors.primary} />
+            <Icon name={toast.kind === 'error' ? 'circle-alert' : toast.kind === 'info' ? 'info' : 'circle-check'} size={18} tint={colors.textInverse} />
             <Text variant="footnote" weight="medium" style={{ color: colors.textInverse }}>
               {toast.message}
             </Text>

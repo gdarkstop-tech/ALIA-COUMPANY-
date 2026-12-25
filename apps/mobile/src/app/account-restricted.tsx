@@ -85,9 +85,9 @@ export default function AccountRestricted() {
       ) : null}
 
       <Notice tone="info" icon="phone" body={t('accounts.emergencyReminder')} />
-      <View style={{ flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' }}>
-        <Button label={t('legal.terms')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/terms' as Href)} />
-        <Button label={t('legal.privacy')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/privacy' as Href)} />
+      <View style={{ flexDirection: 'row', columnGap: spacing.xxl, flexWrap: 'wrap' }}>
+        <Button label={t('legal.terms')} variant="ghost" size="sm" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => router.push('/legal/terms' as Href)} />
+        <Button label={t('legal.privacy')} variant="ghost" size="sm" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => router.push('/legal/privacy' as Href)} />
       </View>
     </Screen>
   );

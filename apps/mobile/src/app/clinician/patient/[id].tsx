@@ -163,7 +163,7 @@ export default function SharedPatient() {
             ))
           ) : (
             <View style={{ paddingVertical: spacing.lg }}>
-              <Text variant="footnote" color="textTertiary">—</Text>
+              <Text variant="footnote" color="textTertiary">{t('copilot.draftsNone')}</Text>
             </View>
           )}
         </Rows>

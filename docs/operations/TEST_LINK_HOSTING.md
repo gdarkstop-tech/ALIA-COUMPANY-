@@ -33,7 +33,14 @@ empty 404 for every address, API included. The rules are the same as on staging 
 1. `infra/test-link/build.sh https://<address> <output folder>` builds `app.zip`: one server file and the website. No secrets inside.
 2. Upload `app.zip` to the website's folder and start a Node.js build from that archive: type `other`, Node 22,
    entry file `server.mjs`, package manager npm. The archive is removed after a successful build.
-3. New migrations: run `apps/api/src/db/migrate.ts` with the database owner role first. The server never holds that role.
+3. New migrations: run `apps/api/src/db/migrate.ts` with the database owner role **before** uploading; the running version
+   keeps working with the added tables. The project's own administrator can act as that role without its password:
+   `?options=-c%20role%3Dghayarly_owner` at the end of the direct (not pooled) address. The server never holds either.
+4. Demo data, with `DEMO_MODE=true`: `seed.ts` on an existing database only adds the missing reviews and ads,
+   `seed-demo-day.ts` fills the coming days. `infra/test-link/demo-texts-arabic.sql` is a one-off.
+
+Rehearsed on 2026-12-25 on a local copy at the old version: the steps above, then the packaged application behind HTTPS with
+the three demo accounts, without a failed request. The settings file needed no change.
 
 ## Change the link
 

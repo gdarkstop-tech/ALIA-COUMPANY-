@@ -1867,6 +1867,7 @@ export const en = {
     allergies: 'Allergies',
     conditions: 'Conditions',
     medications: 'Medicines',
+    draftsNone: 'No notes yet.',
     noneRecorded: 'None recorded',
     readings: 'Readings and confirmed lab results',
     drafts: 'Your notes',

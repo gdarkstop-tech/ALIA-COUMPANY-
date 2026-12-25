@@ -1869,6 +1869,7 @@ export const ar: Dictionary = {
     allergies: 'الحساسية',
     conditions: 'الأمراض',
     medications: 'الأدوية',
+    draftsNone: 'لا توجد ملاحظات بعد.',
     noneRecorded: 'لا يوجد',
     readings: 'القراءات ونتائج التحاليل المؤكَّدة',
     drafts: 'ملاحظاتك',

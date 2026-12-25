@@ -228,7 +228,7 @@ export default function PatientOnboarding() {
               <Text variant="callout" weight="semibold">{t('privacy.healthConsentTitle')}</Text>
               <Text variant="footnote" color="textSecondary">{t('privacy.healthConsentBody')}</Text>
               <Checkbox testID="health-consent" checked={healthConsent} onChange={setHealthConsent} label={t('privacy.healthConsentAgree')}>
-                <Button label={t('legal.readDoc', { name: t('legal.healthConsent') })} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/legal/health-consent')} />
+                <Button label={t('legal.readDoc', { name: t('legal.healthConsent') })} variant="ghost" size="sm" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => router.push('/legal/health-consent')} />
               </Checkbox>
             </View>
           ) : null}
