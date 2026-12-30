@@ -9,7 +9,7 @@ Neither the address nor the link is written in this repository: the owner has th
 
 | Part | Where |
 |---|---|
-| Website, link gate and API | one Node.js process on the owner's existing shared web hosting, on its own new website (`apps/api/src/test-link/`) |
+| Website, link gate, API and admin console | one Node.js process on the owner's existing shared web hosting, on its own new website (`apps/api/src/test-link/`) |
 | Database | PostgreSQL 16 on a new free Neon project (US West, near the hosting) |
 | Settings and secrets | `dmw-test-link.conf` next to `public_html`, never inside it, readable by the hosting account only |
 
@@ -20,8 +20,7 @@ empty 404 for every address, API included. The rules are the same as on staging 
 
 - **No e-mail, SMS, payments, photo storage, push or AI**: all report `NOT_CONFIGURED`. A forgotten password cannot be
   reset, and the app says so.
-- **No admin console and no owner.** The administrator role needs a confirmed e-mail address and two-step
-  verification, so nobody can hold it here. Demo staff accounts have no password.
+- **No demo staff.** Demo staff accounts have no password. The console is for the one owner (below).
 - **No Redis.** One process counts request limits in memory (`SINGLE_INSTANCE`); sign-in limits are in the database.
 - **No backups, no uptime promise.** Free database: about 400 hours of use a month, 1 GB, 5 GB traffic. At a limit it stops until
   the next month and charges nothing. It sleeps when nobody visits (`BACKGROUND_IDLE_MINUTES`), so the first visit takes longer.
@@ -30,7 +29,7 @@ empty 404 for every address, API included. The rules are the same as on staging 
 
 ## Update it
 
-1. `infra/test-link/build.sh https://<address> <output folder>` builds `app.zip`: one server file and the website. No secrets inside.
+1. `infra/test-link/build.sh https://<address> <output folder>` builds `app.zip`: one server file, the website and the console. No secrets inside.
 2. Upload `app.zip` to the website's folder and start a Node.js build from that archive: type `other`, Node 22,
    entry file `server.mjs`, package manager npm. The archive is removed after a successful build.
 3. New migrations: run `apps/api/src/db/migrate.ts` with the database owner role **before** uploading; the running version
@@ -42,10 +41,22 @@ empty 404 for every address, API included. The rules are the same as on staging 
 Rehearsed on 2026-12-25 on a local copy at the old version: the steps above, then the packaged application behind HTTPS with
 the three demo accounts, without a failed request. The settings file needed no change.
 
+## The console and the owner
+
+`https://<address>/go/<TEST_LINK_CONSOLE_TOKEN>` opens the console at `/console` on that browser for 30 days. Without this setting there is no
+console. Everybody else sees the app's own "page not found" there. The console starts with the first visit and adds about 80 MB of memory.
+
+To set the owner: create an ordinary account in the app, turn on two-step verification in its settings, then run on a trusted machine with
+the database owner's address in `DATABASE_URL_OWNER`:
+
+    DEPLOYMENT_ENVIRONMENT=staging pnpm --filter @ghayarly/api owner:set <e-mail> --address-confirmed
+
+The app and the console share one login per browser: use a second browser or a private window to be a patient and the owner at the same time.
+
 ## Change the link
 
 Replace `TEST_LINK_TOKEN` in `dmw-test-link.conf` with `openssl rand -hex 12`, then restart by building again. Old links and
-cookies stop working.
+cookies stop working. `TEST_LINK_CONSOLE_TOKEN` is changed the same way.
 
 ## Remove it
 

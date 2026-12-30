@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { cairoDayKey } from '@/features/booking/shared';
 import { DoctorHome, DoctorWall } from '@/features/home/DoctorHome';
 import { NurseHome, NurseWall } from '@/features/home/NurseHome';
 import { api, errorKey } from '@/lib/api';
@@ -21,7 +22,9 @@ export default function ClinicianToday() {
     for (const q of [dash, upcoming, requests, reviews]) void q.refetch();
   };
   const status = d?.availabilityStatus ?? 'AWAY';
-  const visits = upcoming.data ?? [];
+  // A visit of an earlier day that nobody closed stays in the list of visits; it is not what comes next.
+  const today = cairoDayKey(new Date().toISOString());
+  const visits = (upcoming.data ?? []).filter((v) => v.status === 'IN_PROGRESS' || cairoDayKey(v.startsAt) >= today);
   const props = d ? { d, upcoming: visits, requests: requests.data?.length ?? 0, rating: reviews.data?.summary, reviews: reviews.data?.reviews ?? [] } : null;
 
   return (

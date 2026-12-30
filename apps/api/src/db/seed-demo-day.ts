@@ -21,8 +21,8 @@ const STREETS = [
 
 /** [days from today, Cairo hour, minute, person] — `patient` is the demo patient's own visit. */
 type Slot = [day: number, hour: number, minute: number, person: number | 'patient'];
-const DOCTOR_DAY: Slot[] = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 2, 0, 3], [1, 11, 0, 2], [1, 12, 0, 4], [2, 17, 30, 'patient'], [3, 13, 0, 5], [4, 11, 30, 6], [4, 12, 30, 0]];
-const NURSE_DAY: Slot[] = [[0, 0, 30, 6], [0, 2, 0, 4], [1, 10, 0, 2], [1, 13, 0, 5], [4, 16, 0, 'patient']];
+const DOCTOR_DAY: Slot[] = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 2, 0, 3], [1, 11, 0, 2], [1, 12, 0, 4], [2, 17, 30, 'patient'], [3, 13, 0, 5], [4, 11, 30, 6], [4, 12, 30, 0], [6, 11, 0, 3], [8, 12, 0, 1], [10, 13, 0, 2]];
+const NURSE_DAY: Slot[] = [[0, 0, 30, 6], [0, 2, 0, 4], [1, 10, 0, 2], [1, 13, 0, 5], [4, 16, 0, 'patient'], [6, 10, 0, 1], [9, 11, 0, 3]];
 
 const READINGS: [kind: string, unit: string, value: number, value2: number | null, daysAgo: number, context: string | null][] = [
   ['BLOOD_GLUCOSE', 'mg/dL', 118, null, 1, 'FASTING'], ['BLOOD_GLUCOSE', 'mg/dL', 131, null, 5, 'FASTING'], ['BLOOD_GLUCOSE', 'mg/dL', 124, null, 9, 'FASTING'],

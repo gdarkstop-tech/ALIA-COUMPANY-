@@ -11,10 +11,13 @@ import { useI18n } from './Providers';
 export function TetraSolLogo({ height = 24, variant = 'wordmark', testId }: { height?: number; variant?: 'full' | 'wordmark'; testId?: string }) {
   return (
     <span className="tetrasol-logo" data-testid={testId}>
-      <img src={variant === 'full' ? '/brand/tetrasol-logo.png' : '/brand/tetrasol-wordmark.png'} alt="TetraSol" style={{ height }} />
+      <img src={variant === 'full' ? file('tetrasol-logo.png') : file('tetrasol-wordmark.png')} alt="TetraSol" style={{ height }} />
     </span>
   );
 }
+
+/** A file of public/. Next adds the base path to links and scripts, not to plain images. */
+const file = (name: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/brand/${name}`;
 
 /** The app's own outline icons (packages/tokens/src/icons.ts). Decorative: the label is next to it. */
 export function Icon({ name, size = 20 }: { name: IconGlyph; size?: number }) {
@@ -36,7 +39,7 @@ export function BrandLoader({ size = 48, label }: { size?: number; label?: strin
   const text = label ?? t('common.loading');
   return (
     <div className="brand-loader" role="status" aria-live="polite" data-testid="brand-loader">
-      <img src="/brand/loader-swirl.png" alt="" width={size} height={size} />
+      <img src={file('loader-swirl.png')} alt="" width={size} height={size} />
       <span>{text}</span>
     </div>
   );
@@ -53,8 +56,8 @@ export function BrandLockup({ width = 200, onNavy = false, testId }: { width?: n
   return (
     <div className="brand-lockup" data-testid={testId}>
       <picture>
-        {onNavy ? null : <source srcSet="/brand/name-inverse.svg" media="(prefers-color-scheme: dark)" />}
-        <img src={onNavy ? '/brand/name-inverse.svg' : '/brand/name.svg'} alt={name} width={width} />
+        {onNavy ? null : <source srcSet={file('name-inverse.svg')} media="(prefers-color-scheme: dark)" />}
+        <img src={onNavy ? file('name-inverse.svg') : file('name.svg')} alt={name} width={width} />
       </picture>
       <div className="brand-subtitle">{t('admin.consoleSubtitle')}</div>
     </div>

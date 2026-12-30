@@ -122,6 +122,11 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`badge tone-${tone}`} data-testid="status-badge">{t(`provider.status_${status as 'DRAFT'}`)}</span>;
 }
 
+/** A calendar date (YYYY-MM-DD) without a time of day. */
+export function formatDate(date: string, locale: string) {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+}
+
 export function formatDateTime(iso: string | null | undefined, locale: string) {
   if (!iso) return '—';
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));

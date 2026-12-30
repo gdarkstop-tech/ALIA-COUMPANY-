@@ -1,4 +1,5 @@
 'use client';
+import { formatNumber } from '@ghayarly/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -59,7 +60,7 @@ export default function VerificationQueue() {
                     <td>{t(`roles.${q.providerType}`)}</td>
                     <td>{t(`governorate.${q.governorate as 'CAIRO'}`)}</td>
                     <td>
-                      <span className="mono">{q.credentialCount}</span>{' '}
+                      {formatNumber(q.credentialCount, locale)}{' '}
                       {q.pendingCredentialCount ? <span className="badge tone-info">{t('admin.pendingCount', { count: q.pendingCredentialCount })}</span> : null}
                     </td>
                     <td className="subtle">{formatDateTime(q.submittedAt, locale)}</td>

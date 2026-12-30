@@ -32,8 +32,16 @@ invitation. Whoever does not have the link must not find it. Nobody but the owne
 ## Interim (2026-12-25)
 Until the server is paid for, the owner asked for a free link. One Node.js process on the existing web hosting serves the
 gate, the website and the API, with a free PostgreSQL project ([TEST_LINK_HOSTING.md](../operations/TEST_LINK_HOSTING.md)). The gate and rules above are
-the same; it has no mail, console or owner. Two settings exist only for it and are refused outside staging: `SINGLE_INSTANCE`
+the same; it has no mail. Two settings exist only for it and are refused outside staging: `SINGLE_INSTANCE`
 (limits counted in memory, no Redis) and `BACKGROUND_IDLE_MINUTES` (background jobs rest so the free database can sleep).
+
+**Owner and console on the interim link (2026-12-30).** Invite codes and approvals ([ADR 0031](0031-clinician-admission.md)) need the owner's
+console, so it runs in the same process at `/console`:
+- It opens only after a **second link** that the owner alone has. A tester who types `/console` sees the app's "page not found".
+  As on staging, that link hides the door; the login, the second step and the permissions behind it are the lock.
+- The owner is set as in decision 5, with one difference: without mail no address can be confirmed, so the operator confirms it with
+  `owner:set --address-confirmed`. This is refused outside staging and written to the audit log. The second step stays required.
+- The app and the console share one address and therefore one login per browser.
 
 ## Consequences
 - Real health information must not be typed into staging. A notice asks for this; nothing can enforce it.

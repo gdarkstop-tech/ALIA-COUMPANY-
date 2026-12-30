@@ -11,6 +11,9 @@ import { extname, join, normalize, sep } from 'node:path';
  * gets an empty 404, for every address, the API included.
  */
 export const LINK_COOKIE = '__Host-dmw_link';
+/** Set only by the owner's own link. Without it the console's addresses look like any unknown page of the app. */
+export const CONSOLE_COOKIE = '__Host-dmw_console';
+export const CONSOLE_PATH = '/console';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -32,10 +35,10 @@ const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-function hasLinkCookie(header: string | undefined, token: string): boolean {
+function hasCookie(header: string | undefined, name: string, token: string): boolean {
   return (header ?? '').split(';').some((pair) => {
     const at = pair.indexOf('=');
-    return at > 0 && pair.slice(0, at).trim() === LINK_COOKIE && same(pair.slice(at + 1).trim(), token);
+    return at > 0 && pair.slice(0, at).trim() === name && same(pair.slice(at + 1).trim(), token);
   });
 }
 
@@ -56,10 +59,16 @@ export type TestLinkOptions = {
   /** The exported website (`expo export --platform web`). */
   siteDir: string;
   api: (req: IncomingMessage, res: ServerResponse) => void;
+  /** The admin console (Next.js, base path /console), opened by a second link that only the owner has. */
+  console?: { token: string; dir: string; handle: (req: IncomingMessage, res: ServerResponse) => void };
 };
 
-export function createTestLinkHandler({ token, siteDir, api }: TestLinkOptions) {
-  if (!/^[0-9a-f]{24,}$/.test(token)) throw new Error('The link token must be at least 96 random bits, in hexadecimal');
+const TOKEN = /^[0-9a-f]{24,}$/;
+
+export function createTestLinkHandler({ token, siteDir, api, console: admin }: TestLinkOptions) {
+  if (!TOKEN.test(token) || (admin && !TOKEN.test(admin.token))) throw new Error('A link token must be at least 96 random bits, in hexadecimal');
+  if (admin && same(admin.token, token)) throw new Error('The console needs a link of its own');
+  const cookie = (name: string, value: string) => `${name}=${value}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax`;
 
   const sendFile = async (req: IncomingMessage, res: ServerResponse, path: string, cache: string): Promise<boolean> => {
     const zipped = /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? '')) && (await stat(`${path}.gz`).catch(() => null))?.isFile();
@@ -89,12 +98,16 @@ export function createTestLinkHandler({ token, siteDir, api }: TestLinkOptions) 
     };
 
     const path = (req.url ?? '/').split('?')[0]!;
-    if (path.startsWith('/go/') && same(path.slice(4).replace(/\/$/, ''), token)) {
-      res.setHeader('set-cookie', `${LINK_COOKIE}=${token}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax`);
-      res.setHeader('location', '/');
-      return end(302);
+    if (path.startsWith('/go/')) {
+      const given = path.slice(4).replace(/\/$/, '');
+      const owner = admin !== undefined && same(given, admin.token);
+      if (owner || same(given, token)) {
+        res.setHeader('set-cookie', owner ? [cookie(LINK_COOKIE, token), cookie(CONSOLE_COOKIE, admin.token)] : cookie(LINK_COOKIE, token));
+        res.setHeader('location', owner ? CONSOLE_PATH : '/');
+        return end(302);
+      }
     }
-    if (!hasLinkCookie(req.headers.cookie, token)) return end(404);
+    if (!hasCookie(req.headers.cookie, LINK_COOKIE, token)) return end(404);
     if (path.startsWith('/v1/') || path.startsWith('/api/auth/')) return api(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
 
@@ -105,6 +118,17 @@ export function createTestLinkHandler({ token, siteDir, api }: TestLinkOptions) 
       return end(400);
     }
     if (file.includes('\0') || !file.startsWith(sep)) return end(400);
+    if (admin && (file === CONSOLE_PATH || file.startsWith(`${CONSOLE_PATH}/`)) && hasCookie(req.headers.cookie, CONSOLE_COOKIE, admin.token)) {
+      const statics = `${CONSOLE_PATH}/_next/static/`;
+      if (file.startsWith(statics)) {
+        if (!(await sendFile(req, res, join(admin.dir, '.next/static', file.slice(statics.length)), 'max-age=31536000, immutable'))) end(404);
+        return;
+      }
+      // Next.js marks its pages as cacheable by everybody; behind the gate nothing may be.
+      const set = res.setHeader.bind(res);
+      res.setHeader = (name, value) => (name.toLowerCase() === 'cache-control' ? res : set(name, value));
+      return admin.handle(req, res);
+    }
     // Hashed file names never change; every other address that is not a file is a screen of the app.
     const hashed = file.startsWith('/_expo/') || file.startsWith('/assets/');
     if (file !== sep && (await sendFile(req, res, join(siteDir, file), hashed ? 'max-age=31536000, immutable' : 'no-cache'))) return;

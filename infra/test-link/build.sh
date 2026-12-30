@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the temporary test link (docs/operations/TEST_LINK_HOSTING.md) as one archive for Node.js hosting:
-# server.mjs (gate + API in one file, nothing to install) and site/ (the app for the browser).
+# server.mjs (gate + API in one file, nothing to install), site/ (the app for the browser) and console/ (the admin console).
 #
 #   infra/test-link/build.sh https://<address> <output folder>
 #
@@ -14,6 +14,14 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; rm -rf "$OUT/app" "$OUT/app.zip"; mk
 (cd apps/mobile && CI=1 EXPO_NO_TELEMETRY=1 NODE_ENV=production APP_VARIANT=preview EXPO_PUBLIC_API_URL="$ADDRESS" \
   npx expo export --platform web --output-dir "$OUT/app/site" >"$OUT/site.log" 2>&1) || { tail -30 "$OUT/site.log" >&2; exit 1; }
 find "$OUT/app/site" -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.json' -o -name '*.ttf' -o -name '*.svg' \) -exec gzip -9kn {} +
+
+# The admin console with everything it needs to run (Next.js standalone output). It has no pictures to resize, so sharp stays out.
+(cd apps/admin && CONSOLE_BASE_PATH=/console NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 npx next build >"$OUT/console.log" 2>&1) || { tail -30 "$OUT/console.log" >&2; exit 1; }
+cp -RL apps/admin/.next/standalone/apps/admin "$OUT/app/console"; rm "$OUT/app/console/server.js"
+cp -RL apps/admin/.next/standalone/node_modules "$OUT/app/console/node_modules"; rm -rf "$OUT/app/console/node_modules/"{@img,sharp}
+cp -R apps/admin/.next/static "$OUT/app/console/.next/static"; cp -R apps/admin/public "$OUT/app/console/public"
+rm -rf apps/admin/.next/standalone
+find "$OUT/app/console/.next/static" -type f \( -name '*.js' -o -name '*.css' -o -name '*.ttf' \) -exec gzip -9kn {} +
 
 # pg-native is an optional add-on that is not used; Better Auth and others read NODE_ENV while loading.
 node_modules/.bin/esbuild apps/api/src/test-link/main.ts --bundle --platform=node --target=node22 --format=esm --minify-syntax --legal-comments=none \

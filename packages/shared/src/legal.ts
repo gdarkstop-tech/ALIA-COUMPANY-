@@ -36,7 +36,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
           paragraphs: [
             'Account: your name, email address and/or Egyptian mobile number, password (stored only as a secure hash) and optional two-step verification settings.',
             'Health information you choose to record: date of birth, sex, blood type, allergies, conditions, medications, past surgeries, governorate and city, and an emergency contact — for yourself and for family members you are authorised to manage.',
-            'Clinicians (doctors and nurses): professional profile, licence and qualification details submitted for verification, availability and services.',
+            'Clinicians (doctors and nurses): professional profile, availability and services. To check who they are: licence and qualification details, pictures of the ID card, licence and certificates, and a picture of the person holding the card. Only they and our reviewers can open these pictures.',
             'Store: items in your TetraSol cart. Product payments are not processed in this version.',
             'Subscriptions (where offered): paid plans are bought and paid through the Apple App Store or Google Play — we never receive your card details. We receive the store’s transaction identifiers, the plan and its status (active, renewed, cancelled, refunded) to unlock your plan.',
             'AI health assistant (only if you turn it on, with separate consent): what you type, and a profile summary only when you choose to share it, is sent to an AI provider acting on our behalf to produce the answer. Conversations are visible only to you and are deleted with your account; usage counts and costs are kept without their content. [Provider names and processing locations — to be confirmed by legal.]',
@@ -65,6 +65,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
           heading: 'How long we keep it',
           paragraphs: [
             'Until you delete it or delete your account. When you delete your account we immediately delete your sign-in credentials and sessions and your own health records, and anonymise your account.',
+            'Doctors and nurses: pictures of the ID card and the picture with it are deleted 30 days after approval, and all pictures of an application left unfinished after 90 days. [Periods — to be confirmed by legal.]',
             'We keep only what the law requires: financial records of completed clinician payouts, the records of store subscription transactions we received from Apple or Google (transaction identifiers, plan, status and dates — never card details), the security audit log and the history of consents you gave. These are retained for [retention period — to be confirmed by legal], are no longer linked to your name or contact details, and are not used for any other purpose.',
           ],
         },
@@ -90,7 +91,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
           paragraphs: [
             'الحساب: اسمك، بريدك الإلكتروني و/أو رقم هاتفك المصري، وكلمة المرور (تُحفَظ بصيغة مُشفّرة غير قابلة للاسترجاع فقط)، وإعدادات التحقق بخطوتين الاختيارية.',
             'المعلومات الصحية التي تختار تسجيلها: تاريخ الميلاد، الجنس، فصيلة الدم، الحساسية، الأمراض، الأدوية، العمليات السابقة، المحافظة والمدينة، وجهة اتصال للطوارئ — لك ولأفراد العائلة المُصرَّح لك بإدارة ملفاتهم.',
-            'مقدمو الرعاية (الأطباء والتمريض): الملف المهني، وبيانات الترخيص والمؤهلات المقدمة للتحقق، والمواعيد والخدمات.',
+            'مقدمو الرعاية (الأطباء والتمريض): الملف المهني والمواعيد والخدمات. وللتأكد من الشخصية: بيانات الترخيص والمؤهلات، وصور البطاقة والترخيص والشهادات، وصورة شخصية مع البطاقة. لا يفتح هذه الصور إلا صاحبها ومن يراجع الطلبات لدينا.',
             'المتجر: المنتجات في سلة TetraSol. لا تتم معالجة أي مدفوعات للمنتجات في هذا الإصدار.',
             'الاشتراكات (عند توفرها): تُشترى الباقات المدفوعة وتُدفع عبر App Store من Apple أو Google Play، ولا نتلقى بيانات بطاقتك أبداً. نتلقى معرّفات المعاملة من المتجر والباقة وحالتها (نشطة، مُجدَّدة، مُلغاة، مُستردَّة) لتفعيل باقتك.',
             'المساعد الصحي الذكي (فقط إذا فعّلته وبموافقة منفصلة): يُرسَل ما تكتبه، وملخص الملف فقط عندما تختار مشاركته، إلى مزوّد ذكاء اصطناعي يعمل نيابةً عنا لإنتاج الإجابة. المحادثات مرئية لك وحدك وتُحذف مع حسابك، وتُحفظ أعداد الاستخدام والتكاليف دون محتواها. [أسماء المزوّدين ومواقع المعالجة — يحددها الفريق القانوني.]',
@@ -119,6 +120,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocId, LegalDocument> = {
           heading: 'مدة الاحتفاظ',
           paragraphs: [
             'حتى تحذفها أو تحذف حسابك. عند حذف الحساب نحذف فوراً بيانات الدخول والجلسات وسجلاتك الصحية الخاصة، ونجعل الحساب مجهول الهوية.',
+            'الأطباء والتمريض: تُحذف صور البطاقة والصورة الشخصية معها بعد ٣٠ يوماً من الموافقة، وتُحذف كل صور الطلب الذي لم يكتمل بعد ٩٠ يوماً. [المدد — يؤكدها الفريق القانوني.]',
             'نحتفظ فقط بما يُلزِمنا به القانون: السجلات المالية لمستحقات مقدمي الرعاية المدفوعة، وسجلات معاملات الاشتراك التي تلقيناها من Apple أو Google (معرّفات المعاملة والباقة والحالة والتواريخ — دون بيانات البطاقة أبداً)، وسجل التدقيق الأمني، وسجل الموافقات التي منحتها، وذلك لمدة [مدة الاحتفاظ — يحددها الفريق القانوني]، دون ربطها باسمك أو بيانات التواصل، ولا تُستخدم لأي غرض آخر.',
           ],
         },

@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { BrandLoader } from '@/components/brand';
 import { AiCard, ChecksCard, PaperPicture, RegisterCheck, type RegisterLook } from '@/components/papers';
 import { useI18n, useToast } from '@/components/Providers';
-import { formatDateTime, Shell, StatusBadge, useMe } from '@/components/Shell';
+import { formatDate, formatDateTime, Shell, StatusBadge, useMe } from '@/components/Shell';
 import { api, ApiError } from '@/lib/api';
 
 const DECISIONS: { decision: VerificationDecision; key: 'admin.startReview' | 'admin.approve' | 'admin.requestChanges' | 'admin.reject' | 'admin.suspend' | 'admin.reinstate'; cls: string }[] = [
@@ -132,7 +132,7 @@ export default function SubmissionReview() {
                   <div className="spread">
                     <div>
                       <strong>{t(`provider.cred_${c.kind}`)}</strong>
-                      <div className="subtle">{c.issuer} · <span className="mono">{c.identifier}</span>{c.expiresOn ? ` · ${t('provider.expiresOn')} ${c.expiresOn}` : ''}</div>
+                      <div className="subtle">{c.issuer} · <span className="mono">{c.identifier}</span>{c.expiresOn ? ` · ${t('provider.expiresOn')} ${formatDate(c.expiresOn, locale)}` : ''}</div>
                     </div>
                     <span className={`badge tone-${c.status === 'APPROVED' ? 'success' : c.status === 'REJECTED' ? 'danger' : 'info'}`}>{t(`provider.credStatus_${c.status}`)}</span>
                   </div>

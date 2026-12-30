@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
@@ -34,8 +35,39 @@ const starting = buildServer(env).then(async (built) => {
   await built.ready();
   return built;
 });
+
+/** The admin console is a Next.js build next to this file. It starts with the owner's first visit and shares this process. */
+type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+const consoleDir = join(here, 'console');
+let consoleReady: Promise<Handler> | undefined;
+async function startConsole(): Promise<Handler> {
+  const load = createRequire(join(consoleDir, 'package.json'));
+  const { config } = load('./.next/required-server-files.json') as { config: object };
+  process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(config);
+  const next = load('next') as (options: object) => { prepare: () => Promise<void>; getRequestHandler: () => Handler };
+  const console = next({ dev: false, dir: consoleDir, conf: config });
+  await console.prepare();
+  return console.getRequestHandler();
+}
+const openConsole: Handler = async (req, res) => {
+  try {
+    await (await (consoleReady ??= startConsole()))(req, res);
+  } catch (error) {
+    consoleReady = undefined;
+    process.stderr.write(`console failed: ${(error as Error).message}\n`);
+    if (!res.headersSent) res.statusCode = 503;
+    res.end();
+  }
+};
+const consoleToken = process.env.TEST_LINK_CONSOLE_TOKEN;
+
 const server = createServer(
-  createTestLinkHandler({ token: process.env.TEST_LINK_TOKEN ?? '', siteDir: join(here, 'site'), api: (req, res) => void starting.then((built) => built.routing(req, res), () => undefined) }),
+  createTestLinkHandler({
+    token: process.env.TEST_LINK_TOKEN ?? '',
+    siteDir: join(here, 'site'),
+    api: (req, res) => void starting.then((built) => built.routing(req, res), () => undefined),
+    ...(consoleToken ? { console: { token: consoleToken, dir: consoleDir, handle: (req, res) => void openConsole(req, res) } } : {}),
+  }),
 );
 server.listen(env.PORT, env.HOST);
 const app = await starting;

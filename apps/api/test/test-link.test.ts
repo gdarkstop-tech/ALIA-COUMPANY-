@@ -7,11 +7,13 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadEnv } from '../src/config/env';
-import { createTestLinkHandler, LINK_COOKIE } from '../src/test-link/gate';
+import { CONSOLE_COOKIE, createTestLinkHandler, LINK_COOKIE } from '../src/test-link/gate';
 import { createTestServer } from './helpers';
 
 const TOKEN = 'ab12'.repeat(6);
 const COOKIE = `${LINK_COOKIE}=${TOKEN}`;
+const CONSOLE_TOKEN = 'cd34'.repeat(6);
+const OWNER = `${COOKIE}; ${CONSOLE_COOKIE}=${CONSOLE_TOKEN}`;
 let root: string;
 let server: Server;
 const seen: { url?: string; headers: IncomingHttpHeaders }[] = [];
@@ -31,6 +33,8 @@ beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'dmw-link-'));
   const site = join(root, 'site');
   await mkdir(join(site, '_expo'), { recursive: true });
+  await mkdir(join(root, 'console/.next/static'), { recursive: true });
+  await writeFile(join(root, 'console/.next/static/a.js'), 'console()');
   await writeFile(join(root, 'private.txt'), 'outside the website');
   await writeFile(join(site, 'index.html'), '<p>app</p>');
   await writeFile(join(site, '_expo/entry-1.js'), 'run()');
@@ -42,6 +46,14 @@ beforeAll(async () => {
       api: (req, res) => {
         seen.push({ url: req.url, headers: { ...req.headers } });
         res.end('api');
+      },
+      console: {
+        token: CONSOLE_TOKEN,
+        dir: join(root, 'console'),
+        handle: (_req, res) => {
+          res.setHeader('Cache-Control', 's-maxage=31536000');
+          res.end('console');
+        },
       },
     }),
   );
@@ -106,8 +118,34 @@ describe('temporary test link', () => {
     expect(seen[0]!.headers.forwarded).toBeUndefined();
   });
 
+  it('opens the console only with the owner’s own link, and never lets a shared cache keep it', async () => {
+    // A tester with the ordinary link sees what any unknown address of the app shows.
+    for (const cookie of [COOKIE, `${COOKIE}; ${CONSOLE_COOKIE}=${TOKEN}`, `${COOKIE}; ${CONSOLE_COOKIE}=`]) {
+      for (const path of ['/console', '/console/users', '/console/_next/static/a.js']) expect((await ask(path, { cookie })).body.toString(), path).toBe('<p>app</p>');
+    }
+    // The console cookie alone opens nothing.
+    expect((await ask('/console', { cookie: `${CONSOLE_COOKIE}=${CONSOLE_TOKEN}` })).status).toBe(404);
+
+    const opened = await ask(`/go/${CONSOLE_TOKEN}`);
+    expect([opened.status, opened.headers.location]).toEqual([302, '/console']);
+    expect(opened.headers['set-cookie']!.map((c) => c.split(';')[0])).toEqual(OWNER.split('; '));
+    expect(opened.headers['set-cookie']!.every((c) => c.includes('Secure; HttpOnly; SameSite=Lax'))).toBe(true);
+
+    const page = await ask('/console/users', { cookie: OWNER });
+    expect([page.body.toString(), page.headers['cache-control']]).toEqual(['console', 'private, no-store']);
+    const script = await ask('/console/_next/static/a.js', { cookie: OWNER });
+    expect([script.body.toString(), script.headers['cache-control']]).toEqual(['console()', 'private, max-age=31536000, immutable']);
+    expect((await ask('/console/_next/static/../../../private.txt', { cookie: OWNER })).body.toString()).not.toContain('outside');
+    expect((await ask('/console/_next/static/none.js', { cookie: OWNER })).status).toBe(404);
+    expect((await ask('/', { cookie: OWNER })).body.toString()).toBe('<p>app</p>');
+    expect((await ask('/consoles', { cookie: OWNER })).body.toString()).toBe('<p>app</p>');
+  });
+
   it('refuses a guessable token', () => {
     for (const token of ['', 'short', 'z'.repeat(30)]) expect(() => createTestLinkHandler({ token, siteDir: '/', api: () => undefined })).toThrow(/96 random bits/);
+    const open = (token: string) => () => createTestLinkHandler({ token: TOKEN, siteDir: '/', api: () => undefined, console: { token, dir: '/', handle: () => undefined } });
+    expect(open('short')).toThrow(/96 random bits/);
+    expect(open(TOKEN)).toThrow(/link of its own/);
   });
 });
 

@@ -1,6 +1,9 @@
+import { join } from 'node:path';
 import type { NextConfig } from 'next';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:4000';
+/** `/console` on the temporary test link, where one address serves the app and this console. Empty everywhere else. */
+const BASE_PATH = process.env.CONSOLE_BASE_PATH ?? '';
 
 /**
  * The admin console proxies auth and API calls through its own origin so the session cookie is
@@ -8,6 +11,9 @@ const API_URL = process.env.API_URL ?? 'http://localhost:4000';
  */
 const config: NextConfig = {
   reactStrictMode: true,
+  // The test link answers /v1 and /api/auth itself, on the same address (infra/test-link/build.sh).
+  ...(BASE_PATH ? { basePath: BASE_PATH, output: 'standalone' as const, outputFileTracingRoot: join(import.meta.dirname, '../..'), images: { unoptimized: true } } : {}),
+  env: { NEXT_PUBLIC_BASE_PATH: BASE_PATH },
   // Allow the dev server to be opened on 127.0.0.1 (keeps the console's cookies separate from
   // the Expo web app on localhost during local development).
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
@@ -15,6 +21,7 @@ const config: NextConfig = {
   devIndicators: false,
   transpilePackages: ['@ghayarly/shared', '@ghayarly/tokens', '@ghayarly/i18n', '@ghayarly/api-client'],
   async rewrites() {
+    if (BASE_PATH) return [];
     return [
       { source: '/api/auth/:path*', destination: `${API_URL}/api/auth/:path*` },
       { source: '/v1/:path*', destination: `${API_URL}/v1/:path*` },

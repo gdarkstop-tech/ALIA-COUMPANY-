@@ -79,6 +79,18 @@ describe('owner:set', () => {
     expect(await activeAdmins()).toEqual(before);
   });
 
+  it('where no mail exists, the operator may confirm the address, never the second step', async () => {
+    const c = await signUp(app);
+    const before = await activeAdmins();
+    await expect(setOwner(owner, c.email, { addressConfirmed: true })).rejects.toThrow(/Two-step verification is off/);
+    expect(await activeAdmins()).toEqual(before);
+    await owner.query('update auth."user" set "twoFactorEnabled" = true where id = $1', [c.userId]);
+    await setOwner(owner, c.email, { addressConfirmed: true });
+    expect(await activeAdmins()).toEqual([c.userId]);
+    const log = await owner.query("select metadata ->> 'addressConfirmedBy' as by from app.audit_log where action = 'platform.owner.set' and entity_id = $1", [c.userId]);
+    expect(log.rows).toEqual([{ by: 'operator' }]);
+  });
+
   it('moves the role, signs both people out and records it', async () => {
     const adminWorks = async (c: Client) => (await c.req({ method: 'GET', url: '/v1/admin/users' })).status;
     const first = await signUp(app);

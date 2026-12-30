@@ -19,7 +19,7 @@ const alyamama = localFont({
 export const metadata: Metadata = {
   title: 'Dress My Wound Admin',
   description: 'Operations & clinical review console',
-  icons: { icon: '/favicon.png', apple: '/favicon.png' },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/favicon.png`, apple: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/favicon.png` },
   robots: { index: false, follow: false },
 };
 
