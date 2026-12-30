@@ -21,7 +21,7 @@ Legend: **DONE** (implemented, tested) · **PARTIAL** (works, scope incomplete) 
 | 11 | Patient/Doctor/Nurse role selection | DONE | Self-selection limited to the three primary roles (API + RLS) |
 | 12 | Sign-in / sign-up | DONE | Plus phone OTP, password reset, 2FA verification screens |
 | 13 | Patient profile & family switching | DONE | Consent/guardianship model, profile switcher, access management/revocation |
-| 14 | Doctor & nurse onboarding | DONE | Profile, credentials, submission |
+| 14 | Doctor & nurse onboarding | DONE | Invite code first, then profile, pictures of the papers, a picture with the ID card, application ([ADR 0031](adr/0031-clinician-admission.md)). The AI look at the papers is built and off. TODO: act on a licence that expires after approval |
 | 15 | Provider verification states | DONE | SQL-enforced state machine, history, audit |
 | 16 | Doctor/Nurse listing (synthetic data) | DONE | Filters: type, specialty, area, gender, accepting-only, search, sort |
 | 17 | Provider capacity/status controls | DONE | Status, stop new patients, daily capacity, radius, pause, away-until, working hours |
@@ -41,7 +41,7 @@ Legend: **DONE** (implemented, tested) · **PARTIAL** (works, scope incomplete) 
 | --- | --- | --- |
 | Payments (Paymob) | NOT_CONFIGURED | Gateway abstraction in place; refuses to create intents; checkout is preview only |
 | SMS / email delivery | NOT_CONFIGURED | Dev outbox adapter only (development); production sends fail loudly |
-| Private object storage (documents, wound photos) | NOT_CONFIGURED | MinIO in compose; adapter + signed URLs not yet wired; credential documents not uploadable |
+| Private object storage (documents, wound photos) | NOT_CONFIGURED | MinIO in compose; adapter + signed URLs not yet wired. Clinicians' papers are in the database for now (ADR 0031) |
 | Medical AI | NOT_CONFIGURED (multi-provider gateway built, no provider key) | `ai.assistant` OFF; internal test accounts only; development simulator only. Setup: `docs/release/AI_GATEWAY.md` |
 | Push notifications, maps | NOT_CONFIGURED | |
 | MFA enforcement | PARTIAL | Enforced on staff endpoints when `MFA_ENFORCEMENT=required` (mandatory in prod); clinician enforcement on patient-data endpoints arrives with M3 |

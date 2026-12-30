@@ -41,6 +41,11 @@ empty 404 for every address, API included. The rules are the same as on staging 
 Rehearsed on 2026-12-25 on a local copy at the old version: the steps above, then the packaged application behind HTTPS with
 the three demo accounts, without a failed request. The settings file needed no change.
 
+**2026-12-30: the next version is built and rehearsed the same way, but not live yet.** The live link still runs the version of
+2026-12-25, because the hosting connection has to be signed in again by the owner. Rehearsed: migration 0038, the owner account, the console
+behind its own link, an invite code, a new doctor's application with pictures up to the owner's list, and every refusal on the way. This update adds
+`TEST_LINK_CONSOLE_TOKEN` to the settings file. Run the migrations directly before the upload: after 0038 the old version can no longer take new doctors or nurses.
+
 ## The console and the owner
 
 `https://<address>/go/<TEST_LINK_CONSOLE_TOKEN>` opens the console at `/console` on that browser for 30 days. Without this setting there is no
