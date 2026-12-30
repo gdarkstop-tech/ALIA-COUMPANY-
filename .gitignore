@@ -44,3 +44,6 @@ AuthKey_*.p8
 # Staging server configuration and generated secrets
 infra/staging/staging.env
 infra/staging/secrets/
+
+# Local Redis snapshot
+dump.rdb

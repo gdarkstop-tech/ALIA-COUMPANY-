@@ -32,6 +32,10 @@ database's rules, not the only enforcer of them.**
   can decide; only admins can suspend/reinstate; approval requires every required credential to be
   approved; negative decisions require a reason; self-review is impossible. History rows are written
   by an owner-run trigger, so the app role cannot forge them.
+- **Becoming a doctor or a nurse** ([ADR 0031](adr/0031-clinician-admission.md)): the app role cannot insert those roles; only
+  `clinician_join()` can, against the keyed hash of an unused, unexpired invite code. One profession per account and one approved
+  holder per licence or ID number (unique indexes). Clinician routes require an approved application, not only the role.
+  Pictures of papers are readable by their owner and by people who decide, are never cached, and every staff view is audited.
 - **Commerce:** `brand = 'TetraSol'` CHECK on products; `APPROVED` content requires an approval
   reference; demo items must be `demo-*`, can never be `APPROVED`, and are invisible unless the
   request context is in demo mode. Carts are private; family purchases require access to the profile.
@@ -68,7 +72,7 @@ database's rules, not the only enforcer of them.**
 ## 4. Audit
 
 Sensitive operations write `app.audit_log` in the same transaction: patient profile creation and
-updates, health-entry changes, access revocation, role self-assignment, provider profile/capacity
+updates, health-entry changes, access revocation, role choice, invite codes (made, used, refused, cancelled), papers and applications sent, provider profile/capacity
 changes, credential decisions, verification transitions, and reviewers viewing a submission.
 
 ## 5. Secrets & configuration
