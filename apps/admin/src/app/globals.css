@@ -103,6 +103,21 @@ textarea.input { min-height: 88px; resize: vertical; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); margin-top: 7px; flex-shrink: 0; }
 .cred { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--color-divider); }
 .cred:last-child { border-bottom: none; }
+/* Applications of doctors and nurses: pictures of papers, checks, and the code made for them */
+.papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 210px)); gap: 12px; }
+.paper { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.paper-open { appearance: none; padding: 0; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: var(--color-surface-muted); cursor: zoom-in; }
+.paper-open img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.paper-dialog { width: min(1080px, 94vw); max-height: 94vh; padding: 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); color: var(--color-text); }
+.paper-dialog::backdrop { background: rgb(6 14 30 / 0.72); }
+.paper-dialog img { display: block; width: 100%; max-height: calc(94vh - 90px); object-fit: contain; margin-top: 12px; }
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { padding: 12px 0; border-bottom: 1px solid var(--color-divider); }
+.checks li:first-child { padding-top: 0; }
+.checks li:last-child { padding-bottom: 0; border-bottom: none; }
+.register { margin: 0; padding: 12px 14px 14px; border: 1px solid var(--color-border-control); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+.register legend { padding: 0 6px; font-weight: 600; }
+.invite-code { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: start; user-select: all; }
 .empty { text-align: center; padding: 48px 20px; color: var(--color-text-tertiary); }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .login-card { width: 100%; max-width: 420px; }

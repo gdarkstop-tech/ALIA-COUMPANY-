@@ -170,3 +170,54 @@ export async function syntheticJpeg(page: Page, hue: number): Promise<Buffer> {
   }, hue);
   return Buffer.from(dataUrl.split(',')[1]!, 'base64');
 }
+
+/** An invite code for a doctor or a nurse, made by the synthetic owner. */
+export async function inviteCode(admin: Api, providerType: 'DOCTOR' | 'NURSE', place = 'E2E Synthetic Hospital') {
+  const made = await admin.post('/v1/admin/invites', { data: { providerType, place } });
+  expect(made.ok(), await made.text()).toBeTruthy();
+  return (await made.json()).code as string;
+}
+
+/** Joins with a code and fills in the professional profile through the API. */
+export async function joinAsClinician(api: Api, admin: Api, type: 'DOCTOR' | 'NURSE', nameEn: string) {
+  const role = await api.post('/v1/me/roles', { data: { role: type, code: await inviteCode(admin, type) } });
+  expect(role.ok(), await role.text()).toBeTruthy();
+  const profile = await api.put('/v1/provider/me', {
+    data: {
+      providerType: type,
+      displayNameAr: type === 'DOCTOR' ? 'د. مراجعة' : 'ممرضة مراجعة',
+      displayNameEn: nameEn,
+      gender: 'FEMALE',
+      ...(type === 'DOCTOR' ? { specialty: 'DERMATOLOGY' } : {}),
+      yearsExperience: 9,
+      governorate: 'GIZA',
+      city: 'Dokki',
+      feePiasters: 55000,
+    },
+  });
+  expect(profile.ok(), await profile.text()).toBeTruthy();
+}
+
+/** Papers with synthetic pictures, the picture with the number, and the declaration: the whole application, sent. */
+export async function sendApplication(api: Api, page: Page, type: 'DOCTOR' | 'NURSE', stamp: string) {
+  const kinds = type === 'DOCTOR' ? ['NATIONAL_ID', 'MEDICAL_LICENSE', 'MEDICAL_DEGREE'] : ['NATIONAL_ID', 'NURSING_LICENSE'];
+  const seed = [...`${stamp}${type}`].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100_000, 7);
+  let hue = seed;
+  const picture = async () => ({ imageBase64: (await syntheticJpeg(page, (hue += 23))).toString('base64') });
+  for (const kind of kinds) {
+    const added = await api.post('/v1/provider/me/credentials', { data: { kind, issuer: 'E2E Synthetic Authority', identifier: `E2E-${kind}-${type[0]}${stamp}`, ...(kind.endsWith('LICENSE') ? { expiresOn: '2031-01-01' } : {}) } });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    const id = ((await added.json()).credentials as { id: string; kind: string }[]).find((c) => c.kind === kind)!.id;
+    for (const part of kind === 'NATIONAL_ID' ? ['FRONT', 'BACK'] : ['FRONT']) {
+      const put = await api.put(`/v1/provider/me/credentials/${id}/files/${part}`, { data: await picture() });
+      expect(put.ok(), await put.text()).toBeTruthy();
+    }
+  }
+  const number = await api.post('/v1/provider/me/selfie-code', { data: {} });
+  expect(number.ok(), await number.text()).toBeTruthy();
+  const selfie = await api.put('/v1/provider/me/selfie', { data: await picture() });
+  expect(selfie.ok(), await selfie.text()).toBeTruthy();
+  const sent = await api.post('/v1/provider/me/submit', { data: { declaration: true } });
+  expect(sent.ok(), await sent.text()).toBeTruthy();
+  return (await number.json()).code as string;
+}

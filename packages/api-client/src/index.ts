@@ -1,4 +1,10 @@
 import type {
+  ApplicationReview,
+  ClinicianInvite,
+  CreatedInvite,
+  CreateInviteBody,
+  PaperBody,
+  PaperPart,
   AdminPromotion,
   Promotion,
   PromotionBody,
@@ -218,6 +224,7 @@ export type AdminProviderSubmission = {
     isDemo: boolean;
     submittedAt: string | null;
   };
+  review: ApplicationReview;
   credentials: Credential[];
   events: { id: string; fromStatus: string | null; toStatus: string; note: string | null; createdAt: string; actorUserId: string | null }[];
   workingHours: { weekday: number; startMinute: number; endMinute: number }[];
@@ -391,7 +398,13 @@ export function createApiClient(options: ApiClientOptions) {
       upsert: (body: UpsertProviderProfileBody) => put<MyProviderProfile>('/v1/provider/me', body),
       addCredential: (body: AddCredentialBody) => post<MyProviderProfile>('/v1/provider/me/credentials', body),
       removeCredential: (id: string) => del<MyProviderProfile>(`/v1/provider/me/credentials/${id}`),
-      submit: () => post<MyProviderProfile>('/v1/provider/me/submit'),
+      updateCredential: (id: string, body: AddCredentialBody) => put<MyProviderProfile>(`/v1/provider/me/credentials/${id}`, body),
+      setPaper: (credentialId: string, part: PaperPart, body: PaperBody) => put<MyProviderProfile>(`/v1/provider/me/credentials/${credentialId}/files/${part}`, body),
+      /** The number to hold up in the picture; a new one replaces the last. */
+      selfieCode: () => post<{ code: string; expiresAt: string }>('/v1/provider/me/selfie-code'),
+      setSelfie: (body: PaperBody) => put<MyProviderProfile>('/v1/provider/me/selfie', body),
+      submit: () => post<MyProviderProfile>('/v1/provider/me/submit', { declaration: true }),
+      withdraw: () => post<MyProviderProfile>('/v1/provider/me/withdraw'),
       updateAvailability: (body: UpdateAvailabilityBody) => patch<MyProviderProfile>('/v1/provider/me/availability', body),
       setWorkingHours: (body: WorkingHoursBody) => put<MyProviderProfile>('/v1/provider/me/working-hours', body),
       services: () => get<ProviderServiceSelection[]>('/v1/provider/me/services'),
@@ -605,6 +618,10 @@ export function createApiClient(options: ApiClientOptions) {
       provider: (userId: string) => get<AdminProviderSubmission>(`/v1/admin/providers/${encodeURIComponent(userId)}`),
       decide: (userId: string, body: VerificationDecisionBody) => post<{ status: string }>(`/v1/admin/providers/${encodeURIComponent(userId)}/decision`, body),
       decideCredential: (id: string, body: CredentialDecisionBody) => post<Credential>(`/v1/admin/credentials/${id}/decision`, body),
+      checkPapersWithAi: (userId: string) => post<{ ok: true }>(`/v1/admin/providers/${encodeURIComponent(userId)}/ai-check`),
+      invites: () => get<ClinicianInvite[]>('/v1/admin/invites'),
+      createInvite: (body: CreateInviteBody) => post<CreatedInvite>('/v1/admin/invites', body),
+      revokeInvite: (id: string) => post<ClinicianInvite>(`/v1/admin/invites/${id}/revoke`),
       auditLog: (limit = 100) => get<AuditLogEntry[]>('/v1/admin/audit-log', { limit }),
       users: (q: { q?: string; role?: string; status?: string; limit?: number; offset?: number } = {}) => get<AdminUserListItem[]>('/v1/admin/users', q),
       user: (id: string) => get<AdminUserDetail>(`/v1/admin/users/${encodeURIComponent(id)}`),

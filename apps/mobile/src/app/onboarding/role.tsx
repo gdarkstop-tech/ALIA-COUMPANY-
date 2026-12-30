@@ -41,27 +41,33 @@ export default function RoleSelection() {
   const qc = useQueryClient();
   const me = useMe();
   const assign = useMutation({
-    mutationFn: (role: SelfSelectableRole) => api.me.assignRole({ role }),
-    onSuccess: async (_data, role) => {
+    mutationFn: () => api.me.assignRole({ role: 'PATIENT' }),
+    onSuccess: async () => {
       await qc.invalidateQueries();
-      router.replace(role === 'PATIENT' ? '/onboarding/patient' : '/onboarding/provider');
+      router.replace('/onboarding/patient');
     },
   });
+  const roles = me.data?.roles ?? [];
+  // One profession for one account (the server refuses a second one), so the other door is not offered.
+  const profession = roles.find((r) => r === 'DOCTOR' || r === 'NURSE');
+  const options = OPTIONS.filter((o) => o.role === 'PATIENT' || !profession || o.role === profession);
+  const choose = (role: SelfSelectableRole) => {
+    if (roles.includes(role)) return router.replace('/');
+    if (role !== 'PATIENT') return router.push({ pathname: '/onboarding/code', params: { role } });
+    if (!assign.isPending) assign.mutate();
+  };
 
   return (
-    <Screen testID="role-screen" header={<Header back={Boolean(me.data?.roles.length)} title={t('roles.chooseTitle')} subtitle={t('roles.chooseSubtitle')} />}>
+    <Screen testID="role-screen" header={<Header back={Boolean(roles.length)} title={t('roles.chooseTitle')} subtitle={t('roles.chooseSubtitle')} />}>
       {assign.error ? <Notice tone="danger" body={t(errorKey(assign.error))} /> : null}
       <View style={{ gap: spacing.md }}>
-        {OPTIONS.map((o, i) => {
-          const held = me.data?.roles.includes(o.role);
-          return (
+        {options.map((o, i) => (
             <Animated.View key={o.role} entering={FadeInDown.delay(i * 80).duration(400)}>
               <RoleTheme role={o.wall}>
-                <RoleDoor role={o.role} held={Boolean(held)} onPress={() => (held ? router.replace('/') : !assign.isPending && assign.mutate(o.role))} />
+                <RoleDoor role={o.role} held={roles.includes(o.role)} onPress={() => choose(o.role)} />
               </RoleTheme>
             </Animated.View>
-          );
-        })}
+        ))}
       </View>
     </Screen>
   );

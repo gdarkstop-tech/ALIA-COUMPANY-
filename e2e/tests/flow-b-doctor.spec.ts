@@ -12,7 +12,7 @@ test('Flow B — doctor controls verification visibility and capacity', async ({
   await shot(page, 'B01-doctor-dashboard');
 
   await byId(page, 'verification-card').click();
-  await expect(byId(page, 'verification-status')).toHaveText('Verified');
+  await expect(byId(page, 'verification-status')).toHaveText('You are approved');
   await expect(byId(page, 'credential-MEDICAL_LICENSE')).toContainText('Verified');
   await shot(page, 'B02-verification-state');
 

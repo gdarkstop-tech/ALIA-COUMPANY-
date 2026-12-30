@@ -1,6 +1,7 @@
 import type { ProviderType } from '@ghayarly/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useSetMyProvider } from '@/features/provider/hooks';
 import { ProviderProfileForm } from '@/features/provider/ProviderProfileForm';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
@@ -12,11 +13,14 @@ export default function ProviderOnboarding() {
   const router = useRouter();
   const qc = useQueryClient();
   const me = useMe();
+  const setMine = useSetMyProvider();
   const role = activeExperience(me.data);
   const providerType: ProviderType = role === 'NURSE' ? 'NURSE' : 'DOCTOR';
   const save = useMutation({
     mutationFn: api.provider.upsert,
-    onSuccess: async () => {
+    onSuccess: async (d) => {
+      // The next screen reads this at once; the answer kept from before still says that there is no profile.
+      await setMine(d);
       await api.me.completeOnboarding();
       await qc.invalidateQueries();
       router.replace('/clinician/verification');
