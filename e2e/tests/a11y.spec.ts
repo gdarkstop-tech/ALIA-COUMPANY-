@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { byId, signInMobile } from './helpers';
+import { apiSession, byId, DEMO_PASSWORD, grantConsentsApi, joinAsClinician, signInMobile, unique } from './helpers';
 
 /**
  * Screen-level accessibility & layout checks on the app rendered by react-native-web.
@@ -116,6 +116,32 @@ for (const width of [320, 360, 390]) {
       await byId(page, 'open-availability').click();
       await expect(byId(page, 'availability-screen')).toBeVisible();
       await audit(page, `availability-${width}`);
+    });
+
+    test(`joining as a doctor @${width}`, async ({ page }) => {
+      const email = unique(`a11y-join-${width}`);
+      const person = await apiSession(email, 'E2e-Password-2026', { signUp: true, name: 'Dr. Access' });
+      await grantConsentsApi(person);
+      await signInMobile(page, email, 'E2e-Password-2026');
+      await expect(byId(page, 'role-screen')).toBeVisible();
+      await audit(page, `role-${width}`);
+      await byId(page, 'role-DOCTOR').click();
+      await expect(byId(page, 'code-screen')).toBeVisible();
+      await audit(page, `code-${width}`);
+      const admin = await apiSession('admin.demo@demo.ghayarly.test', DEMO_PASSWORD);
+      await joinAsClinician(person, admin, 'DOCTOR', 'Dr. Access');
+      await admin.dispose();
+      await person.dispose();
+      await page.goto('/clinician/verification');
+      await expect(byId(page, 'verification-screen')).toBeVisible();
+      await audit(page, `application-${width}`);
+      await byId(page, 'credential-NATIONAL_ID').click();
+      await expect(byId(page, 'paper-screen')).toBeVisible();
+      await audit(page, `paper-${width}`);
+      await page.goBack();
+      await byId(page, 'open-selfie').click();
+      await expect(byId(page, 'selfie-number')).toHaveText(/^\d{4}$/);
+      await audit(page, `selfie-${width}`);
     });
   });
 }

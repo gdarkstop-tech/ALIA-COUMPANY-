@@ -115,7 +115,7 @@ export default function SubmissionReview() {
                 <dt>{t('admin.experience')}</dt><dd>{t('common.years', { count: p.yearsExperience })}</dd>
                 <dt>{t('admin.location')}</dt><dd>{p.city}{listSeparator(locale)}{t(`governorate.${p.governorate as 'CAIRO'}`)}</dd>
                 <dt>{t('provider.affiliation')}</dt><dd>{p.currentAffiliation ?? '—'}</dd>
-                <dt>{t('admin.fee')}</dt><dd className="mono">{p.feePiasters != null ? `${(p.feePiasters / 100).toLocaleString()} EGP` : '—'}</dd>
+                <dt>{t('admin.fee')}</dt><dd>{p.feePiasters != null ? new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(p.feePiasters / 100) : '—'}</dd>
                 <dt>{t('admin.submitted')}</dt><dd>{formatDateTime(p.submittedAt, locale)}</dd>
                 {review.invite ? (<><dt>{t('papers.invite')}</dt><dd data-testid="came-with">{review.invite.place}{listSeparator(locale)}{formatDateTime(review.invite.usedAt, locale)}</dd></>) : null}
                 {review.declaredAt ? (<><dt>{t('papers.declared')}</dt><dd>{formatDateTime(review.declaredAt, locale)}</dd></>) : null}
@@ -199,7 +199,7 @@ export default function SubmissionReview() {
                     <textarea id="reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="decision-reason" />
                   </div>
                   <div className="stack" style={{ gap: 8 }}>
-                    {DECISIONS.filter((d) => canTransition(actor, p.verificationStatus as VerificationStatus, decisionTarget(d.decision))).map((d) => (
+                    {DECISIONS.filter((d) => (d.decision === 'REINSTATE') === (p.verificationStatus === 'SUSPENDED') && canTransition(actor, p.verificationStatus as VerificationStatus, decisionTarget(d.decision))).map((d) => (
                       <button
                         key={d.decision}
                         className={`btn btn-block ${d.cls}`}

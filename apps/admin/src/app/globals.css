@@ -116,8 +116,9 @@ textarea.input { min-height: 88px; resize: vertical; }
 .checks li:first-child { padding-top: 0; }
 .checks li:last-child { padding-bottom: 0; border-bottom: none; }
 .register { margin: 0; padding: 12px 14px 14px; border: 1px solid var(--color-border-control); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+.register a { width: fit-content; color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
 .register legend { padding: 0 6px; font-weight: 600; }
-.invite-code { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: start; user-select: all; }
+.invite-code { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; width: fit-content; user-select: all; }
 .empty { text-align: center; padding: 48px 20px; color: var(--color-text-tertiary); }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .login-card { width: 100%; max-width: 420px; }

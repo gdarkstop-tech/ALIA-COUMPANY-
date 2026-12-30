@@ -58,7 +58,7 @@ export default function SelfieScreen() {
                     <View style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radii.md, backgroundColor: colors.surface, paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.xs }}>
                       <Text variant="display" testID="selfie-number" accessibilityLiveRegion="polite" style={{ writingDirection: 'ltr' }}>{number.data?.code ?? '····'}</Text>
                       <Text variant="caption" color="textTertiary">{t('join.numberFor')}</Text>
-                      <Button testID="selfie-new-number" label={t('join.newNumber')} variant="ghost" size="sm" fullWidth={false} loading={number.isPending} onPress={() => { save.reset(); newNumber(); }} />
+                      <Button testID="selfie-new-number" label={t('join.newNumber')} variant="ghost" size="sm" fullWidth={false} style={{ alignSelf: 'center' }} loading={number.isPending} onPress={() => { save.reset(); newNumber(); }} />
                     </View>
                   ) : null}
                 </View>
