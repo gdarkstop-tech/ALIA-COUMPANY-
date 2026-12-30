@@ -4,7 +4,7 @@ import type { VerificationStatus } from './enums';
  * Provider verification state machine.
  *
  * Shared so UIs can show the right affordances; the authoritative enforcement is the
- * `app.enforce_provider_verification_transition` trigger in PostgreSQL.
+ * `app.provider_profiles_guard` trigger in PostgreSQL.
  */
 export type VerificationActor = 'PROVIDER' | 'REVIEWER' | 'ADMIN';
 
@@ -16,6 +16,8 @@ const TRANSITIONS: Record<VerificationActor, Partial<Record<VerificationStatus, 
     DRAFT: ['SUBMITTED'],
     CHANGES_REQUESTED: ['SUBMITTED'],
     REJECTED: ['SUBMITTED'],
+    // Taking an application back while it waits, to correct it.
+    SUBMITTED: ['DRAFT'],
   },
   REVIEWER: {
     SUBMITTED: ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'CHANGES_REQUESTED'],

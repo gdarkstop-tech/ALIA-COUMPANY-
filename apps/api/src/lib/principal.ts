@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { withContext, type RequestContext, type Tx } from '../db/client';
-import { accountStatus, userRoles } from '../db/schema';
+import { accountStatus, providerProfiles, userRoles } from '../db/schema';
 import { forbidden, unauthorized } from './errors';
 
 export type Principal = {
@@ -21,6 +21,8 @@ export type Principal = {
   roles: Role[];
   /** Effective account status (an elapsed suspension counts as ACTIVE). */
   account: AccountStatusInfo;
+  /** A doctor or nurse whose papers were approved and whose approval stands. Never true for anyone else. */
+  clinicianApproved: boolean;
 };
 
 declare module 'fastify' {
@@ -43,7 +45,7 @@ export async function getPrincipal(request: FastifyRequest): Promise<Principal |
     return null;
   }
   const u = session.user as typeof session.user & { phoneNumber?: string | null; phoneNumberVerified?: boolean | null; twoFactorEnabled?: boolean | null };
-  const { roles, account } = await withContext(db, { userId: u.id, demoMode: env.DEMO_MODE }, async (tx) => {
+  const { roles, account, clinicianApproved } = await withContext(db, { userId: u.id, demoMode: env.DEMO_MODE }, async (tx) => {
     const roles = await tx
       .select({ role: userRoles.role })
       .from(userRoles)
@@ -61,7 +63,14 @@ export async function getPrincipal(request: FastifyRequest): Promise<Principal |
           suspendedUntil: row.effective === 'SUSPENDED' && row.s.suspendedUntil ? new Date(row.s.suspendedUntil).toISOString() : null,
         }
       : { status: 'ACTIVE', bookingsRestricted: false, reason: null, publicMessage: null, suspendedUntil: null };
-    return { roles, account };
+    const profession = roles.find((r) => r.role === 'DOCTOR' || r.role === 'NURSE')?.role as 'DOCTOR' | 'NURSE' | undefined;
+    const [approved] = profession
+      ? await tx
+          .select({ id: providerProfiles.userId })
+          .from(providerProfiles)
+          .where(and(eq(providerProfiles.userId, u.id), eq(providerProfiles.providerType, profession), eq(providerProfiles.verificationStatus, 'APPROVED')))
+      : [];
+    return { roles, account, clinicianApproved: Boolean(approved) };
   });
   request.principalCache = {
     userId: u.id,
@@ -77,6 +86,7 @@ export async function getPrincipal(request: FastifyRequest): Promise<Principal |
     },
     roles: roles.map((r) => r.role),
     account,
+    clinicianApproved,
   };
   return request.principalCache;
 }
@@ -90,6 +100,16 @@ export async function requirePrincipal(request: FastifyRequest): Promise<Princip
 export async function requireRole(request: FastifyRequest, ...roles: Role[]): Promise<Principal> {
   const principal = await requirePrincipal(request);
   if (!principal.roles.some((r) => roles.includes(r))) throw forbidden('ROLE_REQUIRED', `Requires one of: ${roles.join(', ')}`);
+  return principal;
+}
+
+/**
+ * For everything that is a clinician's work with patients: having the role only means "may apply" (ADR 0031).
+ * The database repeats the rule for the records themselves.
+ */
+export async function requireApprovedClinician(request: FastifyRequest, ...roles: ('DOCTOR' | 'NURSE')[]): Promise<Principal> {
+  const principal = await requireRole(request, ...(roles.length ? roles : (['DOCTOR', 'NURSE'] as const)));
+  if (!principal.clinicianApproved) throw forbidden('CLINICIAN_NOT_APPROVED', 'Your papers have not been approved');
   return principal;
 }
 

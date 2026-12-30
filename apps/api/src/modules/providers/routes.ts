@@ -13,6 +13,7 @@ import {
   type EarningsSummary,
   type MyProviderProfile,
   type NursingService,
+  type PaperFile,
   type ProviderCard,
   type ProviderDetail,
   type ProviderType,
@@ -25,6 +26,7 @@ import type { Tx } from '../../db/client';
 import {
   nursingServices,
   providerCredentials,
+  providerFiles,
   providerLedgerEntries,
   providerProfiles,
   providerServices,
@@ -117,7 +119,7 @@ export async function searchProviders(tx: Tx, query: z.infer<typeof providerSear
   return rows.map(toCard);
 }
 
-async function loadMine(tx: Tx, principal: Principal): Promise<MyProviderProfile> {
+export async function loadMine(tx: Tx, principal: Principal): Promise<MyProviderProfile> {
   const [p] = await tx.select().from(providerProfiles).where(eq(providerProfiles.userId, principal.userId));
   const creds = p
     ? await tx.select().from(providerCredentials).where(eq(providerCredentials.providerUserId, principal.userId)).orderBy(asc(providerCredentials.createdAt))
@@ -129,17 +131,22 @@ async function loadMine(tx: Tx, principal: Principal): Promise<MyProviderProfile
         .where(eq(providerWorkingHours.providerUserId, principal.userId))
         .orderBy(asc(providerWorkingHours.weekday), asc(providerWorkingHours.startMinute))
     : [];
+  const files = p ? await tx.select().from(providerFiles).where(eq(providerFiles.providerUserId, principal.userId)) : [];
   let missing: string[] = [];
+  let missingPapers: string[] = [];
   if (p) {
-    const res = await tx.execute<{ missing: string }>(
-      sql`select array_to_string(app.provider_missing_credentials(${principal.userId}, ${p.providerType}::app.provider_type, false), ',') as missing`,
+    const res = await tx.execute<{ missing: string; papers: string }>(
+      sql`select array_to_string(app.provider_missing_credentials(${principal.userId}, ${p.providerType}::app.provider_type, false), ',') as missing,
+                 array_to_string(app.provider_missing_papers(${principal.userId}, ${p.providerType}::app.provider_type), ',') as papers`,
     );
     missing = (res.rows[0]?.missing ?? '').split(',').filter(Boolean);
+    missingPapers = (res.rows[0]?.papers ?? '').split(',').filter(Boolean);
   }
+  const selfie = files.find((f) => f.part === 'SELFIE');
   const status: VerificationStatus | null = p?.verificationStatus ?? null;
   const checklist = [
     { key: 'profile', done: Boolean(p) },
-    { key: 'credentials', done: Boolean(p) && missing.length === 0 },
+    { key: 'credentials', done: Boolean(p) && missing.length === 0 && missingPapers.length === 0 },
     { key: 'hours', done: hours.length > 0 },
     { key: 'mfa', done: principal.user.twoFactorEnabled },
   ];
@@ -175,15 +182,23 @@ async function loadMine(tx: Tx, principal: Principal): Promise<MyProviderProfile
           isDemo: p.isDemo,
         }
       : null,
-    credentials: creds.map(credentialToDto),
+    credentials: creds.map((c) => credentialToDto(c, files)),
+    selfie: selfie ? { id: selfie.id } : null,
+    missingPapers,
     workingHours: hours,
     checklist,
-    canSubmit: Boolean(p) && missing.length === 0 && (status === 'DRAFT' || status === 'CHANGES_REQUESTED' || status === 'REJECTED'),
+    canSubmit: Boolean(p) && missing.length === 0 && missingPapers.length === 0 && (status === 'DRAFT' || status === 'CHANGES_REQUESTED' || status === 'REJECTED'),
+    canWithdraw: status === 'SUBMITTED',
     bookable: status ? isBookable(status) : false,
   };
 }
 
-export function credentialToDto(c: typeof providerCredentials.$inferSelect): Credential {
+const PART_ORDER = { FRONT: 0, BACK: 1, SELFIE: 2 };
+export function credentialToDto(c: typeof providerCredentials.$inferSelect, files: (typeof providerFiles.$inferSelect)[] = []): Credential {
+  const mine = files
+    .filter((f) => f.credentialId === c.id)
+    .sort((a, b) => PART_ORDER[a.part] - PART_ORDER[b.part])
+    .map((f) => ({ id: f.id, part: f.part }) as PaperFile);
   return {
     id: c.id,
     kind: c.kind,
@@ -194,7 +209,9 @@ export function credentialToDto(c: typeof providerCredentials.$inferSelect): Cre
     status: c.status,
     reviewNote: c.reviewNote,
     reviewedAt: c.reviewedAt,
-    documentStatus: c.documentObjectKey ? 'UPLOADED' : 'NOT_UPLOADED',
+    files: mine,
+    registerSource: c.registerSource as Credential['registerSource'],
+    registerNote: c.registerNote,
     createdAt: c.createdAt,
   };
 }
@@ -373,25 +390,28 @@ export async function providerRoutes(app: FastifyInstance) {
     return reply.status(201).send(result);
   });
 
+  /** Corrects a paper that is not approved yet; it goes back to "waiting for review". */
+  app.put('/provider/me/credentials/:id', async (request) => {
+    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
+    const body = parse(addCredentialBody, request.body);
+    return inContext(request, principal, async (tx) => {
+      const updated = await tx
+        .update(providerCredentials)
+        .set({ kind: body.kind, issuer: body.issuer, identifier: body.identifier, issuedOn: body.issuedOn ?? null, expiresOn: body.expiresOn ?? null, status: 'PENDING' })
+        .where(and(eq(providerCredentials.id, id), eq(providerCredentials.providerUserId, principal.userId)))
+        .returning({ id: providerCredentials.id });
+      if (!updated.length) throw notFound('Credential');
+      return loadMine(tx, principal);
+    });
+  });
+
   app.delete('/provider/me/credentials/:id', async (request) => {
     const principal = await requireRole(request, 'DOCTOR', 'NURSE');
     const { id } = parse(z.object({ id: z.string().uuid() }), request.params);
     return inContext(request, principal, async (tx) => {
       const deleted = await tx.delete(providerCredentials).where(eq(providerCredentials.id, id)).returning({ id: providerCredentials.id });
       if (!deleted.length) throw notFound('Credential');
-      return loadMine(tx, principal);
-    });
-  });
-
-  app.post('/provider/me/submit', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
-    return inContext(request, principal, async (tx) => {
-      const updated = await tx
-        .update(providerProfiles)
-        .set({ verificationStatus: 'SUBMITTED' })
-        .where(eq(providerProfiles.userId, principal.userId))
-        .returning({ id: providerProfiles.userId });
-      if (!updated.length) throw unprocessable('PROFILE_REQUIRED', 'Create your professional profile first');
       return loadMine(tx, principal);
     });
   });

@@ -332,6 +332,7 @@ export const providerProfiles = appSchema.table('provider_profiles', {
   verificationStatus: verificationStatusEnum('verification_status').notNull().default('DRAFT'),
   verificationNote: text('verification_note'),
   submittedAt: ts('submitted_at'),
+  declaredAt: ts('declared_at'),
   verifiedAt: ts('verified_at'),
   verifiedByUserId: text('verified_by_user_id'),
   availabilityStatus: availabilityStatusEnum('availability_status').notNull(),
@@ -358,8 +359,25 @@ export const providerCredentials = appSchema.table('provider_credentials', {
   reviewNote: text('review_note'),
   reviewedByUserId: text('reviewed_by_user_id'),
   reviewedAt: ts('reviewed_at'),
+  numberKey: text('number_key').generatedAlwaysAs(sql`app.number_key(identifier)`),
+  registerSource: text('register_source'),
+  registerNote: text('register_note'),
   createdAt: ts('created_at').notNull().default(sql`now()`),
   updatedAt: ts('updated_at').notNull().default(sql`now()`),
+});
+
+/** Pictures of a clinician's papers and of the person (migration 0038). The picture itself is read with raw SQL only where it is served. */
+export const providerFiles = appSchema.table('provider_files', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  providerUserId: text('provider_user_id').notNull(),
+  credentialId: uuid('credential_id'),
+  part: text('part').$type<'FRONT' | 'BACK' | 'SELFIE'>().notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  originalSha256: text('original_sha256').notNull(),
+  signals: text('signals').array().notNull().default(sql`'{}'`),
+  selfieCode: text('selfie_code'),
+  createdAt: ts('created_at').notNull(),
 });
 
 export const providerVerificationEvents = appSchema.table('provider_verification_events', {

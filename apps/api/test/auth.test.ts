@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env';
-import { clientFor, createTestServer, grantRole, ORIGIN, ownerPool, PASSWORD, signIn, signUp, uniqueEmail } from './helpers';
+import { clientFor, createTestServer, grantRole, makeInvite, ORIGIN, ownerPool, PASSWORD, signIn, signUp, uniqueEmail } from './helpers';
 
 let app: FastifyInstance;
 
@@ -101,10 +101,10 @@ describe('authentication', () => {
     expect((await first.req({ method: 'GET', url: '/v1/me' })).status).toBe(200);
   });
 
-  it('only allows self-selection of PATIENT, DOCTOR and NURSE roles', async () => {
+  it('offers PATIENT, DOCTOR and NURSE only, the last two with an invite code', async () => {
     const client = await signUp(app);
     expect((await client.req({ method: 'POST', url: '/v1/me/roles', body: { role: 'ADMIN' } })).status).toBe(400);
-    const ok = await client.req({ method: 'POST', url: '/v1/me/roles', body: { role: 'NURSE' } });
+    const ok = await client.req({ method: 'POST', url: '/v1/me/roles', body: { role: 'NURSE', code: await makeInvite('NURSE') } });
     expect(ok.status).toBe(200);
     expect(ok.json.roles).toContain('NURSE');
     expect(ok.json.mfa.required).toBe(true);

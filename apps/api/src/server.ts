@@ -21,6 +21,7 @@ import { serializeRequest } from './lib/logging';
 import { createWindowCounter, globalLimiterOptions, rateLimitPolicy, registerIpCeiling, type RateLimitPolicy, type WindowCounter } from './lib/rate-limits';
 import { getPrincipal, inContext, registerPrincipal } from './lib/principal';
 import { adminRoutes } from './modules/admin/routes';
+import { admissionRoutes, startPaperPurge } from './modules/admission/routes';
 import { adminCatalogRoutes } from './modules/catalog/admin';
 import { accountRoutes } from './modules/accounts/routes';
 import { aiRoutes } from './modules/ai/routes';
@@ -270,6 +271,7 @@ export async function buildServer(
   await app.register(billingRoutes);
   await app.register(patientRoutes, { prefix: '/v1' });
   await app.register(providerRoutes, { prefix: '/v1' });
+  await app.register(admissionRoutes, { prefix: '/v1' });
   await app.register(serviceRoutes, { prefix: '/v1' });
   await app.register(storeRoutes, { prefix: '/v1' });
   await app.register(dashboardRoutes, { prefix: '/v1' });
@@ -286,6 +288,7 @@ export async function buildServer(
   if (env.NODE_ENV !== 'test') startNotificationWorker(app);
   if (env.NODE_ENV !== 'test') startAppointmentWorker(app);
   if (env.NODE_ENV !== 'test') startOrderWorker(app);
+  if (env.NODE_ENV !== 'test') startPaperPurge(app);
   // Configuration-change audit (ADR 0024): names and fingerprints only, recorded once the server is ready.
   app.addHook('onReady', async () => {
     try {

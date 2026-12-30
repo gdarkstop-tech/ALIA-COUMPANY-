@@ -3,6 +3,7 @@
  * Request bodies are validated with these schemas on the server; response types are
  * inferred for the typed API client.
  */
+import { REGISTER_SOURCES, type AiPaperCheck, type PaperFile, type ReviewCheck, type RegisterSource } from './admission';
 import type { BookingBlock, BookingOption } from './appointments';
 import type { ProductKnowledgeItem } from './products';
 import { z } from 'zod';
@@ -43,7 +44,8 @@ export const PHONE_ONLY_EMAIL_DOMAIN = 'phone.ghayarly.invalid';
 export const egyptPhone = z.string().regex(/^\+201[0125]\d{8}$/, 'Expected an Egyptian mobile number in +201XXXXXXXXX format');
 
 // ---------------------------------------------------------------- identity / me
-export const assignRoleBody = z.object({ role: z.enum(SELF_SELECTABLE_ROLES) });
+/** PATIENT is free to choose; DOCTOR and NURSE need the invite code the company gave (ADR 0031). */
+export const assignRoleBody = z.object({ role: z.enum(SELF_SELECTABLE_ROLES), code: z.string().max(40).optional() });
 export type AssignRoleBody = z.infer<typeof assignRoleBody>;
 
 export const updateMeBody = z.object({
@@ -294,7 +296,10 @@ export type Credential = {
   status: (typeof CREDENTIAL_STATUSES)[number];
   reviewNote: string | null;
   reviewedAt: string | null;
-  documentStatus: 'NOT_UPLOADED' | 'UPLOADED';
+  /** Pictures of the paper, readable only by their owner and by the people who decide. */
+  files: PaperFile[];
+  registerSource: RegisterSource | null;
+  registerNote: string | null;
   createdAt: string;
 };
 
@@ -314,9 +319,15 @@ export type MyProviderProfile = {
     isDemo: boolean;
   }) | null;
   credentials: Credential[];
+  /** The picture of the person holding their ID card. */
+  selfie: { id: string } | null;
+  /** What is still missing before the application can be sent, e.g. 'NATIONAL_ID:BACK', 'SELFIE'. */
+  missingPapers: string[];
   workingHours: { weekday: number; startMinute: number; endMinute: number }[];
   checklist: { key: string; done: boolean }[];
   canSubmit: boolean;
+  /** Sent and not looked at yet: its owner may take it back to correct it. */
+  canWithdraw: boolean;
   bookable: boolean;
 };
 
@@ -330,8 +341,24 @@ export type VerificationDecisionBody = z.infer<typeof verificationDecisionBody>;
 export const credentialDecisionBody = z.object({
   status: z.enum(['APPROVED', 'REJECTED']),
   note: z.string().trim().max(1000).optional().nullable(),
+  /** Approving a licence: where the number was looked up, and what was found there. */
+  registerSource: z.enum(REGISTER_SOURCES).optional().nullable(),
+  registerNote: z.string().trim().max(500).optional().nullable(),
+  /** The pictures the reviewer had on screen. Approval is refused if they are no longer the ones on file. */
+  filesSeen: z.array(z.string().uuid()).max(4).optional(),
 });
 export type CredentialDecisionBody = z.infer<typeof credentialDecisionBody>;
+
+/** What a reviewer sees besides the profile and the credentials. */
+export type ApplicationReview = {
+  /** Null for people who can see the queue but do not decide: pictures are not for them. */
+  selfie: { id: string; code: string | null; createdAt: string } | null;
+  checks: ReviewCheck[];
+  ai: { blocked: string | null; latest: AiPaperCheck | null };
+  invite: { place: string; usedAt: string } | null;
+  declaredAt: string | null;
+  canSeePapers: boolean;
+};
 
 export type VerificationQueueItem = {
   userId: string;

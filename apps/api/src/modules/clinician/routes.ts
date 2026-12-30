@@ -30,7 +30,7 @@ import type { Tx } from '../../db/client';
 import { careShares, clinicalDrafts, patientHealthEntries, providerProfiles, userProfiles } from '../../db/schema';
 import { AiProviderError, configuredProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
 import { AppError, notFound } from '../../lib/errors';
-import { inContext, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
+import { inContext, requirePrincipal, requireApprovedClinician, type Principal } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 import { allowance, providerArray } from '../ai/routes';
@@ -180,10 +180,10 @@ export async function clinicianRoutes(app: FastifyInstance) {
     });
   }
 
-  app.get('/ai/clinician-copilot', async (request) => copilotStatus(request, await requireRole(request, 'DOCTOR', 'NURSE')));
+  app.get('/ai/clinician-copilot', async (request) => copilotStatus(request, await requireApprovedClinician(request)));
 
   app.get('/clinician/patients', async (request): Promise<ClinicianPatient[]> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     return inContext(request, principal, async (tx) => {
       // Only shares that are live AND usable (approved clinician, active account) appear.
       const rows = await tx
@@ -202,7 +202,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
   });
 
   app.get('/clinician/patients/:id', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     return inContext(request, principal, async (tx) => {
       const s = await patientSummary(tx, id); // NOT_FOUND without a live share
@@ -220,7 +220,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
   });
 
   app.post('/clinician/patients/:id/drafts', { config: { rateLimit: { max: 10, timeWindow: '1 minute', keyGenerator: sessionKey } } }, async (request, reply) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     const b = parse(createDraftBody, request.body);
     const status = await copilotStatus(request, principal);
@@ -288,7 +288,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
   });
 
   app.get('/clinician/drafts/:id', async (request): Promise<ClinicalDraft> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     return inContext(request, principal, async (tx) => {
       const [d] = await tx.select().from(clinicalDrafts).where(and(eq(clinicalDrafts.id, id), eq(clinicalDrafts.authorUserId, principal.userId)));
@@ -299,7 +299,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
 
   /** The clinician saves edits, signs (then the note is frozen and visible to the person), or discards. */
   app.post('/clinician/drafts/:id', async (request): Promise<ClinicalDraft> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     const b = parse(updateDraftBody, request.body);
     return inContext(request, principal, async (tx) => {

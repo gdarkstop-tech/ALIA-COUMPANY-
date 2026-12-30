@@ -40,7 +40,7 @@ import { patients, products, woundCases, woundConsentEvents, woundImages, woundO
 import { inspectImage } from '../../lib/images';
 import { signMediaLink, verifyMediaLink, type MediaKind, type MediaVariant } from '../../lib/media-links';
 import { AppError, notFound, unprocessable } from '../../lib/errors';
-import { enforceMfa, inContext, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
+import { enforceMfa, inContext, requirePrincipal, requireApprovedClinician, type Principal } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { consumeAllowance, DAY_MS } from '../../lib/rate-limits';
 import { parse } from '../../lib/validate';
@@ -634,7 +634,7 @@ export async function woundRoutes(app: FastifyInstance) {
 
   // ------------------------------------------------ clinician only
   app.post('/wounds/:id/clinical', async (request): Promise<WoundCaseDetail> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     enforceMfa(request, principal);
     const { id } = parse(idParam, request.params);
     const b = parse(woundClinicalBody, request.body);
@@ -645,7 +645,7 @@ export async function woundRoutes(app: FastifyInstance) {
   });
 
   app.post('/wounds/:id/outcome', async (request): Promise<WoundCaseDetail> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     enforceMfa(request, principal);
     const { id } = parse(idParam, request.params);
     const b = parse(woundOutcomeBody, request.body);
@@ -656,7 +656,7 @@ export async function woundRoutes(app: FastifyInstance) {
   });
 
   app.get('/wounds/:id/similar', async (request): Promise<WoundSimilarCase[]> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     enforceMfa(request, principal);
     const { id } = parse(idParam, request.params);
     return asMe(request, principal, async (tx) => (await tx.execute<{ r: WoundSimilarCase[] }>(sql`select app.wound_similar_cases(${id}::uuid, 10) as r`)).rows[0]!.r);

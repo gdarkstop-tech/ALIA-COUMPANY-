@@ -1,16 +1,17 @@
-import { BRAND_NAME_EN, assignRoleBody, PROFILE_PHOTO_MAX_BYTES, profilePhotoBody, requiresMfa, updateMeBody, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
-import { eq, sql } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import { BRAND_NAME_EN, assignRoleBody, normalizeInviteCode, PROFILE_PHOTO_MAX_BYTES, profilePhotoBody, requiresMfa, updateMeBody, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { patients, userProfiles, userRoles } from '../../db/schema';
 import { audit } from '../../lib/audit';
-import { AppError, forbidden, notFound, unprocessable } from '../../lib/errors';
+import { AppError, forbidden, fromPgError, notFound, unprocessable } from '../../lib/errors';
 import { inContext, requirePrincipal, type Principal } from '../../lib/principal';
 import { processProfilePhoto } from '../../lib/profile-photo';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 import { WoundImageError } from '../../lib/wound-images';
+import { inviteHash } from '../admission/routes';
 
 async function ensureProfile(tx: Tx, principal: Principal) {
   const [existing] = await tx.select().from(userProfiles).where(eq(userProfiles.userId, principal.userId));
@@ -36,6 +37,23 @@ async function photoIdOf(tx: Tx, userId: string): Promise<string | null> {
 
 export async function meRoutes(app: FastifyInstance) {
   const { env } = app.services;
+
+  const join = async (request: FastifyRequest, principal: Principal, role: 'DOCTOR' | 'NURSE', typed: string | undefined) => {
+    const code = typed ? normalizeInviteCode(typed) : null;
+    if (!typed) throw unprocessable('INVITE_REQUIRED', 'Doctors and nurses join with an invite code');
+    try {
+      if (!code) throw unprocessable('INVITE_INVALID', 'This code is not valid');
+      await inContext(request, principal, async (tx) => {
+        await ensureProfile(tx, principal);
+        await tx.execute(sql`select app.clinician_join(${role}::app.provider_type, ${inviteHash(env.BETTER_AUTH_SECRET, code)})`);
+      });
+    } catch (e) {
+      // Recorded on its own, because the refused attempt itself was rolled back. The typed code is never written down.
+      const reason = e instanceof AppError ? e.code : fromPgError(e)?.code;
+      if (reason) await inContext(request, principal, (tx) => audit(tx, { actorUserId: principal.userId, action: 'clinician.invite.refused', entityType: 'user', entityId: principal.userId, requestId: request.id, metadata: { role, reason } }));
+      throw e;
+    }
+  };
 
   type Loaded = { profile: Awaited<ReturnType<typeof ensureProfile>>; missing: SelfContactField[]; photoId: string | null };
   const load = async (tx: Tx, principal: Principal, roles: Role[], profile?: Loaded['profile']): Promise<Loaded> => ({
@@ -87,19 +105,20 @@ export async function meRoutes(app: FastifyInstance) {
     return toResponse(principal, loaded, principal.roles);
   });
 
-  /** Self-service role selection — only PATIENT / DOCTOR / NURSE (validated here and by RLS). */
-  app.post('/me/roles', async (request) => {
+  /**
+   * Choosing how to use the app. PATIENT is free; DOCTOR and NURSE need an invite code from the company, once
+   * (ADR 0031). The database refuses any other way in; the code only opens the application, never the work itself.
+   */
+  app.post('/me/roles', { config: { rateLimit: { max: 10, timeWindow: '15 minutes', keyGenerator: sessionKey } } }, async (request) => {
     const principal = await requirePrincipal(request);
-    const { role } = parse(assignRoleBody, request.body);
+    const { role, code } = parse(assignRoleBody, request.body);
+    if (role !== 'PATIENT' && !principal.roles.includes(role)) await join(request, principal, role, code);
     const roles = await inContext(request, principal, async (tx) => {
       await ensureProfile(tx, principal);
-      await tx
-        .insert(userRoles)
-        .values({ userId: principal.userId, role, grantedByUserId: principal.userId })
-        .onConflictDoNothing();
+      if (role === 'PATIENT') await tx.insert(userRoles).values({ userId: principal.userId, role, grantedByUserId: principal.userId }).onConflictDoNothing();
       await tx.update(userProfiles).set({ activeRole: role }).where(eq(userProfiles.userId, principal.userId));
-      await audit(tx, { actorUserId: principal.userId, action: 'user.role.self_assigned', entityType: 'user', entityId: principal.userId, requestId: request.id, metadata: { role } });
-      const rows = await tx.select({ role: userRoles.role }).from(userRoles).where(eq(userRoles.userId, principal.userId));
+      await audit(tx, { actorUserId: principal.userId, action: 'user.role.chosen', entityType: 'user', entityId: principal.userId, requestId: request.id, metadata: { role } });
+      const rows = await tx.select({ role: userRoles.role }).from(userRoles).where(and(eq(userRoles.userId, principal.userId), isNull(userRoles.revokedAt)));
       return rows.map((r) => r.role);
     });
     return toResponse({ ...principal, roles }, await inContext(request, principal, (tx) => load(tx, principal, roles)), roles);

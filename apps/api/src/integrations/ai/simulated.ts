@@ -29,6 +29,12 @@ export function createSimulatedProvider(): AiProvider {
         });
         return { outcome: 'ANSWERED', text, servedModel: req.model, usage: { inputTokens: tokens(req.system) + tokens(last), outputTokens: tokens(text), cacheReadTokens: 0 } };
       }
+      // Second look at papers: one labelled entry per picture; the simulator never looks at them.
+      if (req.jsonSchema?.name === 'paper_check') {
+        const papers = [...last.matchAll(/^\d+\. (\S+) — /gm)].map((m) => m[1]!);
+        const text = JSON.stringify({ papers: papers.map((paper) => ({ paper, looksLike: 'UNSURE', readable: true, matchesTyped: 'UNSURE', madeOrEdited: 'NOT_SEEN', concerns: ['[محاكاة، للتطوير فقط] لم تُفحص الصورة.'] })) });
+        return { outcome: 'ANSWERED', text, servedModel: req.model, usage: { inputTokens: tokens(req.system) + 500, outputTokens: tokens(text), cacheReadTokens: 0 } };
+      }
       // Document reading: a fixed, labelled result — the simulator never reads the file.
       if (req.jsonSchema && req.attachments?.length) {
         const text = JSON.stringify({

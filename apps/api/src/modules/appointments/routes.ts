@@ -32,7 +32,7 @@ import { z } from 'zod';
 import { withContext, type Tx } from '../../db/client';
 import { audit } from '../../lib/audit';
 import { AppError, conflict, forbidden, fromPgError, notFound, unprocessable } from '../../lib/errors';
-import { inContext, requirePermission, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
+import { inContext, requirePermission, requirePrincipal, requireApprovedClinician, type Principal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
 import { normalizePhone } from '../../notifications/phone';
 import { notifyBooking } from './notify';
@@ -358,7 +358,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
   });
 
   app.post('/appointments/:id/respond', writeLimit, async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     const body = parse(respondAppointmentBody, request.body);
     return act(request, principal, async (tx) => {
@@ -369,7 +369,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
   });
 
   app.post('/appointments/:id/progress', writeLimit, async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     const body = parse(progressAppointmentBody, request.body);
     if (body.action === 'FAIL' && !body.failureCategory) throw unprocessable('CATEGORY_REQUIRED', 'Choose why the visit could not be carried out');
@@ -393,7 +393,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
 
   // ------------------------------------------------------------ provider self-service
   app.get('/provider/me/appointments', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const q = parse(z.object({ scope: z.enum(['requests', 'upcoming', 'past']).default('upcoming') }), request.query);
     return inContext(request, principal, async (tx) => {
       const scope =
@@ -421,12 +421,12 @@ export async function appointmentRoutes(app: FastifyInstance) {
     ).rows.map((o) => ({ id: o.id, kind: o.kind, durationMinutes: o.duration_minutes, pricePiasters: o.price_piasters, clinicAddressAr: o.clinic_address_ar, clinicAddressEn: o.clinic_address_en, active: o.active }));
 
   app.get('/provider/me/offerings', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR');
+    const principal = await requireApprovedClinician(request, 'DOCTOR');
     return inContext(request, principal, (tx) => loadOfferings(tx, principal.userId));
   });
 
   app.put('/provider/me/offerings', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR');
+    const principal = await requireApprovedClinician(request, 'DOCTOR');
     const { offerings } = parse(doctorOfferingsBody, request.body);
     if (new Set(offerings.map((o) => o.kind)).size !== offerings.length) throw unprocessable('DUPLICATE_KIND', 'One entry per consultation type');
     for (const o of offerings) if (o.kind === 'DOCTOR_CLINIC' && !o.clinicAddressAr && !o.clinicAddressEn) throw unprocessable('CLINIC_ADDRESS_REQUIRED', 'Add the clinic address');
@@ -450,12 +450,12 @@ export async function appointmentRoutes(app: FastifyInstance) {
   });
 
   app.get('/provider/me/coverage', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     return inContext(request, principal, async (tx) => (await tx.execute<{ governorate: string; city: string | null }>(sql`select governorate, city from app.provider_coverage where provider_user_id = ${principal.userId} order by governorate, city nulls first`)).rows);
   });
 
   app.put('/provider/me/coverage', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { areas } = parse(coverageBody, request.body);
     return db(() =>
       inContext(request, principal, async (tx) => {
@@ -478,12 +478,12 @@ export async function appointmentRoutes(app: FastifyInstance) {
     ).rows.map((t) => ({ id: t.id, startsAt: iso(t.s)!, endsAt: iso(t.e)!, note: t.note }));
 
   app.get('/provider/me/time-off', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     return inContext(request, principal, (tx) => loadTimeOff(tx, principal.userId));
   });
 
   app.post('/provider/me/time-off', async (request, reply) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const body = parse(timeOffBody, request.body);
     const out = await db(() =>
       inContext(request, principal, async (tx) => {
@@ -501,7 +501,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
   });
 
   app.delete('/provider/me/time-off/:id', async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     return inContext(request, principal, async (tx) => {
       await tx.execute(sql`delete from app.provider_time_off where id = ${id}::uuid and provider_user_id = ${principal.userId}`);

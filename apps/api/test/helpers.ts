@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import pg from 'pg';
 import { loadEnv } from '../src/config/env';
+import { inviteHash } from '../src/modules/admission/routes';
 import { buildServer } from '../src/server';
 
 export const ORIGIN = 'http://localhost:8081';
@@ -68,6 +69,20 @@ export async function grantConsents(client: Client, healthData: boolean) {
   if (r.status !== 200) throw new Error(`consent failed: ${JSON.stringify(r.json)}`);
 }
 
+/** An invite code, made directly as the schema owner. The console's own way of making one is covered by admission.test.ts. */
+export async function makeInvite(type: 'DOCTOR' | 'NURSE', o: { maxUses?: number; expired?: boolean } = {}): Promise<string> {
+  const code = Array.from(randomUUID().replace(/-/g, '').slice(0, 8), (c) => '23456789ABCDEFGH'[parseInt(c, 16)]!).join('');
+  const pool = ownerPool();
+  try {
+    await pool.query("insert into app.clinician_invites (code_hash, code_hint, provider_type, place, max_uses, expires_at) values ($1, $2, $3, 'Test hospital', $4, now() + $5::interval)", [
+      inviteHash(process.env.BETTER_AUTH_SECRET!, code), code.slice(-2), type, o.maxUses ?? 1, o.expired ? '-1 minute' : '1 day',
+    ]);
+  } finally {
+    await pool.end();
+  }
+  return code;
+}
+
 export async function signUp(
   app: FastifyInstance,
   opts: { email?: string; name?: string; role?: 'PATIENT' | 'DOCTOR' | 'NURSE'; consents?: false | 'all' } = {},
@@ -85,7 +100,8 @@ export async function signUp(
   // Same order as the app: documents are accepted before anything else is written.
   if (opts.consents !== false) await grantConsents(client, opts.role === 'PATIENT' || opts.consents === 'all');
   if (opts.role) {
-    const r = await client.req({ method: 'POST', url: '/v1/me/roles', body: { role: opts.role } });
+    const code = opts.role === 'PATIENT' ? undefined : await makeInvite(opts.role);
+    const r = await client.req({ method: 'POST', url: '/v1/me/roles', body: { role: opts.role, code } });
     if (r.status !== 200) throw new Error(`role assignment failed: ${JSON.stringify(r.json)}`);
   }
   return client;

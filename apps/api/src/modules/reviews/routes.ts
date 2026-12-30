@@ -20,7 +20,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { AppError, fromPgError, notFound } from '../../lib/errors';
-import { inContext, requirePermission, requirePrincipal, requireRole } from '../../lib/principal';
+import { inContext, requirePermission, requirePrincipal, requireApprovedClinician } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 
@@ -96,7 +96,7 @@ export async function reviewRoutes(app: FastifyInstance) {
 
   // ------------------------------------------------------------ the clinician's own reviews
   app.get('/provider/me/reviews', async (request): Promise<ReviewPage<MyProviderReview>> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const q = parse(reviewsQuery, request.query);
     return inContext(request, principal, (tx) =>
       page(tx, principal.userId, q.filter, q.page, (r) => ({
@@ -108,7 +108,7 @@ export async function reviewRoutes(app: FastifyInstance) {
   });
 
   app.post('/provider/me/reviews/:id/report', writeLimit, async (request) => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     const { id } = parse(idParam, request.params);
     const { reason } = parse(reportReviewBody, request.body);
     await db(() => inContext(request, principal, (tx) => tx.execute(sql`select app.review_report(${id}::uuid, ${reason}::app.review_report_reason)`)));

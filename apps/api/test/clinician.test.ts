@@ -144,7 +144,7 @@ describe('record shares', () => {
     expect((await doctor.req({ method: 'GET', url: `/v1/clinician/patients/${patientId}` })).status).toBe(404);
     await share(c, patientId, doctor.userId);
     await owner.query("update app.provider_profiles set verification_status = 'SUSPENDED' where user_id = $1", [doctor.userId]);
-    expect((await doctor.req({ method: 'GET', url: `/v1/clinician/patients/${patientId}` })).status).toBe(404);
+    expect((await doctor.req({ method: 'GET', url: `/v1/clinician/patients/${patientId}` })).status).toBe(403);
     // The clinician may end a share too.
     const nurse = await clinician('NURSE');
     const ns = await share(c, patientId, nurse.userId);
@@ -165,7 +165,7 @@ describe('documentation copilot', () => {
     expect((await plain.req({ method: 'GET', url: '/v1/ai/clinician-copilot' })).json.unavailableReason).toBe('FEATURE_DISABLED');
     await expect(owner.query("update app.feature_flags set enabled = true where key = 'ai.clinician_copilot'")).rejects.toThrow(/regulated_feature_needs_evidence/);
     const pendingDoctor = await clinician('DOCTOR', { approved: false, internal: true, terms: true });
-    expect((await pendingDoctor.req({ method: 'GET', url: '/v1/ai/clinician-copilot' })).json.unavailableReason).toBe('NOT_VERIFIED');
+    expect((await pendingDoctor.req({ method: 'GET', url: '/v1/ai/clinician-copilot' })).json.error.code).toBe('CLINICIAN_NOT_APPROVED');
     expect((await c.req({ method: 'GET', url: '/v1/ai/clinician-copilot' })).status).toBe(403);
 
     // An internal-test clinician may use the copilot while the flag is off, so a real record can

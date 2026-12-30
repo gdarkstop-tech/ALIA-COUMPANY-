@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { patientHealthEntries, providerProfiles, providerServices, providerWorkingHours, userProfiles } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import { inContext, requireRole } from '../../lib/principal';
+import { inContext, requireRole, requireApprovedClinician } from '../../lib/principal';
 import { parse } from '../../lib/validate';
 import { listMyPatients } from '../patients/routes';
 import { earningsSummary, searchProviders } from '../providers/routes';
@@ -74,7 +74,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
   });
 
   app.get('/dashboard/clinician', async (request): Promise<ClinicianDashboard> => {
-    const principal = await requireRole(request, 'DOCTOR', 'NURSE');
+    const principal = await requireApprovedClinician(request);
     return inContext(request, principal, async (tx) => {
       const [p] = await tx.select().from(providerProfiles).where(eq(providerProfiles.userId, principal.userId));
       if (!p) throw new AppError(404, 'NO_PROVIDER_PROFILE', 'Create your professional profile first');

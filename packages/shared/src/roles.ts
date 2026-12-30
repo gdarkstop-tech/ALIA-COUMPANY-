@@ -1,7 +1,8 @@
 /**
  * Role model.
  *
- * The three primary experiences (PATIENT, DOCTOR, NURSE) may be self-selected by a user.
+ * Anyone may use the app as a PATIENT. DOCTOR and NURSE need an invite code first and then the
+ * company's approval, and one account holds only one of the two (ADR 0031).
  * Internal roles are granted only by an ADMIN and are enforced again by PostgreSQL RLS —
  * this module is the shared vocabulary, never the security boundary on its own.
  */
@@ -41,6 +42,8 @@ export const PERMISSIONS = [
   'provider.verification.review',
   'provider.verification.decide',
   'provider.capacity.manage_any',
+  /** Create and cancel the invite codes doctors and nurses need before they can apply. */
+  'provider.invites.manage',
   'catalog.tetrasol.manage',
   'catalog.services.manage',
   'audit.read',
@@ -109,6 +112,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'provider.verification.review',
     'provider.verification.decide',
     'provider.capacity.manage_any',
+    'provider.invites.manage',
     'catalog.tetrasol.manage',
     'catalog.services.manage',
     'audit.read',

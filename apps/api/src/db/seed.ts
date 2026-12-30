@@ -16,6 +16,7 @@ import pg from 'pg';
 import { createAuth } from '../auth/auth';
 import { loadEnv, resolveFileSecrets } from '../config/env';
 import { createPools } from './client';
+import { seedSamplePapers } from './seed-papers';
 import { seedShowcase } from './seed-showcase';
 
 export const DEMO_PASSWORD = 'DressMyWound-Demo-2026';
@@ -209,6 +210,7 @@ export async function seed(log: (line: string) => void = console.log) {
     const already = await client.query('select 1 from app.user_profiles where user_id = $1', [ids.patient]);
     if (already.rowCount) {
       await seedShowcase(client);
+      await seedSamplePapers(client);
       await client.query('COMMIT');
       log('✓ demo data already present (run `pnpm db:reset` to rebuild)');
       return;
@@ -370,6 +372,7 @@ export async function seed(log: (line: string) => void = console.log) {
     }
 
     await seedShowcase(client);
+    await seedSamplePapers(client);
     await client.query('COMMIT');
     log('✓ synthetic demo data seeded');
     log(`  password for all demo accounts: ${DEMO_PASSWORD}`);

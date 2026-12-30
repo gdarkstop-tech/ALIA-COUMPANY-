@@ -3,7 +3,9 @@ import {
   decisionRequiresReason,
   decisionTarget,
   verificationDecisionBody,
+  hasPermission,
   VERIFICATION_STATUSES,
+  type ApplicationReview,
   type AuditLogEntry,
   type VerificationQueueItem,
 } from '@ghayarly/shared';
@@ -13,6 +15,7 @@ import { z } from 'zod';
 import {
   auditLog,
   providerCredentials,
+  providerFiles,
   providerProfiles,
   providerVerificationEvents,
   providerWorkingHours,
@@ -22,6 +25,8 @@ import { audit } from '../../lib/audit';
 import { notFound, unprocessable } from '../../lib/errors';
 import { inContext, requirePermission } from '../../lib/principal';
 import { parse } from '../../lib/validate';
+import { aiCheckBlocked, latestAiCheck } from '../admission/ai-check';
+import { reviewChecks } from '../admission/checks';
 import { credentialToDto } from '../providers/routes';
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -95,9 +100,28 @@ export async function adminRoutes(app: FastifyInstance) {
       );
       // Viewing a clinician's identity documents is a sensitive operation → audited.
       await audit(tx, { actorUserId: principal.userId, action: 'admin.provider_submission.viewed', entityType: 'provider', entityId: userId, requestId: request.id });
+      // RLS returns pictures only to staff who decide; support staff see the typed details and the history.
+      const canSeePapers = hasPermission(principal.roles, 'provider.verification.decide') && userId !== principal.userId;
+      const files = canSeePapers ? await tx.select().from(providerFiles).where(eq(providerFiles.providerUserId, userId)).orderBy(asc(providerFiles.createdAt)) : [];
+      const credentials = creds.map((c) => credentialToDto(c, files));
+      const selfie = files.find((f) => f.part === 'SELFIE');
+      const invite = (
+        await tx.execute<{ place: string; used_at: string }>(
+          sql`select i.place, u.used_at from app.clinician_invite_uses u join app.clinician_invites i on i.id = u.invite_id where u.user_id = ${userId} order by u.used_at desc limit 1`,
+        )
+      ).rows[0];
+      const review: ApplicationReview = {
+        selfie: selfie ? { id: selfie.id, code: selfie.selfieCode, createdAt: selfie.createdAt } : null,
+        checks: canSeePapers ? await reviewChecks(tx, p, credentials, files) : [],
+        ai: canSeePapers ? { blocked: await aiCheckBlocked(app, tx), latest: await latestAiCheck(tx, userId) } : { blocked: 'NOT_ALLOWED', latest: null },
+        invite: invite ? { place: invite.place, usedAt: new Date(invite.used_at).toISOString() } : null,
+        declaredAt: p.declaredAt,
+        canSeePapers,
+      };
       return {
         profile: p,
-        credentials: creds.map(credentialToDto),
+        review,
+        credentials,
         events,
         workingHours: hours,
         missingApprovedCredentials: (missing.rows[0]?.missing ?? '').split(',').filter(Boolean),
@@ -135,12 +159,17 @@ export async function adminRoutes(app: FastifyInstance) {
       const [c] = await tx.select({ owner: providerCredentials.providerUserId }).from(providerCredentials).where(eq(providerCredentials.id, id));
       if (!c) throw notFound('Credential');
       if (c.owner === principal.userId) throw unprocessable('SELF_REVIEW_FORBIDDEN', 'You cannot review your own credentials');
+      const files = await tx.select().from(providerFiles).where(eq(providerFiles.credentialId, id));
+      // The reviewer approves what was on the screen, not what was put in its place a moment ago.
+      if (body.status === 'APPROVED' && files.map((f) => f.id).sort().join() !== [...(body.filesSeen ?? [])].sort().join()) {
+        throw unprocessable('PAPERS_CHANGED', 'The pictures are not the ones you were looking at');
+      }
       const [updated] = await tx
         .update(providerCredentials)
-        .set({ status: body.status, reviewNote: body.note?.trim() || null })
+        .set({ status: body.status, reviewNote: body.note?.trim() || null, registerSource: body.registerSource ?? null, registerNote: body.registerNote?.trim() || null })
         .where(eq(providerCredentials.id, id))
         .returning();
-      return credentialToDto(updated!);
+      return credentialToDto(updated!, files);
     });
   });
 

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestServer, grantRole, ownerPool, signUp, type Client } from './helpers';
+import { approvePapers, sendMissingPictures } from './paper-fixtures';
 
 let app: FastifyInstance;
 let doctor: Client;
@@ -33,8 +34,6 @@ afterAll(async () => {
 });
 
 describe('doctor onboarding → admin verification → discovery (Flow B + E)', () => {
-  const credentialIds: string[] = [];
-
   it('only allows the provider type matching a held role', async () => {
     const res = await nurse.req({ method: 'PUT', url: '/v1/provider/me', body: doctorProfile });
     expect(res.status).toBe(403);
@@ -49,20 +48,20 @@ describe('doctor onboarding → admin verification → discovery (Flow B + E)', 
   });
 
   it('cannot submit before required credentials are added', async () => {
-    const res = await doctor.req({ method: 'POST', url: '/v1/provider/me/submit' });
+    const res = await doctor.req({ method: 'POST', url: '/v1/provider/me/submit', body: { declaration: true } });
     expect(res.status).toBe(422);
     expect(res.json.error.code).toBe('REQUIRED_CREDENTIALS_MISSING');
   });
 
-  it('submits once required credentials exist', async () => {
+  it('submits once required credentials and their pictures exist', async () => {
     for (const kind of ['NATIONAL_ID', 'MEDICAL_LICENSE', 'MEDICAL_DEGREE']) {
       const res = await doctor.req({ method: 'POST', url: '/v1/provider/me/credentials', body: { kind, issuer: 'Test Authority', identifier: `ID-${kind}` } });
       expect(res.status).toBe(201);
     }
-    const mine = await doctor.req({ method: 'GET', url: '/v1/provider/me' });
-    expect(mine.json.canSubmit).toBe(true);
-    credentialIds.push(...mine.json.credentials.map((c: { id: string }) => c.id));
-    const res = await doctor.req({ method: 'POST', url: '/v1/provider/me/submit' });
+    expect((await doctor.req({ method: 'GET', url: '/v1/provider/me' })).json.canSubmit).toBe(false);
+    await sendMissingPictures(doctor);
+    expect((await doctor.req({ method: 'GET', url: '/v1/provider/me' })).json.canSubmit).toBe(true);
+    const res = await doctor.req({ method: 'POST', url: '/v1/provider/me/submit', body: { declaration: true } });
     expect(res.status).toBe(200);
     expect(res.json.profile.verificationStatus).toBe('SUBMITTED');
   });
@@ -102,11 +101,7 @@ describe('doctor onboarding → admin verification → discovery (Flow B + E)', 
   });
 
   it('approves credentials then the provider', async () => {
-    for (const id of credentialIds) {
-      const res = await reviewer.req({ method: 'POST', url: `/v1/admin/credentials/${id}/decision`, body: { status: 'APPROVED' } });
-      expect(res.status).toBe(200);
-      expect(res.json.status).toBe('APPROVED');
-    }
+    expect(await approvePapers(reviewer, doctor.userId)).toBeNull();
     const res = await reviewer.req({ method: 'POST', url: `/v1/admin/providers/${doctor.userId}/decision`, body: { decision: 'APPROVE' } });
     expect(res.status).toBe(200);
     expect(res.json.status).toBe('APPROVED');
@@ -239,9 +234,13 @@ describe('nurse services, capacity and earnings (Flow C)', () => {
     expect(res.json.pendingPiasters).toBe(75000);
   });
 
-  it('clinician dashboard reflects real profile state', async () => {
+  it('clinician dashboard reflects real profile state, once approved', async () => {
+    expect((await nurse.req({ method: 'GET', url: '/v1/dashboard/clinician' })).status).toBe(403);
+    const pool = ownerPool();
+    await pool.query("update app.provider_profiles set verification_status = 'APPROVED', verified_at = now() where user_id = $1", [nurse.userId]);
+    await pool.end();
     const res = await nurse.req({ method: 'GET', url: '/v1/dashboard/clinician' });
     expect(res.status).toBe(200);
-    expect(res.json).toMatchObject({ providerType: 'NURSE', verificationStatus: 'DRAFT', bookable: false, serviceCount: 1 });
+    expect(res.json).toMatchObject({ providerType: 'NURSE', verificationStatus: 'APPROVED', bookable: true, serviceCount: 1 });
   });
 });

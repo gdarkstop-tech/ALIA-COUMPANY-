@@ -246,32 +246,36 @@ export function stripPng(b: Buffer): { bytes: Buffer; removed: string[] } {
 // ---------------------------------------------------------------- pixels
 export type Rgba = { width: number; height: number; data: Uint8Array };
 
-/** Area-average downscale; transparent areas are composited on white. */
+/** Area-average downscale; transparent areas are composited on white. Works a row at a time, so large pictures need little memory. */
 export function downscale(src: Rgba, tw: number, th: number): Rgba {
   if (tw === src.width && th === src.height) return flatten(src);
-  const acc = new Float64Array(tw * th * 4);
+  const acc = new Float64Array(tw * 4);
   const xs = new Int32Array(src.width);
   for (let x = 0; x < src.width; x++) xs[x] = Math.min(tw - 1, Math.floor((x * tw) / src.width));
   const d = src.data;
+  const out = new Uint8Array(tw * th * 4);
+  const rowOf = (y: number) => Math.min(th - 1, Math.floor((y * th) / src.height));
   for (let y = 0; y < src.height; y++) {
-    const row = Math.min(th - 1, Math.floor((y * th) / src.height)) * tw;
+    const row = rowOf(y);
     for (let x = 0; x < src.width; x++) {
       const s = (y * src.width + x) * 4;
-      const t = (row + xs[x]!) * 4;
+      const t = xs[x]! * 4;
       const a = d[s + 3]! / 255;
       acc[t] = acc[t]! + d[s]! * a + 255 * (1 - a);
       acc[t + 1] = acc[t + 1]! + d[s + 1]! * a + 255 * (1 - a);
       acc[t + 2] = acc[t + 2]! + d[s + 2]! * a + 255 * (1 - a);
       acc[t + 3] = acc[t + 3]! + 1;
     }
-  }
-  const out = new Uint8Array(tw * th * 4);
-  for (let p = 0; p < tw * th; p++) {
-    const n = acc[p * 4 + 3] || 1;
-    out[p * 4] = Math.round(acc[p * 4]! / n);
-    out[p * 4 + 1] = Math.round(acc[p * 4 + 1]! / n);
-    out[p * 4 + 2] = Math.round(acc[p * 4 + 2]! / n);
-    out[p * 4 + 3] = 255;
+    if (y + 1 < src.height && rowOf(y + 1) === row) continue;
+    for (let p = 0; p < tw; p++) {
+      const n = acc[p * 4 + 3] || 1;
+      const t = (row * tw + p) * 4;
+      out[t] = Math.round(acc[p * 4]! / n);
+      out[t + 1] = Math.round(acc[p * 4 + 1]! / n);
+      out[t + 2] = Math.round(acc[p * 4 + 2]! / n);
+      out[t + 3] = 255;
+    }
+    acc.fill(0);
   }
   return { width: tw, height: th, data: out };
 }
