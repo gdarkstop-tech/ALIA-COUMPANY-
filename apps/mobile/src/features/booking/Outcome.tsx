@@ -4,7 +4,7 @@ import { layout, spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSegments } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
@@ -98,6 +98,8 @@ function Question({ a, onMissed, testID, first = true, floating = false }: { a: 
   const { t, locale } = useI18n();
   const done = useDone();
   const home = isHome(a);
+  // On the narrowest phones the words need the room of the marks.
+  const marks = useWindowDimensions().width >= 360;
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ paddingEnd: floating ? 32 : 0 }}>
@@ -105,8 +107,8 @@ function Question({ a, onMissed, testID, first = true, floating = false }: { a: 
         <Text variant="footnote" color="textSecondary">{`${isTodayInCairo(a.startsAt) ? '' : `${cairoShortDay(a.startsAt, locale)} · `}${cairoTime(a.startsAt, locale)} · ${t(`booking.kind_${a.kind}`)}`}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <View style={{ flex: 1 }}><Button testID={`${testID}-yes`} label={t('booking.askYes')} icon="check" size="md" variant={first ? 'primary' : 'soft'} loading={done.isPending} onPress={() => done.mutate(a)} /></View>
-        <View style={{ flex: 1 }}><Button testID={`${testID}-no`} label={t(home ? 'booking.askNoHome' : 'booking.askNo')} icon="x" size="md" variant="secondary" onPress={onMissed} /></View>
+        <View style={{ flex: 1 }}><Button testID={`${testID}-yes`} label={t('booking.askYes')} icon={marks ? 'check' : undefined} size="md" variant={first ? 'primary' : 'soft'} loading={done.isPending} onPress={() => done.mutate(a)} /></View>
+        <View style={{ flex: 1 }}><Button testID={`${testID}-no`} label={t(home ? 'booking.askNoHome' : 'booking.askNo')} icon={marks ? 'x' : undefined} size="md" variant="secondary" onPress={onMissed} /></View>
       </View>
     </View>
   );
@@ -167,7 +169,7 @@ export function WithOutcomeNotice({ approved, children }: { approved: boolean; c
       {a ? (
         <Animated.View key={a.id} testID="outcome-notice" accessibilityRole="alert" style={[{ paddingTop: insets.top + spacing.md, paddingBottom: spacing.md, paddingHorizontal: layout.screenPadding, borderBottomWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface }, on ? play(SLIDE, { ms: 420 }) : null]}>
           <View style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', gap: spacing.xs }}>
-            <PressableScale testID="outcome-later" accessibilityRole="button" accessibilityLabel={t('booking.askLater')} onPress={() => { setNow(Date.now()); setUntil(Date.now() + LATER); }} style={{ position: 'absolute', top: -8, end: -10, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
+            <PressableScale testID="outcome-later" accessibilityRole="button" accessibilityLabel={t('booking.askLater')} onPress={() => { setNow(Date.now()); setUntil(Date.now() + LATER); }} style={{ position: 'absolute', top: -8, end: 0, width: 44, height: 44, alignItems: 'flex-end', paddingEnd: 2, justifyContent: 'center', zIndex: 1 }}>
               <Icon name="x" size={18} color="textSecondary" />
             </PressableScale>
             <Question a={a} floating testID="outcome-notice" onMissed={() => setMissed(a)} />

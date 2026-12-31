@@ -78,6 +78,14 @@ cookies stop working. `TEST_LINK_CONSOLE_TOKEN` is changed the same way.
 - The assistant answers from the library (ADR 0038) until `AI_GEMINI_API_KEY` is set in the hosting panel's environment
   variables. The key is never written in chat, in this repository or in the database.
 
+## The demo day
+
+`db:demo-day` depends on today's date: run it again once its visits have passed. It gives the demo doctor and nurse visits ahead and
+one that has just passed (the question "did they come?", ADR 0040), books the demo patient's mother with the doctor and recommends a
+nurse for her (ADR 0041), and makes the three demo accounts one year and six days old, so that the page of the years with us has
+something to show. Numbers for colleagues are made up on a prefix no Egyptian network uses. `db:open-demo` adds the test gifts for a year with
+us once; the owner changes them in the console under Discounts.
+
 ## Remove it
 
 Delete the test website in the hosting panel and the `dress-my-wound-test-link*` projects in Neon. Nothing else depends on them.

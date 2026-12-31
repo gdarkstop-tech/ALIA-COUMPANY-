@@ -546,7 +546,7 @@ export const en = {
     askSection: 'Did these visits happen?',
     askYes: 'Yes, done',
     askNo: 'Did not come',
-    askNoHome: 'Did not happen',
+    askNoHome: 'Not done',
     askLater: 'Remind me later',
     askDone: 'The visit is marked as completed',
     askMissed: 'Marked: the patient did not come',
