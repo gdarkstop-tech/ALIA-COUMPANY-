@@ -41,6 +41,8 @@ export const ar: Dictionary = {
     optional: 'اختياري',
     required: 'مطلوب',
     loading: 'جارٍ التحميل…',
+    phoneTwelve: '١٢ رقمًا بكود مصر، مثل 201001234567.',
+    phoneMissing: '{count:ينقص رقم واحد|ينقص رقمان|تنقص # أرقام|ينقص # رقمًا|ينقص # رقم} من ١٢.',
     loadingSlow: 'الاتصال بطيء. ما زلنا نحمّل…',
     seeAll: 'عرض الكل',
     years: '{count:سنة واحدة|سنتان|# سنوات|# سنة|# سنة}',

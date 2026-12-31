@@ -15,7 +15,7 @@ import { usePreferences } from '@/providers/preferences';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
 import { BloodDrop } from '@/features/health/BloodDrop';
-import { Badge, Button, Checkbox, Grow, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
+import { Badge, Button, Checkbox, Grow, Header, Icon, Notice, PhoneField, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
 
 const QUICK_ADD: Record<HealthEntryKind, 'onboarding.quickAddAllergy' | 'onboarding.quickAddCondition' | 'onboarding.quickAddMedication' | 'onboarding.quickAddSurgery'> = {
   ALLERGY: 'onboarding.quickAddAllergy',
@@ -225,7 +225,7 @@ export default function PatientOnboarding() {
           {completingDetails ? <Notice tone="info" body={t('onboarding.completeDetails')} testID="onb-complete-details" /> : null}
           <Select testID="onb-governorate" label={t('onboarding.governorate')} value={governorate} onChange={setGovernorate} options={GOVERNORATES.map((g) => ({ value: g, label: t(`governorate.${g}`) }))} />
           <TextField testID="onb-city" label={t('onboarding.city')} value={city} onChangeText={setCity} maxLength={80} />
-          <TextField testID="onb-phone" label={t('auth.phone')} hint={t('onboarding.phoneHint')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+2010…" autoComplete="tel" ltr />
+          <PhoneField testID="onb-phone" label={t('auth.phone')} value={phone} onChange={setPhone} hint={t('onboarding.phoneHint')} />
           {needsHealthConsent ? (
             <View testID="health-consent-card" style={{ gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.xl }}>
               <Text variant="callout" weight="semibold">{t('privacy.healthConsentTitle')}</Text>
@@ -268,7 +268,7 @@ export default function PatientOnboarding() {
       ) : (
         <Animated.View entering={FadeIn.duration(300)} style={{ gap: spacing.lg }}>
           <TextField label={t('onboarding.emergencyName')} value={ecName} onChangeText={setEcName} />
-          <TextField label={t('onboarding.emergencyPhone')} value={ecPhone} onChangeText={setEcPhone} keyboardType="phone-pad" placeholder="+2010…" ltr />
+          <PhoneField testID="onb-emergency-phone" label={t('onboarding.emergencyPhone')} value={ecPhone} onChange={setEcPhone} />
           <TextField label={t('onboarding.emergencyRelation')} optional value={ecRelation} onChangeText={setEcRelation} />
         </Animated.View>
       )}

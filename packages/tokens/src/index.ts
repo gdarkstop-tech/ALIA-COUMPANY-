@@ -22,7 +22,7 @@ export type { BrandConfig } from './brand';
 export { markArtwork } from './mark-artwork';
 export { markAspect, markBox, markColors, markPaint, markShapes, markSvg } from './mark';
 export type { MarkPaint, MarkPart } from './mark';
-export { dee, ghayn, penPaths, sweeps, type PenDrawing, type PenPart, type PenPaths } from './gauze-pen';
+export { dee, ghayn, penBetween, penPaths, sweeps, type PenDrawing, type PenPart, type PenPaths } from './gauze-pen';
 export { iconPaths } from './icons';
 export type { IconGlyph } from './icons';
 export { nuqtaPath, spiralPath, starPath, stemPath, wrapPaths } from './geometry';

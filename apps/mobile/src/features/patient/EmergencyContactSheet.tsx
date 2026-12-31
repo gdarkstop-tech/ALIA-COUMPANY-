@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { EG_PHONE_RE, normalizeEgyptPhone } from '@/features/auth/authErrors';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Button, Notice, Sheet, TextField, useToast } from '@/ui';
+import { Button, Notice, PhoneField, Sheet, TextField, useToast } from '@/ui';
 
 export function EmergencyContactSheet({ patient, visible, onClose }: { patient: PatientSummary; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
@@ -38,7 +38,7 @@ export function EmergencyContactSheet({ patient, visible, onClose }: { patient: 
     <Sheet visible={visible} onClose={onClose} title={t('health.emergencyContact')}>
       {error ? <Notice tone="danger" body={error} /> : null}
       <TextField label={t('onboarding.emergencyName')} value={name} onChangeText={setName} />
-      <TextField label={t('onboarding.emergencyPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" ltr />
+      <PhoneField testID="emergency-phone" label={t('onboarding.emergencyPhone')} value={phone} onChange={(v) => { setPhone(v); setError(null); }} />
       <TextField label={t('onboarding.emergencyRelation')} optional value={relation} onChangeText={setRelation} />
       <Button
         label={t('common.save')}

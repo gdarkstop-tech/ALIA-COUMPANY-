@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { LanguageToggle } from '@/features/auth/LanguageToggle';
 import { beginOpening, LAID_MS, WORDS_MS } from '@/features/welcome/opening';
+import { TURN_MS } from '@/features/welcome/WelcomeLetter';
 import { WelcomeStage } from '@/features/welcome/WelcomeStage';
 import { useI18n } from '@/providers/i18n';
 import { Button, Wordmark } from '@/ui';
@@ -32,7 +33,7 @@ export default function Welcome() {
         words ? (
           <Animated.View entering={entering} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Wordmark width={92} inverse />
-            <LanguageToggle />
+            <LanguageToggle hold={TURN_MS + 600} />
           </Animated.View>
         ) : null
       }

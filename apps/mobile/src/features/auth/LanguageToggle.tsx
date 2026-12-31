@@ -3,7 +3,8 @@ import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Icon, PressableScale, Text } from '@/ui';
 
-export function LanguageToggle() {
+/** `hold`: the time a movement on this screen needs before a phone may start the app again (see `setLocale`). */
+export function LanguageToggle({ hold }: { hold?: number } = {}) {
   const { locale, setLocale, t } = useI18n();
   const { colors } = useTheme();
   const next = locale === 'ar' ? 'en' : 'ar';
@@ -12,7 +13,7 @@ export function LanguageToggle() {
       testID="language-toggle"
       accessibilityRole="button"
       accessibilityLabel={t('common.language')}
-      onPress={() => setLocale(next)}
+      onPress={() => setLocale(next, hold)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, minHeight: 44, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderStrong }}
     >
       <Icon name="globe" size={17} color="textSecondary" />

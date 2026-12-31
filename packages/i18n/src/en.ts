@@ -39,6 +39,8 @@ export const en = {
     optional: 'Optional',
     required: 'Required',
     loading: 'Loading…',
+    phoneTwelve: '12 digits with the country code, e.g. 201001234567.',
+    phoneMissing: '{count:# digit|# digits} missing out of 12.',
     loadingSlow: 'The connection is slow. Still loading…',
     seeAll: 'See all',
     years: '{count:# yr|# yrs}',

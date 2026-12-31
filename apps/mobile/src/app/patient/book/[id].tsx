@@ -10,7 +10,7 @@ import { api, ApiError, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
-import { Button, Checkbox, Chip, EmptyState, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
+import { Button, Checkbox, Chip, EmptyState, ErrorState, Header, LoadingScreen, Notice, PhoneField, Screen, Section, Select, Text, TextField, useToast } from '@/ui';
 
 /** Refusals after which the chosen time is gone, or may already be booked. */
 const SLOT_ERRORS = ['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'OUTCOME_UNKNOWN'];
@@ -208,7 +208,7 @@ export default function BookProvider() {
                   <TextField testID="booking-city" label={t('booking.city')} value={city} onChangeText={setCity} />
                   <TextField testID="booking-district" label={t('booking.district')} value={district} onChangeText={setDistrict} optional />
                   <TextField testID="booking-street" label={t('booking.street')} value={street} onChangeText={setStreet} multiline />
-                  <TextField testID="booking-phone" label={t('booking.contactPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" ltr />
+                  <PhoneField testID="booking-phone" label={t('booking.contactPhone')} value={phone} onChange={setPhone} />
                 </View>
               </View>
             </Section>

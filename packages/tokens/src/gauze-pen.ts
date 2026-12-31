@@ -38,8 +38,37 @@ function samples(line: readonly number[], step: number): [number, number][] {
 }
 
 /** `weft`: distance between threads across the strip; `warp`: number of gaps between threads along it. */
-export function penPaths({ line, width, angle, taper = [0, 0] }: PenPart, { weft = 7, warp = 9 }: { weft?: number; warp?: number } = {}): PenPaths {
-  const pts = samples(line, weft);
+export function penPaths(part: PenPart, { weft = 7, warp = 9 }: { weft?: number; warp?: number } = {}): PenPaths {
+  return strip(samples(part.line, weft), part, warp);
+}
+
+/** The line of a strip as `n` points that lie equally far apart, so that two letters can be laid point on point. */
+function even(line: readonly number[], n: number): [number, number][] {
+  const pts = samples(line, 3);
+  const run = [0];
+  for (let i = 1; i < pts.length; i++) run.push(run[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  const whole = run[run.length - 1]!;
+  let k = 1;
+  return Array.from({ length: n }, (_, i) => {
+    const at = (whole * i) / (n - 1);
+    while (k < pts.length - 1 && run[k]! < at) k++;
+    const t = (at - run[k - 1]!) / (run[k]! - run[k - 1]! || 1);
+    return [pts[k - 1]![0] + t * (pts[k]![0] - pts[k - 1]![0]), pts[k - 1]![1] + t * (pts[k]![1] - pts[k - 1]![1])] as [number, number];
+  });
+}
+
+/** One letter turning into the other: the same strips of gauze, moved. `t` goes from 0 (the first) to 1 (the second). */
+export function penBetween(from: PenDrawing, to: PenDrawing, { points = 64, warp = 6 }: { points?: number; warp?: number } = {}): (t: number) => PenPaths[] {
+  const pairs = from.parts.map((a, i) => ({ a, b: to.parts[i]!, p: even(a.line, points), q: even(to.parts[i]!.line, points) }));
+  return (t) =>
+    pairs.map(({ a, b, p, q }) => {
+      const mix = (x: number, y: number) => x + (y - x) * t;
+      const ends = (e: 0 | 1) => mix(a.taper?.[e] ?? 0, b.taper?.[e] ?? 0);
+      return strip(p.map(([x, y], i) => [mix(x, q[i]![0]), mix(y, q[i]![1])]), { width: mix(a.width, b.width), angle: mix(a.angle, b.angle), taper: [ends(0), ends(1)] }, warp);
+    });
+}
+
+function strip(pts: [number, number][], { width, angle, taper = [0, 0] }: Omit<PenPart, 'line'>, warp: number): PenPaths {
   const last = pts.length - 1;
   const a = (angle * Math.PI) / 180;
   const [nx, ny] = [Math.cos(a), -Math.sin(a)];

@@ -7,7 +7,7 @@ import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Roll, Stitches } from './brand/Gauze';
 import { Icon, type IconName } from './Icon';
-import { useMotionOn } from './motion';
+import { HoverTurn, useMotionOn } from './motion';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
@@ -140,7 +140,9 @@ function StripButton({ label, onPress, loading, disabled, style, testID, accessi
         </Svg>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: 0, start: 0 }, turn]}>
-        <Roll size={size} spin={loading} edge={edge} />
+        <HoverTurn>
+          <Roll size={size} spin={loading} edge={edge} />
+        </HoverTurn>
       </Animated.View>
       <Animated.View style={[{ minHeight: size - 8, marginTop: 8, paddingVertical: 10, paddingStart: size + 6, paddingEnd: TIP + 12, alignItems: 'center', justifyContent: 'center' }, text]}>
         <Text variant="body" weight="semibold" align="center" style={{ color: gauze.ink }}>

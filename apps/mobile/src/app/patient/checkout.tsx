@@ -9,7 +9,7 @@ import { ApiError, api, errorKey } from '@/lib/api';
 import { formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Select, Text, TextField } from '@/ui';
+import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, PhoneField, Rows, Screen, Section, Select, Text, TextField } from '@/ui';
 
 const newAttemptKey = () => `co-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
@@ -129,7 +129,7 @@ export default function Checkout() {
                 <Select testID="delivery-governorate" label={t('onboarding.governorate')} value={governorate} onChange={setGovernorate} options={GOVERNORATES.map((g) => ({ value: g, label: t(`governorate.${g}`) }))} />
                 {notDelivered ? <Notice tone="info" body={t('orders.notDelivered')} testID="not-delivered" /> : null}
                 <TextField testID="delivery-recipient" label={t('orders.recipient')} value={recipient} onChangeText={setRecipient} autoComplete="name" textContentType="name" maxLength={80} />
-                <TextField testID="delivery-phone" label={t('orders.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={20} />
+                <PhoneField testID="delivery-phone" label={t('orders.phone')} value={phone} onChange={setPhone} />
                 <TextField testID="delivery-city" label={t('orders.city')} value={city} onChangeText={setCity} maxLength={80} />
                 <TextField testID="delivery-district" label={t('orders.district')} value={district} onChangeText={setDistrict} maxLength={80} optional />
                 <TextField testID="delivery-address" label={t('orders.address')} value={address} onChangeText={setAddress} multiline maxLength={300} autoComplete="street-address" />

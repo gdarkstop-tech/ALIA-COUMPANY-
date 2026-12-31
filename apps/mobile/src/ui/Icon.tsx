@@ -1,9 +1,10 @@
 import { iconPaths, type ColorTokens, type IconGlyph } from '@ghayarly/tokens';
+import { useState } from 'react';
 import Animated from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { DrawnPath, play, useMoment, useMotionOn, type Keyframes } from './motion';
+import { DrawnPath, play, useHovered, useMoment, useMotionOn, type Keyframes } from './motion';
 
 export type IconName = IconGlyph;
 
@@ -64,7 +65,11 @@ const STROKE = 90;
 function AliveIcon({ name, size, line }: { name: IconName; size: number; line: React.ComponentProps<typeof Path> }) {
   const on = useMotionOn();
   const { delay, run } = useMoment();
-  if (!on) {
+  const hovered = useHovered();
+  // Once the mouse has been here the icon has long been drawn: it does not draw itself again when the mouse leaves.
+  const [visited, setVisited] = useState(false);
+  if (hovered && !visited) setVisited(true);
+  if (!on || (visited && !hovered)) {
     return (
       <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
         <Path {...line} />
@@ -73,6 +78,16 @@ function AliveIcon({ name, size, line }: { name: IconName; size: number; line: R
   }
   const does = DOES[name];
   const gesture = does ? GESTURE[does] : null;
+  if (hovered) {
+    // Under the mouse the thing does what it does at once; one without a gesture of its own draws itself again.
+    return (
+      <Animated.View key={hovered} style={gesture ? { transformOrigin: gesture.origin, ...play(gesture.name, { ms: gesture.ms, ease: 'inOut' }) } : null}>
+        <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+          {gesture ? <Path {...line} /> : <DrawnPath {...line} length={STROKE} ms={700} />}
+        </Svg>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View style={gesture ? { transformOrigin: gesture.origin, ...play(gesture.name, { ms: gesture.ms, delay: delay + 620, ease: 'inOut', run }) } : null}>
       <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>

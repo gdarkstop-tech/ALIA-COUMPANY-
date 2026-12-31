@@ -5,6 +5,8 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
+import { DrawnPath } from '../motion/Draw';
+import { useHovered } from '../motion/Hover';
 import { useMotionOn } from '../motion/motion';
 import { Wipe } from '../motion/Wipe';
 import { ProfilePhoto } from '../ProfilePhoto';
@@ -139,6 +141,8 @@ export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }
 
 /** The cloth of a gauze pad, drawn to size. `plain`: smooth paper, for a sheet that carries numbers. */
 function PadCloth({ width, height, cut, foot, plain }: { width: number; height: number; cut: number; foot: number; plain?: boolean }) {
+  const hovered = useHovered();
+  const motion = useMotionOn();
   const { base } = useTheme();
   const c = padColors[base];
   const id = useSvgId('p');
@@ -153,6 +157,9 @@ function PadCloth({ width, height, cut, foot, plain }: { width: number; height: 
       </Defs>
       <Path d={d} fill={c.fill} x={0.5} y={0.5} />
       <Path d={d} fill={plain ? 'none' : `url(#${id})`} stroke={c.edge} strokeWidth={1} x={0.5} y={0.5} />
+      {/* Under the mouse a thread runs once around the edge. */}
+      {hovered && motion ? <DrawnPath key={hovered} d={d} x={0.5} y={0.5} fill="none" stroke={gauze.face} strokeWidth={2} strokeLinejoin="round" length={2.2 * (width + height)} ms={650} /> : null}
+      {hovered && !motion ? <Path d={d} x={0.5} y={0.5} fill="none" stroke={gauze.face} strokeWidth={2} strokeLinejoin="round" /> : null}
     </Svg>
   );
 }

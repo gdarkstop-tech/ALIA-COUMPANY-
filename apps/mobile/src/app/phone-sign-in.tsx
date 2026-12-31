@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { useEnterApp } from '@/providers/session';
-import { Button, Header, Notice, Screen, TextField } from '@/ui';
+import { Button, Header, Notice, PhoneField, Screen, TextField } from '@/ui';
 
 export default function PhoneSignIn() {
   const enterApp = useEnterApp();
@@ -50,7 +50,7 @@ export default function PhoneSignIn() {
       {status.data?.integrations.sms === 'NOT_CONFIGURED' ? <Notice tone="warning" body={`${t('status.sms')}: ${t('status.NOT_CONFIGURED')}`} /> : null}
       {!sent ? (
         <>
-          <TextField testID="phone-input" label={t('auth.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" ltr />
+          <PhoneField testID="phone-input" label={t('auth.phone')} value={phone} onChange={setPhone} />
           <Button testID="phone-send" label={t('auth.sendCode')} onPress={() => void send()} loading={busy} />
         </>
       ) : (

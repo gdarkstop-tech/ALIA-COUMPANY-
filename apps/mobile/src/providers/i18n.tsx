@@ -1,6 +1,6 @@
 import { createTranslator, direction, isRTL as rtl, pick, type Locale, type TranslationKey, type TranslationParams } from '@ghayarly/i18n';
 import { reloadAppAsync } from 'expo';
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { DevSettings, I18nManager, Platform } from 'react-native';
 import { usePreferences } from './preferences';
 
@@ -11,7 +11,8 @@ type I18n = {
   t: (key: TranslationKey, params?: TranslationParams) => string;
   /** Localized field from a bilingual record, e.g. pickL(provider, 'displayName'). */
   pickL: (obj: Record<string, unknown>, base: string) => string;
-  setLocale: (l: Locale) => void;
+  /** `hold`: on a phone the app starts again to turn its layout around; it waits this long, for a movement to end. */
+  setLocale: (l: Locale, hold?: number) => void;
 };
 
 const Ctx = createContext<I18n | null>(null);
@@ -30,6 +31,7 @@ async function reloadForDirection() {
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const { locale, setLocale: persistLocale, ready } = usePreferences();
+  const wait = useRef(0);
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -44,11 +46,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (I18nManager.isRTL !== wantRTL) {
       I18nManager.allowRTL(wantRTL);
       I18nManager.forceRTL(wantRTL);
-      void reloadForDirection();
+      const timer = setTimeout(() => void reloadForDirection(), wait.current);
+      return () => clearTimeout(timer);
     }
   }, [locale, ready]);
 
-  const setLocale = useCallback((l: Locale) => persistLocale(l), [persistLocale]);
+  const setLocale = useCallback((l: Locale, hold = 0) => {
+    wait.current = hold;
+    persistLocale(l);
+  }, [persistLocale]);
 
   const value = useMemo<I18n>(() => {
     const t = createTranslator(locale);
