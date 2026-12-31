@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@ghayarly/i18n';
-import { GOVERNORATES, type BookingOption, type Governorate } from '@ghayarly/shared';
+import { egyptPhone, GOVERNORATES, type BookingOption, type Governorate } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -75,7 +75,8 @@ export default function BookProvider() {
     if (last.visit.city) setCity(last.visit.city);
     if (last.visit.district) setDistrict(last.visit.district);
     if (last.visit.address) setStreet(last.visit.address);
-    if (last.visit.contactPhone) setPhone(last.visit.contactPhone);
+    // Only a mobile that can be booked with; the made-up visits of a demo carry a number that rings nowhere.
+    if (egyptPhone.safeParse(last.visit.contactPhone).success) setPhone(last.visit.contactPhone!);
   }, [before.data]);
 
   const home = opt?.kind === 'NURSE_HOME_VISIT' || opt?.kind === 'DOCTOR_HOME_VISIT';

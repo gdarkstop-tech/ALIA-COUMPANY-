@@ -12,6 +12,7 @@
  *   (DEMO_STAFF_PASSWORD), and the demo administrator has no login and no role, because the only
  *   administrator is the owner's own account (`owner:set`, ADR 0026).
  */
+import { DEMO_MOBILE } from '@ghayarly/shared';
 import pg from 'pg';
 import { createAuth } from '../auth/auth';
 import { loadEnv, resolveFileSecrets } from '../config/env';
@@ -244,7 +245,7 @@ export async function seed(log: (line: string) => void = console.log) {
         [
           p.name, p.dob, p.sex, p.blood ?? 'UNKNOWN', p.blood ? (p.self ? 'PATIENT_REPORTED' : 'CAREGIVER_REPORTED') : null,
           p.gov ?? null, p.city ?? null, ids.patient, p.self ? ids.patient : null, p.self ? new Date().toISOString() : null,
-          p.self ? 'خالد (تجريبي)' : null, p.self ? '+201000000001' : null, p.self ? 'أخ' : null, p.self ? '+201000000000' : null,
+          p.self ? 'خالد (تجريبي)' : null, p.self ? '+201000000001' : null, p.self ? 'أخ' : null, p.self ? DEMO_MOBILE : null,
         ],
       );
       const id = rows[0]!.id;

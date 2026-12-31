@@ -57,7 +57,7 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
          select $1, (case when n.nurse then 'NURSE_HOME_VISIT' else 'DOCTOR_CLINIC' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, v.at, v.at + interval '30 minutes', 'CONFIRMED',
            p.fee_piasters, case when n.nurse then (select id from app.nursing_services where code = 'WOUND_DRESSING') end,
            case when not n.nurse then (select id from app.doctor_offerings o where o.provider_user_id = p.user_id and o.kind = 'DOCTOR_CLINIC') end,
-           case when n.nurse then 'GIZA'::app.governorate end, case when n.nurse then $6 end, case when n.nurse then $7 end, case when n.nurse then $8 end, case when n.nurse then '+201000000000' end,
+           case when n.nurse then 'GIZA'::app.governorate end, case when n.nurse then $6 end, case when n.nurse then $7 end, case when n.nurse then $8 end, case when n.nurse then '+201900000000' end,
            v.at + interval '1 hour', now() - interval '1 day', now() - interval '20 hours'
          from app.provider_profiles p, lateral (select p.provider_type = 'NURSE' as nurse) n, lateral (${at}) v
          where p.user_id = $2 and v.at is not null

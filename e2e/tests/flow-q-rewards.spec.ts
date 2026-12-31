@@ -48,6 +48,9 @@ test.describe('Flow Q — staying in the app', () => {
     await page.goto(`/patient/appointments/${last.id}`);
     await byId(page, 'book-again').click();
     await expect(byId(page, 'booking-street')).toHaveValue(last.visit!.address);
+    // The demo's numbers ring nowhere, so the person types one that does.
+    // The visit's made-up number cannot be booked with, so the one on the profile stays.
+    await expect(byId(page, 'booking-phone')).toHaveValue(/^201[0125]\d{8}$/);
     await expect(byId(page, 'price-saved')).toContainText('staying with the same person');
     await shot(page, 'Q02-book-again');
   });

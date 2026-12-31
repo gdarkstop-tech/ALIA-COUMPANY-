@@ -1,5 +1,5 @@
 import type { Locale } from '@ghayarly/i18n';
-import { cityName, type Appointment } from '@ghayarly/shared';
+import { cityName, DEMO_MOBILE, type Appointment } from '@ghayarly/shared';
 import { blocks, padColors, radii, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
@@ -58,7 +58,7 @@ export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianH
   const later = rest.slice(0, 4);
   const startsIn = useStartsIn(next?.startsAt);
   const open = (id: string) => router.push({ pathname: '/clinician/appointment/[id]', params: { id } });
-  const phone = next?.visit?.contactPhone;
+  const phone = next?.visit?.contactPhone === DEMO_MOBILE ? null : next?.visit?.contactPhone;
   return (
     <>
       <RequestsRow requests={requests} />

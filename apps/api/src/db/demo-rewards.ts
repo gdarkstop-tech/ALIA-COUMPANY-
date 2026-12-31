@@ -33,7 +33,7 @@ export async function seedDemoRewards(client: pg.ClientBase): Promise<{ visits: 
            visit_governorate, visit_city, visit_district, visit_address, contact_phone, respond_by, requested_at, confirmed_at, started_at, completed_at)
          select $1, (case when p.provider_type = 'DOCTOR' then 'DOCTOR_CLINIC' else 'NURSE_HOME_VISIT' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, v.at, v.at + interval '30 minutes', 'COMPLETED', p.fee_piasters,
            case when p.provider_type = 'NURSE' then (select s.id from app.nursing_services s where s.code = 'WOUND_DRESSING') end,
-           case when n.nurse then 'GIZA'::app.governorate end, case when n.nurse then 'الدقي' end, case when n.nurse then 'شارع مصدق' end, case when n.nurse then 'عنوان تجريبي، شارع مصدق، الدور الأول' end, case when n.nurse then '+201000000000' end,
+           case when n.nurse then 'GIZA'::app.governorate end, case when n.nurse then 'الدقي' end, case when n.nurse then 'شارع مصدق' end, case when n.nurse then 'عنوان تجريبي، شارع مصدق، الدور الأول' end, case when n.nurse then '+201900000000' end,
            v.at - interval '1 day', v.at - interval '2 days', v.at - interval '47 hours', v.at + interval '3 minutes', v.at + interval '30 minutes'
          from app.provider_profiles p, lateral (select p.provider_type = 'NURSE' as nurse) n, lateral (select $6::timestamptz as at) v where p.user_id = $2 returning id`,
         [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, provider, who.id, who.user_id, who.display_name, at])

@@ -42,6 +42,8 @@ const optionalText = (max: number) => z.string().trim().max(max).optional().null
 /** Placeholder email domain for accounts created by phone-OTP sign-up (they have no password). */
 export const PHONE_ONLY_EMAIL_DOMAIN = 'phone.ghayarly.invalid';
 
+/** The demo patient's mobile. It has the shape of a real one, so the app never offers to call it. */
+export const DEMO_MOBILE = '+201000000000';
 export const egyptPhone = z.string().regex(/^\+201[0125]\d{8}$/, 'Expected an Egyptian mobile number in +201XXXXXXXXX format');
 
 // ---------------------------------------------------------------- identity / me
