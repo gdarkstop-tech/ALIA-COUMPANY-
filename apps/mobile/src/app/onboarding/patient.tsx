@@ -246,7 +246,7 @@ export default function PatientOnboarding() {
               onChange={setBlood}
               options={BLOOD_TYPES.map((b) => ({ value: b, label: b === 'UNKNOWN' ? t('onboarding.bloodTypeUnknown') : b }))}
             />
-            <View style={{ alignItems: 'center' }}><BloodDrop type={blood} back={colors.background} /></View>
+            <View style={{ alignItems: 'center', paddingBottom: spacing.sm }}><BloodDrop type={blood} back={colors.background} /></View>
             <Notice tone="info" icon="droplet" body={t('onboarding.bloodTypeNotice')} />
           </View>
           {HEALTH_ENTRY_KINDS.map((kind) => (

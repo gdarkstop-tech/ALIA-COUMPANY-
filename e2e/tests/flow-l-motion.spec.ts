@@ -8,7 +8,7 @@ import { API_URL, byId, shot, signInMobile } from './helpers';
  */
 const running = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
 
-/** What is moving, by name; only the slow fade of the two waiting signs (tornado, page shape) stays when less movement is asked for. */
+/** What is moving, by name; only the slow fade of the two waiting signs (tornado, page shape) stays when movement is off. */
 const movingBesidesWaiting = (page: Page) =>
   page.evaluate(() =>
     document
@@ -50,9 +50,10 @@ test.describe('Flow L — movement and waiting', () => {
     await expect.poll(() => running(page)).toBe(0);
     await page.reload();
     await expect(byId(page, 'blood-type')).toHaveText(/O\+/);
-    expect(await running(page)).toBe(0);
+    expect(await movingBesidesWaiting(page)).toEqual([]);
     await byId(page, 'health-section-SURGERY').scrollIntoViewIfNeeded();
-    expect(await running(page)).toBe(0);
+    expect(await movingBesidesWaiting(page)).toEqual([]);
+    await expect.poll(() => running(page)).toBe(0);
 
     // The same switch stands in the account, and turns it on again.
     await page.goto('/patient/me');

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { useMotionOn } from '../motion/motion';
 import { Wipe } from '../motion/Wipe';
@@ -96,13 +97,13 @@ function Wrap({ width, height, thickness }: { width: number; height: number; thi
   );
 }
 
-/** The letter a person is known by: the first of their name, without the title. */
-function nameLetter(name: string): string {
+/** The letter a person is known by: the first of their name, without the title. Without a name it is the question mark of the language. */
+function nameLetter(name: string, unknown: string): string {
   const word = name
     .replace(/^\s*(أ\.د|د|أ|م|dr|prof|mr|mrs|ms)\.\s*/i, '')
     .replace(/[^\p{L}\s]/gu, ' ')
     .trim();
-  return [...word][0]?.toUpperCase() ?? '؟';
+  return [...word][0]?.toUpperCase() ?? unknown;
 }
 
 /** Letters as wide as they are tall, or wider: set smaller so they stay inside the stem. */
@@ -116,8 +117,9 @@ const CROWNED = new Set('أآ');
  */
 export function Portrait({ name, photoId, width, height, foot = 0, wrap = true }: { name: string; photoId?: string | null; width: number; height: number; foot?: number; wrap?: boolean }) {
   const { base } = useTheme();
+  const { locale } = useI18n();
   const { portrait: back, ink } = padColors[base];
-  const letter = nameLetter(name);
+  const letter = nameLetter(name, locale === 'ar' ? '؟' : '?');
   const size = width * (WIDE.has(letter) ? 0.6 : CROWNED.has(letter) ? 0.74 : 0.92);
   return (
     <View {...DECORATIVE} style={{ width, height, direction: 'ltr' }}>

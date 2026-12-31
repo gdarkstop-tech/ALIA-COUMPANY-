@@ -87,9 +87,11 @@ export function AppointmentScreen({ id }: { id: string }) {
         {a.can.cancel && a.viewerRole !== 'ADMIN' ? <Button testID="appointment-cancel" label={t('booking.cancel')} variant="ghost" icon="x" onPress={() => setSheet('cancel')} /> : null}
       </View>
 
-      <Section title={t('booking.history')}>
-        <AppointmentHistory a={a} />
-      </Section>
+      {a.events?.length ? (
+        <Section title={t('booking.history')}>
+          <AppointmentHistory a={a} />
+        </Section>
+      ) : null}
 
       <Sheet
         visible={sheet !== null}

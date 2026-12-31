@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { ltr } from '@/lib/format';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { DECORATIVE } from '@/ui/brand/svg';
 import { play, Text, useInView, useMotionOn, type Keyframes } from '@/ui';
@@ -35,6 +36,7 @@ const beating: Keyframes = { '0%': { transform: [{ scale: 1 }] }, '30%': { trans
  */
 export function BloodDrop({ type, width = 76, back }: { type: BloodType; width?: number; back: string }) {
   const { colors } = useTheme();
+  const { locale } = useI18n();
   const on = useMotionOn();
   const { ref, onLayout, seen } = useInView();
   const [round, setRound] = useState(0);
@@ -90,7 +92,7 @@ export function BloodDrop({ type, width = 76, back }: { type: BloodType; width?:
           <View style={{ position: 'absolute', top: height * 0.3, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View style={move ? play(showing, at(FULL - 180, 460, 'pop')) : null}>
               <Text variant="title2" weight="semibold" align="center" maxFontSizeMultiplier={1.15} testID="blood-type" style={{ color: known ? blood.on : colors.textTertiary }}>
-                {known ? ltr(type) : '؟'}
+                {known ? ltr(type) : locale === 'ar' ? '؟' : '?'}
               </Text>
             </Animated.View>
           </View>
