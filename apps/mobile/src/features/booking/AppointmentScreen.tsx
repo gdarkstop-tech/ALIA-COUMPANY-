@@ -11,6 +11,7 @@ import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Badge, Button, Chip, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Sheet, Text, TextField, useToast } from '@/ui';
 import { AppointmentFacts, AppointmentHistory, awaitsCard, bookingErrorKey, cairoShortDay, cairoTime, STATUS_TONE } from './shared';
+import { MissedSheet } from './Outcome';
 import { SlotPicker, useRefreshSlots } from './SlotPicker';
 
 type SheetKind = null | 'cancel' | 'decline' | 'reschedule' | 'fail' | 'report';
@@ -27,6 +28,7 @@ export function AppointmentScreen({ id }: { id: string }) {
   const [failCategory, setFailCategory] = useState<VisitFailureCategory | null>(null);
   const [issue, setIssue] = useState<PatientIssueCategory | null>(null);
   const [newSlot, setNewSlot] = useState<string | null>(null);
+  const [missed, setMissed] = useState(false);
   const refreshSlots = useRefreshSlots();
 
   const done = async (a: Appointment | null, message: TranslationKey) => {
@@ -103,7 +105,13 @@ export function AppointmentScreen({ id }: { id: string }) {
         ) : null}
         {a.can.start ? <Button testID="appointment-start" label={t('booking.start')} icon="play" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'START'), 'booking.saved'])} /> : null}
         {a.can.complete ? <Button testID="appointment-complete" label={t('booking.complete')} icon="circle-check" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'COMPLETE'), 'booking.saved'])} /> : null}
-        {a.can.noShow ? <Button testID="appointment-no-show" label={t('booking.noShow')} variant="secondary" onPress={() => run.mutate(async () => [await api.appointments.progress(id, 'NO_SHOW'), 'booking.saved'])} /> : null}
+        {a.can.noShow ? <Button testID="appointment-no-show" label={t('booking.noShow')} variant="secondary" onPress={() => setMissed(true)} /> : null}
+        {a.can.correct ? (
+          <View>
+            <Button testID="appointment-correct" label={t(a.can.correct === 'NO_SHOW' ? 'booking.correctToMissed' : 'booking.correctToDone')} variant="secondary" icon="rotate-ccw" loading={run.isPending} onPress={() => (a.can.correct === 'NO_SHOW' ? setMissed(true) : run.mutate(async () => [await api.appointments.progress(id, 'COMPLETE'), 'booking.askDone']))} />
+            <Text variant="footnote" color="textTertiary" style={{ marginTop: spacing.xs }}>{t('booking.correctHint')}</Text>
+          </View>
+        ) : null}
         {a.can.fail ? <Button testID="appointment-fail" label={t('booking.fail')} variant="secondary" onPress={() => setSheet('fail')} /> : null}
         {a.can.reschedule ? <Button testID="appointment-reschedule" label={t('booking.reschedule')} variant="secondary" icon="calendar" onPress={() => { setNewSlot(null); setSheet('reschedule'); }} /> : null}
         {a.can.reportIssue ? <Button testID="appointment-report" label={t('booking.reportIssue')} variant="ghost" icon="flag" onPress={() => setSheet('report')} /> : null}
@@ -117,6 +125,7 @@ export function AppointmentScreen({ id }: { id: string }) {
       ) : null}
 
       {card.sheet}
+      <MissedSheet a={missed ? a : null} onClose={() => setMissed(false)} />
       <Sheet
         visible={sheet !== null}
         onClose={() => { setSheet(null); setError(null); }}

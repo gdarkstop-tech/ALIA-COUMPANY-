@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, request, test, type APIRequestContext, type APIResponse, type Page, type Response } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -222,4 +223,11 @@ export async function sendApplication(api: Api, page: Page, type: 'DOCTOR' | 'NU
   const sent = await api.post('/v1/provider/me/submit', { data: { declaration: true } });
   expect(sent.ok(), await sent.text()).toBeTruthy();
   return (await number.json()).code as string;
+}
+
+/** No serious accessibility problem on the page as it stands. */
+export async function axe(page: Page, name: string) {
+  await page.waitForTimeout(1200);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), `${name}: axe`).toEqual([]);
 }

@@ -1,14 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { byId, shot, signInMobile } from './helpers';
+import { axe, byId, shot, signInMobile } from './helpers';
 
 const PATIENT = 'patient.demo@demo.ghayarly.test';
 
-async function axe(page: Page, name: string) {
-  await page.waitForTimeout(1200);
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), `${name}: axe`).toEqual([]);
-}
 async function tryPlan(page: Page, plan: 'SILVER' | 'GOLD' | 'PLATINUM') {
   await page.goto(`/settings/subscription?plan=${plan}`);
   await expect(byId(page, `plan-${plan}`)).toBeVisible();

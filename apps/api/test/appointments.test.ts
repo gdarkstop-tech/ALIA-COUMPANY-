@@ -511,6 +511,53 @@ describe('visits are paid by card, after the clinician accepts (ADR 0036)', () =
     expect((await admin.req({ method: 'POST', url: `/v1/admin/ops/appointments/${id}/refund`, body: { reason: 'The clinic was closed that day' } })).json.error.code).toBe('NOTHING_TO_REFUND');
   });
 
+  it('a quarter of an hour after the hour the clinician is asked, says why nobody came, and can put a wrong answer right for a day', async () => {
+    const id = await accepted(patient, selfPatientId, (await freeTimes())[2]!);
+    await payVisit(patient, id);
+    const seen = async (c = doctor2) => (await c.req({ method: 'GET', url: `/v1/appointments/${id}` })).json;
+    const say = (body: object) => doctor2.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body });
+    const visits = async () => Number((await owner.query('select completed_visits as n from app.provider_profiles where user_id = $1', [doctor2.userId])).rows[0].n);
+    expect((await seen()).awaitsOutcome).toBe(false);
+    await shiftTo(id, new Date(Date.now() - 10 * 60_000));
+    expect(await seen()).toMatchObject({ awaitsOutcome: false, can: { complete: true, noShow: false } });
+    await shiftTo(id, new Date(Date.now() - 20 * 60_000));
+    expect(await seen()).toMatchObject({ awaitsOutcome: true, can: { complete: true, noShow: true, correct: null } });
+    expect((await seen(patient)).awaitsOutcome).toBe(false);
+    expect((await doctor2.req({ method: 'GET', url: '/v1/provider/me/appointments?scope=upcoming' })).json.find((a: { id: string }) => a.id === id).awaitsOutcome).toBe(true);
+    // Never without a reason, and never by someone else.
+    for (const body of [{ action: 'NO_SHOW' }, { action: 'NO_SHOW', reason: '  ' }]) expect((await say(body)).json.error.code).toBe('REASON_REQUIRED');
+    expect([403, 404]).toContain((await doctor.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body: { action: 'NO_SHOW', reason: 'Nobody came' } })).status);
+    const before = await visits();
+    expect((await say({ action: 'COMPLETE' })).json).toMatchObject({ status: 'COMPLETED', awaitsOutcome: false, can: { correct: 'NO_SHOW' } });
+    expect(await visits()).toBe(before + 1);
+    // A mistake: they did not come after all; and back again.
+    expect((await say({ action: 'NO_SHOW', reason: 'Did not come and did not call' })).json).toMatchObject({ status: 'NO_SHOW', statusReason: 'Did not come and did not call', can: { correct: 'COMPLETED' }, payment: { status: 'PAID' } });
+    expect(await visits()).toBe(before);
+    expect(await seen(patient)).toMatchObject({ status: 'NO_SHOW', statusReason: 'Did not come and did not call', can: { reportIssue: true, review: false, correct: null } });
+    expect((await say({ action: 'COMPLETE' })).json).toMatchObject({ status: 'COMPLETED', statusReason: null });
+    expect(await visits()).toBe(before + 1);
+    // Once the patient wrote about the visit, it happened.
+    expect((await patient.req({ method: 'PUT', url: `/v1/appointments/${id}/review`, body: { rating: 5 } })).status).toBeLessThan(300);
+    expect((await seen()).can.correct).toBe(null);
+    expect((await say({ action: 'NO_SHOW', reason: 'Nobody came' })).json.error.code).toBe('INVALID_TRANSITION');
+    // Every answer stays in the history.
+    await owner.query('delete from app.provider_reviews where appointment_id = $1', [id]);
+    expect((await seen()).can.correct).toBe('NO_SHOW');
+    expect((await owner.query("select event from app.appointment_events where appointment_id = $1 order by created_at", [id])).rows.map((r) => r.event).slice(-3)).toEqual(['COMPLETED', 'NO_SHOW', 'COMPLETED']);
+  });
+
+  it('a doctor who could not receive the patient says so, and the patient gets everything back', async () => {
+    const id = await accepted(patient, selfPatientId, (await freeTimes())[3]!);
+    await payVisit(patient, id);
+    await shiftTo(id, new Date(Date.now() - 50 * 60_000));
+    const say = (body: object) => doctor2.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body });
+    // Address and safety are matters of home visits.
+    expect((await say({ action: 'FAIL', failureCategory: 'ADDRESS_NOT_FOUND' })).json.error.code).toBe('INVALID_TRANSITION');
+    expect((await say({ action: 'FAIL', failureCategory: 'PROVIDER_UNABLE', reason: 'Called to an emergency' })).json).toMatchObject({ status: 'VISIT_FAILED', awaitsOutcome: false });
+    await runAppointmentMaintenance(app);
+    expect((await patient.req({ method: 'GET', url: `/v1/appointments/${id}` })).json).toMatchObject({ status: 'VISIT_FAILED', payment: { status: 'REFUNDED' } });
+  });
+
   it('without any way to take a card, nothing that costs money can be booked', async () => {
     const real = app.services.env.DEMO_MODE;
     app.services.env.DEMO_MODE = false;

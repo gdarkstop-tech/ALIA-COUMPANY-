@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { OutcomeSection } from '@/features/booking/Outcome';
 import { cairoDayKey } from '@/features/booking/shared';
 import { DoctorHome, DoctorWall } from '@/features/home/DoctorHome';
 import { NurseHome, NurseWall } from '@/features/home/NurseHome';
@@ -23,7 +24,8 @@ export default function ClinicianToday() {
   };
   // A visit of an earlier day that nobody closed stays in the list of visits; it is not what comes next.
   const today = cairoDayKey(new Date().toISOString());
-  const visits = (upcoming.data ?? []).filter((v) => v.status === 'IN_PROGRESS' || cairoDayKey(v.startsAt) >= today);
+  // One whose hour has passed is asked about above and is not what comes next.
+  const visits = (upcoming.data ?? []).filter((v) => !v.awaitsOutcome && (v.status === 'IN_PROGRESS' || cairoDayKey(v.startsAt) >= today));
   // Until they are known the wall says neither "no visits today" nor "away".
   const wall = { upcoming: upcoming.data ? visits : undefined, status: d?.availabilityStatus };
   const props = d ? { d, upcoming: visits, requests: requests.data?.length ?? 0, rating: reviews.data?.summary, reviews: reviews.data?.reviews ?? [] } : null;
@@ -39,6 +41,7 @@ export default function ClinicianToday() {
           {me.data?.account.bookingsRestricted ? (
             <Notice tone="warning" icon="triangle-alert" testID="bookings-restricted" body={t('accounts.clinicianRestricted', { message: me.data.account.publicMessage ?? t(`accounts.reason_${me.data.account.reason ?? 'OTHER'}`) })} />
           ) : null}
+          <OutcomeSection />
           {isNurse ? <NurseHome {...props} /> : <DoctorHome {...props} />}
           {!props.d.mfaEnrolled ? <Notice tone="warning" icon="lock" body={t('provider.mfaWarning')} /> : null}
         </>

@@ -1,5 +1,6 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
+import { WithOutcomeNotice } from '@/features/booking/Outcome';
 import { ConsentGate } from '@/features/compliance/ConsentGate';
 import { useMyProvider } from '@/features/provider/hooks';
 import { SessionRoleTheme } from '@/features/RoleLayout';
@@ -32,7 +33,8 @@ function AdmissionGate({ children }: { children: ReactNode }) {
   // Someone approved before a picture was asked for adds it first: patients always see who comes (ADR 0034).
   const open = mine.data.profile.verificationStatus === 'APPROVED' && !mine.data.missingPapers.includes('PHOTO');
   if (!open && !APPLICATION.includes(page ?? '')) return <Redirect href="/clinician/verification" />;
-  return <>{children}</>;
+  // An applicant has no visits yet; the same tree either way, so nothing is built again at the moment of approval.
+  return <WithOutcomeNotice approved={open}>{children}</WithOutcomeNotice>;
 }
 
 export default function ClinicianLayout() {

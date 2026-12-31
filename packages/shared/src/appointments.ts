@@ -17,6 +17,8 @@ export const ACTIVE_APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ['REQUE
 
 export const VISIT_FAILURE_CATEGORIES = ['PATIENT_NOT_AVAILABLE', 'ADDRESS_NOT_FOUND', 'UNSAFE_ENVIRONMENT', 'CLINICAL_ESCALATION', 'PROVIDER_UNABLE', 'OTHER'] as const;
 export type VisitFailureCategory = (typeof VISIT_FAILURE_CATEGORIES)[number];
+/** The clinician is asked "did they come?" this long after the hour of a visit (its end, once it was started). */
+export const ASK_OUTCOME_AFTER_MINUTES = 15;
 export const PATIENT_ISSUE_CATEGORIES = ['PROVIDER_DID_NOT_ARRIVE', 'PROVIDER_LATE', 'CONDUCT', 'PRICE_DISPUTE', 'OTHER'] as const;
 export type PatientIssueCategory = (typeof PATIENT_ISSUE_CATEGORIES)[number];
 
@@ -150,7 +152,9 @@ export type Appointment = {
   rescheduleCount: number;
   /** What the viewer may do now (computed from the same rules the database enforces). */
   viewerRole: 'PATIENT' | 'PROVIDER' | 'ADMIN';
-  can: { pay: boolean; cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean; review: boolean };
+  can: { pay: boolean; cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean; review: boolean; /** The other answer, while a visit closed by mistake can still be put right. */ correct: 'COMPLETED' | 'NO_SHOW' | null };
+  /** Its hour passed a quarter of an hour ago and nobody has said whether it happened: the clinician is asked. */
+  awaitsOutcome: boolean;
   /** The viewer's own review of this visit. The clinician never sees which visit a review belongs to. */
   review: OwnReview | null;
   events?: AppointmentEvent[];

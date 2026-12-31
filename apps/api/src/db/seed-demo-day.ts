@@ -46,58 +46,62 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
      from app.provider_profiles where is_demo and provider_type = 'DOCTOR' and verification_status = 'APPROVED' and user_id not in (select id from auth."user" where email = $1)
      on conflict (provider_user_id, kind) do nothing`, [email('clinician.tester')]);
 
+  const provider = (key: string) => one(`select u.id from auth."user" u join app.provider_profiles p on p.user_id = u.id where u.email = $1 and p.is_demo`, [email(key)]);
+  /** One confirmed visit at `at` (SQL giving a timestamptz, or null for "leave it out"). Nothing when that time is taken. */
+  const book = async (id: string, who: { id: string; user_id: string; display_name: string }, place: readonly [string, string, string], at: string, args: unknown[] = []) =>
+    (
+      await client.query(
+        `insert into app.appointments (reference, kind, provider_user_id, patient_id, booked_by_user_id, patient_display_name, provider_name_ar, provider_name_en, starts_at, ends_at, status,
+           price_piasters, service_id, offering_id, visit_governorate, visit_city, visit_district, visit_address, contact_phone, respond_by, requested_at, confirmed_at)
+         select $1, (case when n.nurse then 'NURSE_HOME_VISIT' else 'DOCTOR_CLINIC' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, v.at, v.at + interval '30 minutes', 'CONFIRMED',
+           p.fee_piasters, case when n.nurse then (select id from app.nursing_services where code = 'WOUND_DRESSING') end,
+           case when not n.nurse then (select id from app.doctor_offerings o where o.provider_user_id = p.user_id and o.kind = 'DOCTOR_CLINIC') end,
+           case when n.nurse then 'GIZA'::app.governorate end, case when n.nurse then $6 end, case when n.nurse then $7 end, case when n.nurse then $8 end, case when n.nurse then '+201000000000' end,
+           v.at + interval '1 hour', now() - interval '1 day', now() - interval '20 hours'
+         from app.provider_profiles p, lateral (select p.provider_type = 'NURSE' as nurse) n, lateral (${at}) v
+         where p.user_id = $2 and v.at is not null
+         on conflict do nothing`,
+        [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, id, who.id, who.user_id, who.display_name, ...place, ...args],
+      )
+    ).rowCount ?? 0;
+
   let visits = 0;
   for (const [key, slots] of [['doctor.demo', DOCTOR_DAY], ['nurse.demo', NURSE_DAY]] as const) {
-    const id = await one(`select u.id from auth."user" u join app.provider_profiles p on p.user_id = u.id where u.email = $1 and p.is_demo`, [email(key)]);
+    const id = await provider(key);
     if (!id || (await client.query(`select 1 from app.appointments where provider_user_id = $1 and starts_at > now() and status in ('REQUESTED', 'CONFIRMED')`, [id])).rowCount) continue;
-    const nurse = key === 'nurse.demo';
     for (const [i, [day, hour, minute, person]] of slots.entries()) {
       const who = person === 'patient' ? salma : readers.get(email(PEOPLE[person]!));
       if (!who) continue;
-      const [city, district, address] = STREETS[i % STREETS.length]!;
       // Today's visits start from the next full hour; those that would pass midnight in Cairo are left out.
-      const { rowCount } = await client.query(
-        `insert into app.appointments (reference, kind, provider_user_id, patient_id, booked_by_user_id, patient_display_name, provider_name_ar, provider_name_en, starts_at, ends_at, status,
-           price_piasters, service_id, offering_id, visit_governorate, visit_city, visit_district, visit_address, contact_phone, respond_by, requested_at, confirmed_at)
-         select $1, (case when $6 then 'NURSE_HOME_VISIT' else 'DOCTOR_CLINIC' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, v.at, v.at + interval '30 minutes', 'CONFIRMED',
-           p.fee_piasters, case when $6 then (select id from app.nursing_services where code = 'WOUND_DRESSING') end,
-           case when not $6 then (select id from app.doctor_offerings o where o.provider_user_id = p.user_id and o.kind = 'DOCTOR_CLINIC') end,
-           case when $6 then 'GIZA'::app.governorate end, case when $6 then $10 end, case when $6 then $11 end, case when $6 then $12 end, case when $6 then '+201000000000' end,
-           now() + interval '1 hour', now() - interval '1 day', now() - interval '20 hours'
-         from app.provider_profiles p, lateral (select case when $7 = 0
-             then date_trunc('hour', now()) + make_interval(hours => 1 + $8, mins => $9)
-             else (date_trunc('day', now() at time zone 'Africa/Cairo') + make_interval(days => $7, hours => $8, mins => $9)) at time zone 'Africa/Cairo' end as at) v
-         where p.user_id = $2 and ($7 > 0 or (v.at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date)`,
-        [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, id, who.id, who.user_id, who.display_name, nurse, day, hour, minute, city, district, address],
-      );
-      visits += rowCount ?? 0;
+      visits += await book(id, who, STREETS[i % STREETS.length]!,
+        `select t.at from (select case when $9::int = 0
+             then date_trunc('hour', now()) + make_interval(hours => 1 + $10::int, mins => $11::int)
+             else (date_trunc('day', now() at time zone 'Africa/Cairo') + make_interval(days => $9::int, hours => $10::int, mins => $11::int)) at time zone 'Africa/Cairo' end as at) t
+         where $9::int > 0 or (t.at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date`, [day, hour, minute]);
     }
+  }
+
+  // Days that have gone by are closed, and one visit has just passed: the question "did they come?" has something to ask about (ADR 0040).
+  await client.query(
+    `update app.appointments a set status = 'COMPLETED', completed_at = a.ends_at from auth."user" u
+     where u.id = a.booked_by_user_id and u.email = any($1) and exists (select 1 from app.provider_profiles p where p.user_id = a.provider_user_id and p.is_demo) and a.status in ('CONFIRMED', 'IN_PROGRESS') and a.ends_at < now() - interval '20 hours'`,
+    [PEOPLE.map(email)]);
+  for (const [key, person] of [['doctor.demo', 5], ['nurse.demo', 1]] as const) {
+    const id = await provider(key);
+    const who = readers.get(email(PEOPLE[person]!));
+    if (!id || !who || (await client.query(`select 1 from app.appointments where provider_user_id = $1 and starts_at < now() - interval '15 minutes' and status = 'CONFIRMED'`, [id])).rowCount) continue;
+    visits += await book(id, who, STREETS[1], `select date_trunc('hour', now()) + floor(extract(minute from now()) / 5) * interval '5 minutes' - interval '40 minutes' as at`);
   }
 
   // One day each on which every time is taken, so that the calendar has a red day to show.
   for (const [key, ahead] of [['doctor.demo', 5], ['nurse.demo', 3]] as const) {
-    const id = await one(`select u.id from auth."user" u join app.provider_profiles p on p.user_id = u.id where u.email = $1 and p.is_demo`, [email(key)]);
+    const id = await provider(key);
     if (!id || (await client.query(`select 1 from app.provider_days($1, 30, (now() at time zone 'Africa/Cairo')::date, 30) where state = 'FULL'`, [id])).rowCount) continue;
     const people = PEOPLE.map((k) => readers.get(email(k))).filter((r) => r !== undefined);
-    const nurse = key === 'nurse.demo';
-    const [city, district, address] = STREETS[0];
     for (let i = 0; people.length && i < 40; i++) {
-      const who = people[i % people.length]!;
-      const { rowCount } = await client.query(
-        `insert into app.appointments (reference, kind, provider_user_id, patient_id, booked_by_user_id, patient_display_name, provider_name_ar, provider_name_en, starts_at, ends_at, status,
-           price_piasters, service_id, offering_id, visit_governorate, visit_city, visit_district, visit_address, contact_phone, respond_by, requested_at, confirmed_at)
-         select $1, (case when $6 then 'NURSE_HOME_VISIT' else 'DOCTOR_CLINIC' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, s.starts_at, s.ends_at, 'CONFIRMED',
-           p.fee_piasters, case when $6 then (select id from app.nursing_services where code = 'WOUND_DRESSING') end,
-           case when not $6 then (select id from app.doctor_offerings o where o.provider_user_id = p.user_id and o.kind = 'DOCTOR_CLINIC') end,
-           case when $6 then 'GIZA'::app.governorate end, case when $6 then $8 end, case when $6 then $9 end, case when $6 then $10 end, case when $6 then '+201000000000' end,
-           now() + interval '1 hour', now() - interval '1 day', now() - interval '20 hours'
-         from app.provider_profiles p,
-           lateral (select * from app.provider_slots(p.user_id, 30, (now() at time zone 'Africa/Cairo')::date + $7::int, 1) order by 1 limit 1) s
-         where p.user_id = $2`,
-        [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, id, who.id, who.user_id, who.display_name, nurse, ahead, city, district, address],
-      );
-      if (!rowCount) break;
-      visits++;
+      const added = await book(id, people[i % people.length]!, STREETS[0], `select min(starts_at) as at from app.provider_slots($2, 30, (now() at time zone 'Africa/Cairo')::date + $9::int, 1)`, [ahead]);
+      if (!added) break;
+      visits += added;
     }
   }
 

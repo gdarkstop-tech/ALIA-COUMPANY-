@@ -15,7 +15,8 @@ export function Sheet({ visible, onClose, title, children, testID }: { visible: 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityLabel={t('common.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
+        {/* A sheet with a title has its own closing button; the shade is then only for a finger or a mouse. */}
+        <Pressable {...(title ? { 'aria-hidden': true, focusable: false } : { accessibilityRole: 'button', accessibilityLabel: t('common.close') })} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
         <View
           testID={testID}
           accessibilityViewIsModal
