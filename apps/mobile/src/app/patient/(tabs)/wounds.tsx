@@ -1,20 +1,24 @@
-import { spacing } from '@ghayarly/tokens';
+import { spacing, walls } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { AccountButton } from '@/features/account/AccountButton';
 import { MedicalDisclaimer } from '@/features/compliance/Safety';
 import { useActivePatient } from '@/features/patient/hooks';
 import { ProfileSwitcher } from '@/features/patient/ProfileSwitcher';
 import { useInvalidateWounds, useWoundPermissions, useWoundPresentations, useWounds, woundErrorKey } from '@/features/wounds/hooks';
 import { ConsentText } from '@/features/wounds/Permissions';
+import { ScanPicture } from '@/features/wounds/scan/ScanPicture';
+import { ScanSheet } from '@/features/wounds/scan/ScanSheet';
 import { NewWoundSheet } from '@/features/wounds/Sheets';
 import { api, errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Button, Card, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text } from '@/ui';
+import { useTheme } from '@/providers/theme';
+import { Badge, Button, Card, ErrorState, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text } from '@/ui';
 
-/** Wounds of the active profile: the scanning permission first, then cases with their next follow-up. */
+/** The scan, in the bar: photograph a wound and it is measured. The permission comes first, then the wounds with their next follow-up. */
 export default function Wounds() {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -24,6 +28,7 @@ export default function Wounds() {
   const wounds = useWounds(active?.id);
   const requests = useWoundPresentations(active?.id);
   const [adding, setAdding] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const allowScan = useMutation({
     mutationFn: () => api.wounds.decide(active!.id, { purpose: 'SCAN', action: 'GRANT', version: perms.data!.consents.find((c) => c.purpose === 'SCAN')!.currentVersion }),
     onSuccess: () => invalidate(),
@@ -31,10 +36,14 @@ export default function Wounds() {
 
   if (isPending || !active) return <Screen><LoadingScreen shape="cards" title /></Screen>;
   const scan = perms.data?.consents.find((c) => c.purpose === 'SCAN');
+  const ready = Boolean(perms.data?.available && scan?.active);
+  const open = wounds.data?.filter((w) => w.status === 'OPEN') ?? [];
+  // Without a wound to add the photo to, the first question is where the wound is.
+  const start = () => (open.length ? setScanning(true) : setAdding(true));
   const pending = requests.data?.filter((r) => r.status === 'AWAITING_PATIENT').length ?? 0;
 
   return (
-    <Screen testID="wounds" header={<Header back title={t('wounds.title')} subtitle={t('wounds.subtitle')} />} refreshing={wounds.isRefetching} onRefresh={() => void Promise.all([perms.refetch(), wounds.refetch(), requests.refetch()])}>
+    <Screen testID="wounds" wall={<ScanWall onScan={ready && wounds.data ? start : undefined} />} refreshing={wounds.isRefetching} onRefresh={() => void Promise.all([perms.refetch(), wounds.refetch(), requests.refetch()])}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
       {perms.isPending ? (
         <LoadingScreen shape="cards" />
@@ -52,11 +61,9 @@ export default function Wounds() {
           <Button testID="wound-scan-more" label={t('wounds.consentIntroMore')} variant="ghost" onPress={() => router.push('/patient/wounds/permissions')} />
           {perms.data.wordingStatus === 'DRAFT_PENDING_LEGAL_REVIEW' ? <Text variant="caption" color="textTertiary">{t('wounds.draftWording', { version: perms.data.wordingVersion })}</Text> : null}
         </Card>
-      ) : (
-        <Button testID="wound-add" label={t('wounds.addWound')} icon="plus" onPress={() => setAdding(true)} />
-      )}
+      ) : null}
 
-      <Section title={t('wounds.title')}>
+      <Section title={t('wounds.title')} action={ready ? <Button testID="wound-add" label={t('wounds.addWound')} icon="plus" variant="ghost" size="sm" fullWidth={false} onPress={() => setAdding(true)} /> : undefined}>
         {wounds.error ? <ErrorState message={t(errorKey(wounds.error))} onRetry={() => void wounds.refetch()} /> : null}
         <Rows>
           {!wounds.data?.length ? (
@@ -93,6 +100,33 @@ export default function Wounds() {
       />
       <MedicalDisclaimer />
       <NewWoundSheet patientId={active.id} visible={adding} onClose={() => setAdding(false)} />
+      <ScanSheet
+        wounds={open}
+        visible={scanning}
+        onClose={() => setScanning(false)}
+        onNew={() => {
+          setScanning(false);
+          setAdding(true);
+        }}
+      />
     </Screen>
+  );
+}
+
+function ScanWall({ onScan }: { onScan?: () => void }) {
+  const { t } = useI18n();
+  const { base } = useTheme();
+  return (
+    <View style={{ paddingTop: spacing.xs, paddingBottom: onScan ? spacing.xxl : spacing.lg }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><AccountButton /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.lg }}>
+        <View style={{ flex: 1, gap: spacing.sm }}>
+          <Text variant="title1" accessibilityRole="header">{t('scan.tabTitle')}</Text>
+          <Text variant="callout" color="textSecondary">{t('scan.tabBody')}</Text>
+        </View>
+        <ScanPicture />
+      </View>
+      {onScan ? <Button testID="scan-now" label={t('scan.now')} onPress={onScan} unroll edge={walls.patient[base].base} /> : null}
+    </View>
   );
 }

@@ -2,6 +2,7 @@ import { spacing } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { AccountButton } from '@/features/account/AccountButton';
 import { EMERGENCY_NUMBER, useAssistantErrorText, useAssistantPreferences, useAssistantStatus, useConversations, useCreateConversation, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
 import { EmergencyNotice } from '@/features/compliance/Safety';
@@ -31,8 +32,8 @@ export default function AssistantHome() {
   const voice = useVoiceStatus(voiceSupported());
   const canTalk = voice.data?.unavailableReason === null || voice.data?.unavailableReason === 'VOICE_CONSENT_REQUIRED';
 
-  if (status.isPending) return <LoadingScreen shape="cards" />;
-  if (status.error) return <ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} />;
+  if (status.isPending) return <Screen><LoadingScreen shape="cards" title /></Screen>;
+  if (status.error) return <Screen header={<Header title={t('assistant.title')} right={<AccountButton />} />}><ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} /></Screen>;
   const { unavailableReason, allowance, library } = status.data;
   // In the library nothing leaves the app, so the chosen profile is simply the one the answers are about.
   const open = (question?: string) =>
@@ -46,13 +47,15 @@ export default function AssistantHome() {
       testID="assistant-home"
       header={
         <Header
-          back
           title={prefs.data?.assistantName ?? t('assistant.title')}
           subtitle={t('assistant.subtitle')}
           right={
-            <PressableScale testID="assistant-open-settings" accessibilityRole="button" accessibilityLabel={t('assistant.settings')} onPress={() => router.push('/patient/assistant/settings' as Href)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="sliders-horizontal" />
-            </PressableScale>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <PressableScale testID="assistant-open-settings" accessibilityRole="button" accessibilityLabel={t('assistant.settings')} onPress={() => router.push('/patient/assistant/settings' as Href)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="sliders-horizontal" />
+              </PressableScale>
+              <AccountButton />
+            </View>
           }
         />
       } refreshing={status.isRefetching} onRefresh={() => void Promise.all([status.refetch(), conversations.refetch()])}>

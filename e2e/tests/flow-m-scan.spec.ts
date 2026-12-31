@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { API_URL, apiSession, byId, DEMO_PASSWORD, shot, signInMobile } from './helpers';
+import { API_URL, apiSession, byId, DEMO_PASSWORD, shot, signInMobile, syntheticJpeg } from './helpers';
 
 const PATIENT = 'patient.demo@demo.ghayarly.test';
 type Api = Awaited<ReturnType<typeof apiSession>>;
@@ -88,6 +88,42 @@ test.describe.serial('Flow M — wound scan and the assistant’s library', () =
     await shot(page, 'M1-size-over-time');
     await byId(page, 'scan-done').click();
     await expect(byId(page, 'wound-scan-shapes')).toBeVisible();
+  });
+
+  test('M1b — from the bar: photograph the wound, and measuring it starts by itself', async ({ page }) => {
+    const api = await apiSession(PATIENT, DEMO_PASSWORD);
+    const self = ((await (await api.get('/v1/patients')).json()) as { id: string; relationship: string }[]).find((p) => p.relationship === 'SELF')!;
+    const wounds = (await (await api.get(`/v1/patients/${self.id}/wounds`)).json()) as { id: string; label: string; status: string }[];
+    const wound = wounds.find((w) => w.label.includes('جرح تجريبي'))!;
+    const ids = async () => ((await (await api.get(`/v1/wounds/${wound.id}`)).json()) as { images: { id: string }[] }).images.map((i) => i.id);
+    const known = await ids();
+    try {
+      await signInMobile(page, PATIENT);
+      await byId(page, 'tab-scan').click();
+      await axe(page, 'scan tab');
+      await shot(page, 'M1b-tab');
+      await byId(page, 'scan-now').click();
+      await expect(byId(page, 'scan-sheet')).toBeVisible();
+      await byId(page, `scan-wound-${wounds.filter((w) => w.status === 'OPEN').findIndex((w) => w.id === wound.id)}`).click();
+      await axe(page, 'scan sheet');
+      await shot(page, 'M1b-sheet');
+      const picture = await syntheticJpeg(page, 120);
+      const chooser = page.waitForEvent('filechooser');
+      await byId(page, 'scan-choose-photo').click();
+      await (await chooser).setFiles({ name: 'wound.jpg', mimeType: 'image/jpeg', buffer: picture });
+      await expect(byId(page, 'wound-scan')).toBeVisible();
+      await expect(byId(page, 'scan-step-AROUND')).toBeVisible();
+      await expect(page.getByTestId('scan-sheet')).toHaveCount(0);
+      expect((await ids()).filter((i) => !known.includes(i))).toHaveLength(1);
+      await page.goBack();
+      await expect(byId(page, 'tab-scan')).toBeVisible();
+      // Another wound: the first question is where it is.
+      await byId(page, 'scan-now').click();
+      await byId(page, 'scan-wound-new').click();
+      await expect(byId(page, 'wound-new-sheet')).toBeVisible();
+    } finally {
+      for (const id of (await ids()).filter((i) => !known.includes(i))) await api.delete(`/v1/wound-images/${id}`);
+    }
   });
 
   test('M2 — the assistant answers from the library and never calls itself AI', async ({ page }) => {

@@ -55,10 +55,29 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     await shot(page, 'J02-doctor-store');
   });
 
+  test('J2a — the patient’s bar: scan and assistant in it, the account above it, and nobody asks a patient about being a doctor', async ({ page }) => {
+    await signInMobile(page, PATIENT);
+    await expect(byId(page, 'patient-home')).toBeVisible();
+    for (const [tab, screen] of [['tab-health', 'my-health'], ['tab-scan', 'wounds'], ['tab-assistant', 'assistant-home'], ['tab-appointments', 'appointments-screen'], ['tab-store', 'tetrasol-store']] as const) {
+      await byId(page, tab).click();
+      await expect(byId(page, screen)).toBeVisible();
+      await expect(byId(page, 'open-account')).toBeVisible();
+    }
+    await byId(page, 'store-more').scrollIntoViewIfNeeded();
+    await expect(byId(page, 'store-more')).toContainText('More products are on the way');
+    await shot(page, 'J02-store-more');
+    await byId(page, 'open-account').click();
+    await expect(byId(page, 'account-screen')).toBeVisible();
+    await expect(byId(page, 'tab-home')).toBeVisible();
+    await expect(byId(page, 'role-rows')).toHaveCount(0);
+    await expect(byId(page, 'account-screen')).not.toContainText(/doctor or a nurse|how you use/i);
+    await shot(page, 'J02-patient-account');
+  });
+
   test('J2b — a patient can take the photo away again', async ({ page }) => {
     await signInMobile(page, PATIENT);
     await expect(byId(page, 'patient-home')).toBeVisible();
-    await byId(page, 'tab-me').click();
+    await byId(page, 'open-account').click();
     await byId(page, 'edit-photo').click();
     const picture = await syntheticJpeg(page, 200);
     const chooser = page.waitForEvent('filechooser');

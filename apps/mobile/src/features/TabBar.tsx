@@ -1,15 +1,16 @@
 import { gauze, typography } from '@ghayarly/tokens';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { View, type ColorValue } from 'react-native';
+import { useWindowDimensions, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/providers/theme';
-import { Grow, Icon, type IconName } from '@/ui';
+import { Grow, Icon, Text, type IconName } from '@/ui';
 
-/** Shared, calm tab bar styling for the patient and clinician experiences. */
-export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOptions'] {
+/** Shared, calm tab bar styling for the patient and clinician experiences. With more places in the bar the words get a little smaller. */
+export function useTabScreenOptions(places = 5): ComponentProps<typeof Tabs>['screenOptions'] {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const each = useWindowDimensions().width / places;
   return {
     headerShown: false,
     tabBarActiveTintColor: colors.primary,
@@ -21,8 +22,12 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
       paddingTop: 8,
       paddingBottom: Math.max(insets.bottom, 8),
     },
-    // The navigator draws this text itself: 21 leaves room for a hamza above (see glyphOverflow).
-    tabBarLabelStyle: { fontFamily: typography.fontFamily.medium, fontSize: typography.size.micro, lineHeight: 21 },
+    // Our own text: the navigator's is cut short inside its padding, and a place's name is never cut.
+    tabBarLabel: ({ color, children }) => (
+      <Text variant="micro" weight="medium" align="center" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color, fontSize: each < 64 ? 11 : each < 72 ? 12 : typography.size.micro, lineHeight: 21, width: each + 8, maxWidth: each + 8 }}>
+        {children}
+      </Text>
+    ),
     sceneStyle: { backgroundColor: colors.background },
   };
 }

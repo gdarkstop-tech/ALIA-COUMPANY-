@@ -1,7 +1,7 @@
 import type { WoundCaseDetail, WoundFollowUp, WoundImage, WoundSimilarCase } from '@ghayarly/shared';
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { MedicalDisclaimer } from '@/features/compliance/Safety';
@@ -11,11 +11,12 @@ import { todayInCairo } from '@/lib/day';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Chip, Icon, ListRow, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useSystemStatus, useToast } from '@/ui';
+import { Badge, Button, Card, Chip, Icon, ListRow, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useSystemStatus } from '@/ui';
 import { useInvalidateWounds, woundErrorKey } from './hooks';
-import { cameraAvailable, pickWoundPhoto, woundPhotosAvailable } from './pick';
+import { cameraAvailable, woundPhotosAvailable } from './pick';
 import { ScanShapes, useArea } from './scan/ScanShapes';
 import { ClinicianReviewSheet, ObservationSheet, TreatmentSheet } from './Sheets';
+import { scanPage, useWoundPhoto } from './useWoundPhoto';
 import { WoundPhoto } from './WoundPhoto';
 
 const PLAN_TONE: Record<WoundFollowUp['status'], Tone> = { DONE: 'success', DUE: 'accent', UPCOMING: 'neutral', MISSED: 'warning' };
@@ -52,9 +53,6 @@ function Guidance() {
     </Card>
   );
 }
-
-/** Where a photo of this wound is measured, for the person's own side of the app. */
-const scanPage = (wound: WoundCaseDetail, imageId: string) => `${wound.access.asClinician ? '/clinician/wound' : '/patient/wounds'}/scan?wound=${wound.id}&image=${imageId}` as Href;
 
 function PhotoSheet({ image, wound, canScan, onClose }: { image: WoundImage | null; wound: WoundCaseDetail; canScan: boolean; onClose: () => void }) {
   const { t, locale } = useI18n();
@@ -211,41 +209,18 @@ function Similar({ wound }: { wound: WoundCaseDetail }) {
 /** The whole wound: status, plan, photos, comparison, measurements, notes, treatments (patient and clinician views). */
 export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
   const { t, locale } = useI18n();
-  const toast = useToast();
   const router = useRouter();
   const invalidate = useInvalidateWounds();
   const [photo, setPhoto] = useState<WoundImage | null>(null);
   const [observing, setObserving] = useState(false);
   const [treating, setTreating] = useState(false);
   const [review, setReview] = useState<'category' | 'outcome' | null>(null);
-  const [pickError, setPickError] = useState<string | null>(null);
   const clinician = wound.access.asClinician;
   const demo = useSystemStatus().data?.demoMode;
   const area = useArea();
 
-  const upload = useMutation({
-    onMutate: () => ({ known: new Set(wound.images.map((i) => i.id)) }),
-    mutationFn: async (source: 'camera' | 'library') => {
-      const r = await pickWoundPhoto(source);
-      if (!r) return null;
-      if (!r.ok) {
-        setPickError(r.reason === 'unavailable' ? t('wounds.photoUnavailable') : r.reason === 'tooLarge' ? t('wounds.error_IMAGE_TOO_LARGE') : r.reason === 'unsupported' ? t('wounds.error_IMAGE_TYPE_INVALID') : t('wounds.error_IMAGE_UNREADABLE'));
-        return null;
-      }
-      setPickError(null);
-      return api.wounds.upload(wound.id, { contentType: r.photo.contentType, dataBase64: r.photo.base64, ...(r.photo.capturedAt ? { capturedAt: r.photo.capturedAt } : {}) });
-    },
-    onSuccess: async (detail, _source, before) => {
-      if (!detail) return;
-      await invalidate();
-      const added = detail.images.at(-1);
-      const tips = added?.quality.warnings.map((w) => t(`wounds.warning_${w}`)) ?? [];
-      toast(tips.length ? t('wounds.photoTips', { tips: tips.join(locale === 'ar' ? '، ' : ', ') }) : t('wounds.photoSaved'));
-      // A new photo is there to be measured: straight on to it. The way back leads here.
-      const fresh = detail.scanAvailable ? detail.images.find((i) => !before.known.has(i.id)) : undefined;
-      if (fresh) router.push(scanPage(detail, fresh.id));
-    },
-  });
+  const { upload, pickError, busy } = useWoundPhoto();
+  const add = (source: 'camera' | 'library') => upload.mutate({ source, woundId: wound.id, known: wound.images.map((i) => i.id) });
   const update = useMutation({ mutationFn: (status: 'OPEN' | 'CLOSED') => api.wounds.update(wound.id, { status }), onSuccess: () => invalidate() });
   const remove = useMutation({
     mutationFn: () => api.wounds.remove(wound.id),
@@ -306,11 +281,11 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {cameraAvailable() ? (
               <View style={{ flex: 1 }}>
-                <Button testID="wound-take-photo" label={t('wounds.takePhoto')} icon="camera" loading={upload.isPending && upload.variables === 'camera'} onPress={() => upload.mutate('camera')} />
+                <Button testID="wound-take-photo" label={t('wounds.takePhoto')} icon="camera" loading={busy === 'camera'} onPress={() => add('camera')} />
               </View>
             ) : null}
             <View style={{ flex: 1 }}>
-              <Button testID="wound-choose-photo" label={t('wounds.choosePhoto')} icon="image" variant={cameraAvailable() ? 'secondary' : 'primary'} loading={upload.isPending && upload.variables === 'library'} onPress={() => upload.mutate('library')} />
+              <Button testID="wound-choose-photo" label={t('wounds.choosePhoto')} icon="image" variant={cameraAvailable() ? 'secondary' : 'primary'} loading={busy === 'library'} onPress={() => add('library')} />
             </View>
           </View>
         ) : (

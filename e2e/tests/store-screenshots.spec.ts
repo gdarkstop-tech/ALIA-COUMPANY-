@@ -52,7 +52,7 @@ for (const size of SIZES) {
         await page.goBack();
         await byId(page, 'tab-store').click();
         await capture('04-tetrasol-store');
-        await byId(page, 'tab-me').click();
+        await byId(page, 'open-account').click();
         await byId(page, 'open-privacy').click();
         await expect(byId(page, 'privacy-center')).toBeVisible();
         await capture('05-privacy');

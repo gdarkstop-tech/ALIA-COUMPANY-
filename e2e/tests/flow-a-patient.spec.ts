@@ -53,7 +53,7 @@ test('Flow A — patient journey with family management and discovery', async ({
   await expect(byId(page, 'patient-home')).toBeVisible();
 
   // Sign out and sign back in through the sign-in screen.
-  await byId(page, 'tab-me').click();
+  await byId(page, 'open-account').click();
   await byId(page, 'sign-out').click();
   await expect(byId(page, 'welcome-screen')).toBeVisible();
   await signInMobile(page, email, password);

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { AccountButton } from '@/features/account/AccountButton';
 import { BloodDrop } from '@/features/health/BloodDrop';
 import { HealthScene, Pill } from '@/features/health/scenes';
 import { MotionRow } from '@/features/MotionRow';
@@ -49,7 +50,7 @@ export default function MyHealth() {
   if (isPending || !active) return <Screen><LoadingScreen shape="file" title /></Screen>;
 
   return (
-    <Screen testID="my-health" header={<Header title={t('health.title')} subtitle={t('health.subtitle')} right={<Button label={t('nav.family')} variant="ghost" size="sm" fullWidth={false} icon="users" onPress={() => router.push('/patient/family')} />} />} refreshing={entries.isRefetching} onRefresh={() => void entries.refetch()}>
+    <Screen testID="my-health" header={<Header title={t('health.title')} subtitle={t('health.subtitle')} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}><Button label={t('nav.family')} variant="ghost" size="sm" fullWidth={false} icon="users" onPress={() => router.push('/patient/family')} /><AccountButton /></View>} />} refreshing={entries.isRefetching} onRefresh={() => void entries.refetch()}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
 
       <PadPanel plain>

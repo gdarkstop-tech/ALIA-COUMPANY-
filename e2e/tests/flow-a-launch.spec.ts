@@ -19,7 +19,7 @@ test('Flow A — opening the app, signing in, and changing accounts without a re
   await signInFromWelcome('patient.demo@demo.ghayarly.test');
   await expect(byId(page, 'patient-home')).toBeVisible();
 
-  await byId(page, 'tab-me').click();
+  await byId(page, 'open-account').click();
   await byId(page, 'sign-out').click();
   await signInFromWelcome('doctor.demo@demo.ghayarly.test');
   await expect(byId(page, 'clinician-dashboard')).toBeVisible();

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { AccountButton } from '@/features/account/AccountButton';
 import { AdSlot } from '@/features/ads/AdSlot';
 import { api, errorKey } from '@/lib/api';
 import { formatNumber, money } from '@/lib/format';
@@ -61,6 +62,7 @@ function StoreWall() {
     <View testID="tetrasol-banner" style={{ paddingBottom: spacing['5xl'] + spacing.xxl }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 }}>
         <Text variant="title3" accessibilityRole="header">{t('store.title')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <PressableScale testID="open-cart" accessibilityRole="button" accessibilityLabel={count ? `${t('store.cart')}: ${formatNumber(count, locale)}` : t('store.cart')} onPress={() => router.push('/patient/cart')} style={{ width: 48, height: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="shopping-bag" size={21} />
           {count > 0 ? (
@@ -69,6 +71,8 @@ function StoreWall() {
             </Pop>
           ) : null}
         </PressableScale>
+        <AccountButton />
+        </View>
       </View>
       <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
         <TetraSolLogo variant="full" height={76} testID="tetrasol-logo" />
@@ -113,7 +117,30 @@ function Shelves({ products }: { products: ProductCard[] }) {
             </Rise>
           ))
         : null}
+      {width ? <MoreComing width={width} /> : null}
     </View>
+  );
+}
+
+/** A pad with nothing on it yet. It promises more products, and no name or date we do not have. */
+function MoreComing({ width }: { width: number }) {
+  const { t } = useI18n();
+  const { base, colors } = useTheme();
+  const height = 132;
+  return (
+    <Rise>
+      <StemClip width={width} height={height} cut={26} foot={22} back={padColors[base].edge}>
+        <StemClip width={width - 2} height={height - 2} cut={26} foot={21} back={colors.surface}>
+          <View testID="store-more" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, width: width - 2, paddingTop: 22, paddingHorizontal: spacing.xl }}>
+            <Icon name="bandage" size={30} weight={1.5} color="accentText" alive />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="title3">{t('store.moreTitle')}</Text>
+              <Text variant="footnote" color="textSecondary">{t('store.moreBody')}</Text>
+            </View>
+          </View>
+        </StemClip>
+      </StemClip>
+    </Rise>
   );
 }
 

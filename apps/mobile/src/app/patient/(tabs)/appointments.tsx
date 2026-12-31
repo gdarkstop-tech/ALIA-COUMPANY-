@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { AccountButton } from '@/features/account/AccountButton';
 import { AppointmentRow } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
@@ -13,7 +14,7 @@ export default function MyAppointments() {
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
   const q = useQuery({ queryKey: ['appointments', scope], queryFn: () => api.appointments.list({ scope }) });
   return (
-    <Screen testID="appointments-screen" header={<Header title={t('booking.myAppointments')} />}>
+    <Screen testID="appointments-screen" header={<Header title={t('booking.myAppointments')} right={<AccountButton />} />}>
       <Segmented value={scope} onChange={setScope} options={[{ value: 'upcoming', label: t('booking.upcoming') }, { value: 'past', label: t('booking.past') }]} testID="appointments-scope" />
       {q.isPending ? (
         <LoadingScreen />

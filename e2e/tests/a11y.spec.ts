@@ -88,7 +88,7 @@ for (const width of [320, 360, 390]) {
       await expect(byId(page, 'provider-results')).toBeVisible();
       await audit(page, `find-care-${width}`);
       await page.goBack();
-      for (const tab of ['tab-health', 'tab-appointments', 'tab-store', 'tab-me']) {
+      for (const tab of ['tab-health', 'tab-scan', 'tab-assistant', 'tab-appointments', 'tab-store', 'open-account']) {
         await byId(page, tab).click();
         await audit(page, `${tab}-${width}`);
       }

@@ -1,6 +1,7 @@
 import { layout, radii, spacing, walls } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
+import { AccountButton } from '@/features/account/AccountButton';
 import { useDay } from '@/features/care/hooks';
 import { DayRing } from '@/features/home/DayRing';
 import { useActivePatient } from '@/features/patient/hooks';
@@ -22,11 +23,12 @@ export function PatientWall() {
   const ring = Math.min(212, Math.min(width, layout.maxContentWidth) * 0.47);
   return (
     <View style={{ paddingTop: spacing.xs, paddingBottom: spacing.xxl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+        <Text variant="callout" color="textSecondary" testID="home-greeting" numberOfLines={1} style={{ flexShrink: 1 }}>{t('home.hello', { name: shortName(me.data?.profile.displayName ?? '') })}</Text>
+        <AccountButton named />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg }}>
-        <View style={{ flex: 1 }}>
-          <Text variant="callout" color="textSecondary" testID="home-greeting">{t('home.hello', { name: shortName(me.data?.profile.displayName ?? '') })}</Text>
-          <Text variant="display" accessibilityRole="header">{t('home.woundTitle')}</Text>
-        </View>
+        <Text variant="display" accessibilityRole="header" style={{ flex: 1 }}>{t('home.woundTitle')}</Text>
         <DayRing size={ring} day={day.data} />
       </View>
       <Button testID="go-nurse" label={t('home.requestDressing')} onPress={() => router.push({ pathname: '/patient/care', params: { type: 'NURSE' } })} unroll edge={walls.patient[base].base} />

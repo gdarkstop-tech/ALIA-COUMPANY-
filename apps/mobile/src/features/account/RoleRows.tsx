@@ -11,7 +11,8 @@ const WORK: Role[] = ['DOCTOR', 'NURSE'];
 
 /**
  * One sign-in, more than one use, said as what the person wants to do: a doctor who needs care for a parent, or a
- * patient's account that belongs to someone who also works here. Never "switch role".
+ * patient's account that belongs to someone who also works here. Never "switch role". Somebody who is only a patient sees
+ * nothing of it: whether they are a doctor or a nurse is asked once, when the account is made.
  */
 export function RoleRows({ me, experience }: { me: MeResponse; experience: 'patient' | 'clinician' }) {
   const { t } = useI18n();
@@ -37,9 +38,10 @@ export function RoleRows({ me, experience }: { me: MeResponse; experience: 'pati
   const isPatient = me.roles.includes('PATIENT');
   const work = me.roles.filter((r): r is 'DOCTOR' | 'NURSE' => WORK.includes(r));
   const error = go.error ?? open.error;
+  if (experience === 'patient' && !work.length) return null;
 
   return (
-    <Section title={t('roles.usageTitle')} testID="role-rows">
+    <Section title={t(experience === 'clinician' ? 'roles.careTitle' : 'roles.workTitle')} testID="role-rows">
       <Rows>
         {experience === 'clinician' ? (
           isPatient ? (
@@ -47,10 +49,8 @@ export function RoleRows({ me, experience }: { me: MeResponse; experience: 'pati
           ) : (
             <ListRow icon="heart-handshake" title={t('roles.careForMe')} subtitle={t('roles.careForMeHint')} onPress={() => setExplain(true)} testID="care-for-me" />
           )
-        ) : work.length ? (
-          work.map((r) => <ListRow key={r} icon={r === 'DOCTOR' ? 'stethoscope' : 'briefcase-medical'} title={t(`roles.go${r}`)} subtitle={t(`roles.go${r}Hint`)} onPress={() => go.mutate(r)} testID={`switch-role-${r}`} />)
         ) : (
-          <ListRow icon="stethoscope" title={t('roles.areYouClinician')} subtitle={t('roles.areYouClinicianHint')} onPress={() => router.push('/onboarding/role')} testID="are-you-clinician" />
+          work.map((r) => <ListRow key={r} icon={r === 'DOCTOR' ? 'stethoscope' : 'briefcase-medical'} title={t(`roles.go${r}`)} subtitle={t(`roles.go${r}Hint`)} onPress={() => go.mutate(r)} testID={`switch-role-${r}`} />)
         )}
       </Rows>
       {error ? <Notice tone="danger" body={t(errorKey(error))} /> : null}

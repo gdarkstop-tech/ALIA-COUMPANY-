@@ -16,7 +16,7 @@ test('Flow F — privacy center and in-app account deletion', async ({ page }) =
   expect((await api.post('/v1/me/onboarding/complete')).ok()).toBeTruthy();
 
   await signInMobile(page, email, password);
-  await byId(page, 'tab-me').click();
+  await byId(page, 'open-account').click();
   await byId(page, 'open-privacy').click();
   await expect(byId(page, 'privacy-center')).toBeVisible();
   await expect(byId(page, 'health-consent-switch')).toBeVisible();
