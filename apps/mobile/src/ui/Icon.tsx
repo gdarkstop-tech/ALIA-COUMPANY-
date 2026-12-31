@@ -1,6 +1,7 @@
 import { iconPaths, type ColorTokens, type IconGlyph } from '@ghayarly/tokens';
 import { useState } from 'react';
 import Animated from 'react-native-reanimated';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
@@ -32,9 +33,10 @@ export function Icon({ name, size = 20, color = 'text', tint, weight = 1.5, aliv
   const { isRTL } = useI18n();
   const glyph = isRTL ? (MIRRORED[name] ?? name) : name;
   const line = { d: iconPaths[glyph], fill: 'none', stroke: tint ?? colors[color], strokeWidth: (weight * 24) / size, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-  if (alive) return <AliveIcon name={name} size={size} line={line} />;
+  // A redrawn picture must never be what the mouse went down on: the browser drops a click whose first half has left the page.
+  if (alive) return <View style={{ pointerEvents: 'none' }}><AliveIcon name={name} size={size} line={line} /></View>;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ pointerEvents: 'none' }}>
       <Path {...line} />
     </Svg>
   );

@@ -15,7 +15,7 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
-import { cartItems, patients, productBundleItems, productBundles, productCategories, productImages, products, productVariants } from '../../db/schema';
+import { cartItems, patients, productBrands, productBundleItems, productBundles, productCategories, productImages, products, productVariants, userProfiles } from '../../db/schema';
 import { notFound } from '../../lib/errors';
 import { getPrincipal, inContext, requirePrincipal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
@@ -209,6 +209,10 @@ export async function storeRoutes(app: FastifyInstance) {
         .from(productImages)
         .where(eq(productImages.productId, p.id))
         .orderBy(asc(productImages.sortOrder), asc(productImages.createdAt));
+      const [brand] = await tx.select({ url: productBrands.websiteUrl }).from(productBrands).where(eq(productBrands.name, p.brand));
+      // Text for doctors and nurses goes to people we know to be one, while they are working as one.
+      const [me] = principal.clinicianApproved ? await tx.select({ role: userProfiles.activeRole }).from(userProfiles).where(eq(userProfiles.userId, principal.userId)) : [];
+      const reader = me?.role === 'DOCTOR' || me?.role === 'NURSE' ? me.role : 'PATIENT';
       await recordEvent(tx, 'PRODUCT_VIEW', { productId: p.id });
       return {
         id: p.id,
@@ -228,6 +232,7 @@ export async function storeRoutes(app: FastifyInstance) {
         warningsEn: p.warningsEn,
         approvalReference: p.approvalReference,
         regulatoryNote: p.regulatoryNote,
+        brandUrl: brand?.url ?? null,
         fromPricePiasters: vs.length ? Math.min(...vs.map((v) => v.pricePiasters)) : null,
         stockStatus: bestStock(vs.map((v) => v.stockStatus)),
         contentStatus: p.contentStatus,
@@ -237,7 +242,7 @@ export async function storeRoutes(app: FastifyInstance) {
         images,
         variants: vs.map((v) => ({ id: v.id, sku: v.sku, labelAr: v.labelAr, labelEn: v.labelEn, pricePiasters: v.pricePiasters, stockStatus: v.stockStatus })),
         // Live, clinically approved statements only (official indications, contraindications, FAQs…).
-        knowledge: (await liveKnowledge(tx, [p.id])).get(p.id) ?? [],
+        knowledge: (await liveKnowledge(tx, [p.id], reader)).get(p.id) ?? [],
       };
     });
   });

@@ -353,6 +353,8 @@ export type CredentialDecisionBody = z.infer<typeof credentialDecisionBody>;
 export type ApplicationReview = {
   /** Null for people who can see the queue but do not decide: pictures are not for them. */
   selfie: { id: string; code: string | null; createdAt: string } | null;
+  /** The picture patients will see (`/v1/profile-photos/:id`), compared with the two others. Null while there is none. */
+  photoId: string | null;
   checks: ReviewCheck[];
   ai: { blocked: string | null; latest: AiPaperCheck | null };
   invite: { place: string; usedAt: string } | null;
@@ -417,6 +419,8 @@ export type ProductDetail = ProductCard & {
   usageEn: string;
   approvalReference: string | null;
   regulatoryNote: string | null;
+  /** The brand's own site (https), or null. */
+  brandUrl: string | null;
   /** Brand-approved uses and warnings (empty until the brand owner supplies them). */
   approvedUsesAr: string;
   approvedUsesEn: string;
@@ -424,7 +428,7 @@ export type ProductDetail = ProductCard & {
   warningsEn: string;
   images: { id: string; altAr: string; altEn: string }[];
   variants: { id: string; sku: string; labelAr: string; labelEn: string; pricePiasters: number; stockStatus: (typeof STOCK_STATUSES)[number] }[];
-  /** Live, clinically approved statements: official indications, contraindications, claims, FAQs, education. */
+  /** Live, clinically approved statements written for the person asking or for everyone: official indications, contraindications, claims, FAQs, education. */
   knowledge: ProductKnowledgeItem[];
 };
 

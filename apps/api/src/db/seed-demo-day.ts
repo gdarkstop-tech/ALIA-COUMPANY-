@@ -73,6 +73,33 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
     }
   }
 
+  // One day each on which every time is taken, so that the calendar has a red day to show.
+  for (const [key, ahead] of [['doctor.demo', 5], ['nurse.demo', 3]] as const) {
+    const id = await one(`select u.id from auth."user" u join app.provider_profiles p on p.user_id = u.id where u.email = $1 and p.is_demo`, [email(key)]);
+    if (!id || (await client.query(`select 1 from app.provider_days($1, 30, (now() at time zone 'Africa/Cairo')::date, 30) where state = 'FULL'`, [id])).rowCount) continue;
+    const people = PEOPLE.map((k) => readers.get(email(k))).filter((r) => r !== undefined);
+    const nurse = key === 'nurse.demo';
+    const [city, district, address] = STREETS[0];
+    for (let i = 0; people.length && i < 40; i++) {
+      const who = people[i % people.length]!;
+      const { rowCount } = await client.query(
+        `insert into app.appointments (reference, kind, provider_user_id, patient_id, booked_by_user_id, patient_display_name, provider_name_ar, provider_name_en, starts_at, ends_at, status,
+           price_piasters, service_id, offering_id, visit_governorate, visit_city, visit_district, visit_address, contact_phone, respond_by, requested_at, confirmed_at)
+         select $1, (case when $6 then 'NURSE_HOME_VISIT' else 'DOCTOR_CLINIC' end)::app.appointment_kind, p.user_id, $3, $4, $5, p.display_name_ar, p.display_name_en, s.starts_at, s.ends_at, 'CONFIRMED',
+           p.fee_piasters, case when $6 then (select id from app.nursing_services where code = 'WOUND_DRESSING') end,
+           case when not $6 then (select id from app.doctor_offerings o where o.provider_user_id = p.user_id and o.kind = 'DOCTOR_CLINIC') end,
+           case when $6 then 'GIZA'::app.governorate end, case when $6 then $8 end, case when $6 then $9 end, case when $6 then $10 end, case when $6 then '+201000000000' end,
+           now() + interval '1 hour', now() - interval '1 day', now() - interval '20 hours'
+         from app.provider_profiles p,
+           lateral (select * from app.provider_slots(p.user_id, 30, (now() at time zone 'Africa/Cairo')::date + $7::int, 1) order by 1 limit 1) s
+         where p.user_id = $2`,
+        [`BK-${randomBytes(4).toString('hex').toUpperCase()}`, id, who.id, who.user_id, who.display_name, nurse, ahead, city, district, address],
+      );
+      if (!rowCount) break;
+      visits++;
+    }
+  }
+
   let readings = 0;
   if (salma && !(await client.query('select 1 from app.health_observations where patient_id = $1', [salma.id])).rowCount) {
     for (const [kind, unit, value, value2, daysAgo, context] of READINGS) {

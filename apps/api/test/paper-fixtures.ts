@@ -18,6 +18,12 @@ export async function sendSelfie(c: Client): Promise<string> {
   return code.json.code as string;
 }
 
+/** The picture patients see. */
+export async function sendPhoto(c: Client): Promise<void> {
+  const r = await c.req({ method: 'PUT', url: '/v1/me/photo', body: imageBody(picture()) });
+  if (r.status !== 200) throw new Error(`photo failed: ${JSON.stringify(r.json)}`);
+}
+
 /** Every picture the application still misses. */
 export async function sendMissingPictures(c: Client): Promise<void> {
   const mine = (await c.req({ method: 'GET', url: '/v1/provider/me' })).json as { missingPapers: string[]; credentials: { id: string; kind: string }[] };
@@ -29,6 +35,7 @@ export async function sendMissingPictures(c: Client): Promise<void> {
   );
   for (const r of results) if (r && r.status !== 200) throw new Error(`picture failed: ${JSON.stringify(r.json)}`);
   if (mine.missingPapers.includes('SELFIE')) await sendSelfie(c);
+  if (mine.missingPapers.includes('PHOTO')) await sendPhoto(c);
 }
 
 type Reviewed = { credentials: { id: string; files: { id: string }[] }[] };

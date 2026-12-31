@@ -157,6 +157,47 @@ describe('record shares', () => {
   });
 });
 
+describe('sharing only some days', () => {
+  it('shows the readings and results of those days, and always the allergies and medicines', async () => {
+    const { c, patientId } = await patient();
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    const reading = (kind: string, value: number, ago: number) => c.req({ method: 'POST', url: `/v1/patients/${patientId}/observations`, body: { kind, value, measuredAt: `${day(ago)}T10:00:00.000Z` } });
+    await reading('WEIGHT', 70, 20);
+    await reading('WEIGHT', 71, 10);
+    await c.req({ method: 'POST', url: '/v1/lab-results', body: { patientId, testName: 'HbA1c', valueText: '7.4', unit: '%', observedOn: day(40) } });
+    const doctor = await clinician('DOCTOR');
+    const some = (records: { from: string; to: string } | null) => c.req({ method: 'POST', url: '/v1/care-shares', body: { patientId, providerUserId: doctor.userId, days: 30, aiAllowed: false, records } });
+    expect((await some({ from: day(5), to: day(9) })).status).toBe(400);
+    const s = await some({ from: day(12), to: day(8) });
+    expect(s.status, JSON.stringify(s.json)).toBe(201);
+    expect(s.json.records).toEqual({ from: day(12), to: day(8) });
+
+    const open = async () => (await doctor.req({ method: 'GET', url: `/v1/clinician/patients/${patientId}` })).json;
+    const view = await open();
+    expect(view.patient.records).toEqual({ from: day(12), to: day(8) });
+    expect(view.entries.map((e: { title: string }) => e.title).sort()).toEqual(['Amoxicillin 500 mg', 'Penicillin']);
+    expect(view.analytics.series.map((x: { key: string }) => x.key)).toEqual(['VITAL:WEIGHT']);
+    expect(JSON.stringify(view.analytics)).toContain('71');
+    expect(JSON.stringify(view.analytics)).not.toContain('"value":70');
+    // The database holds the line, not the screen.
+    const appPool = new pg.Pool({ connectionString: process.env.DATABASE_URL_APP });
+    const db = await appPool.connect();
+    try {
+      await db.query('begin');
+      await db.query("select set_config('app.user_id', $1, true)", [doctor.userId]);
+      expect((await db.query('select value::float8 as v from app.health_observations where patient_id = $1', [patientId])).rows).toEqual([{ v: 71 }]);
+      expect((await db.query('select 1 from app.lab_results where patient_id = $1', [patientId])).rowCount).toBe(0);
+      await db.query('rollback');
+    } finally {
+      db.release();
+      await appPool.end();
+    }
+    // Sharing everything replaces it.
+    expect((await some(null)).json.records).toBeNull();
+    expect((await open()).analytics.series.map((x: { key: string }) => x.key).sort()).toEqual(['LAB:hba1c|%', 'VITAL:BLOOD_PRESSURE', 'VITAL:WEIGHT']);
+  });
+});
+
 describe('documentation copilot', () => {
   it('needs the flag (or an internal account), the clinician terms, the share’s AI permission and a note type in scope', async () => {
     const { c, patientId } = await patient();

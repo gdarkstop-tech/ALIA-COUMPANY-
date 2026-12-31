@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { bookingErrorKey, cairoDayKey, cairoShortDay, cairoTime } from '@/features/booking/shared';
+import { bookingErrorKey } from '@/features/booking/shared';
+import { SlotPicker, useRefreshSlots } from '@/features/booking/SlotPicker';
 import { api, ApiError, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
@@ -40,21 +41,8 @@ export default function BookProvider() {
     if (!selected && options.length === 1) setSelected(optionKey(options[0]!));
   }, [options, selected]);
 
-  const availability = useQuery({
-    queryKey: ['availability', id, selected],
-    enabled: Boolean(opt),
-    queryFn: () => api.providers.availability(id, { kind: opt!.kind, offeringId: opt!.offeringId ?? undefined, serviceId: opt!.serviceId ?? undefined, days: 14 }),
-  });
-  const days = useMemo(() => {
-    const map = new Map<string, { startsAt: string; endsAt: string }[]>();
-    for (const s of availability.data?.slots ?? []) map.set(cairoDayKey(s.startsAt), [...(map.get(cairoDayKey(s.startsAt)) ?? []), s]);
-    return [...map.entries()];
-  }, [availability.data]);
-  const [day, setDay] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
-  useEffect(() => {
-    if (days.length && (!day || !days.some(([d]) => d === day))) setDay(days[0]![0]);
-  }, [days, day]);
+  const refreshSlots = useRefreshSlots();
 
   const [patientId, setPatientId] = useState<string | null>(activePatientId);
   const self = patients.data?.find((p) => p.relationship === 'SELF');
@@ -99,7 +87,7 @@ export default function BookProvider() {
       // Only a lost time needs choosing again; a wrong address or phone keeps the chosen one.
       if (e instanceof ApiError && SLOT_ERRORS.includes(e.code)) {
         setSlot(null);
-        void availability.refetch();
+        void refreshSlots();
       }
     },
   });
@@ -153,7 +141,6 @@ export default function BookProvider() {
                   onPress={() => {
                     setSelected(optionKey(o));
                     setSlot(null);
-                    setDay(null);
                   }}
                 />
               ))}
@@ -162,31 +149,7 @@ export default function BookProvider() {
 
           {opt ? (
             <Section title={t('booking.chooseDay')}>
-              {availability.isPending ? (
-                <LoadingScreen shape="times" />
-              ) : !days.length ? (
-                <EmptyState
-                  compact
-                  icon="calendar"
-                  title={availability.data?.bookable === false ? t(`booking.block_${availability.data.blockedReason ?? 'NOT_OFFERED'}` as TranslationKey) : t('booking.noSlotsAtAll')}
-                  testID="booking-no-slots"
-                />
-              ) : (
-                <View style={{ gap: spacing.md }}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                    {days.map(([d, s]) => (
-                      <Chip key={d} testID={`booking-day-${d}`} label={cairoShortDay(s[0]!.startsAt, locale)} selected={day === d} onPress={() => { setDay(d); setSlot(null); }} />
-                    ))}
-                  </View>
-                  <Text variant="footnote" color="textSecondary">{t('booking.chooseTime')}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                    {(days.find(([d]) => d === day)?.[1] ?? []).map((s, i) => (
-                      <Chip key={s.startsAt} testID={`booking-slot-${i}`} label={cairoTime(s.startsAt, locale)} selected={slot === s.startsAt} onPress={() => setSlot(s.startsAt)} />
-                    ))}
-                  </View>
-                  <Text variant="caption" color="textTertiary">{t('booking.timesInCairo')}</Text>
-                </View>
-              )}
+              <SlotPicker key={selected} visit={{ providerUserId: id, kind: opt.kind, offeringId: opt.offeringId, serviceId: opt.serviceId }} value={slot} onChange={setSlot} />
             </Section>
           ) : null}
 

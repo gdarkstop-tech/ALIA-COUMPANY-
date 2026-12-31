@@ -84,6 +84,13 @@ test('Flow K — joining as a doctor: code, papers, waiting, approval', async ({
     await expect(byId(page, `credential-${kind}`)).toContainText('Ready');
   }
 
+  // The picture patients see: asked for like a paper.
+  await expect(byId(page, 'open-photo')).toContainText('Add a clear picture of your face');
+  await byId(page, 'open-photo').click();
+  await choose(page, 'photo-pick', hue + 160);
+  await expect(byId(page, 'open-photo')).toContainText('Ready');
+  await expect(byId(page, 'submit-verification')).toBeDisabled();
+
   // The person with the number, then the declaration.
   await byId(page, 'open-selfie').click();
   await expect(byId(page, 'selfie-number')).toHaveText(/^\d{4}$/);
@@ -117,6 +124,11 @@ test('Flow K — joining as a doctor: code, papers, waiting, approval', async ({
   await page.goto('/');
   await expect(byId(page, 'clinician-dashboard')).toBeVisible();
   await shot(page, 'K06-approved');
+  // It can be changed, not taken away.
+  await page.goto('/clinician/me');
+  await byId(page, 'edit-photo').click();
+  await expect(byId(page, 'photo-pick')).toBeVisible();
+  await expect(byId(page, 'photo-remove')).toHaveCount(0);
 
   // One profession for one account: the nurse's door is not there.
   await page.goto('/onboarding/role');

@@ -276,13 +276,16 @@ describe('profile photo', () => {
     expect((await patient.req({ method: 'GET', url: '/v1/me' })).json.profile.photoId).toBe(p);
   });
 
-  it('a new photo replaces the old one, and removing it removes it', async () => {
+  it('a new photo replaces the old one; a patient can remove theirs, an approved clinician cannot', async () => {
     const first = (await doctor.req({ method: 'GET', url: '/v1/me' })).json.profile.photoId;
     const second = (await put(doctor, testJpeg(200, 200))).json.photoId;
     expect(second).not.toBe(first);
     expect((await get(doctor, first)).statusCode).toBe(404);
-    expect((await doctor.req({ method: 'DELETE', url: '/v1/me/photo' })).status).toBe(200);
-    expect((await get(doctor, second)).statusCode).toBe(404);
+    expect((await doctor.req({ method: 'DELETE', url: '/v1/me/photo' })).json.error.code).toBe('PHOTO_REQUIRED');
+    expect((await get(doctor, second)).statusCode).toBe(200);
+    const own = (await patient.req({ method: 'GET', url: '/v1/me' })).json.profile.photoId;
+    expect((await patient.req({ method: 'DELETE', url: '/v1/me/photo' })).status).toBe(200);
+    expect((await get(patient, own)).statusCode).toBe(404);
   });
 
   it('deleting the account removes the photo and the written reviews', async () => {

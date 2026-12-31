@@ -10,6 +10,7 @@ import { SeriesCard } from '@/features/readings/SeriesCard';
 import { useWounds } from '@/features/wounds/hooks';
 import { api, errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
+import { dayRange } from '@/lib/day';
 import { useI18n } from '@/providers/i18n';
 import { Avatar, Badge, BrandLoader, Button, Card, Chip, ErrorState, Header, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Sheet, Text, TextField, type Tone } from '@/ui';
 
@@ -135,6 +136,7 @@ export default function SharedPatient() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="title3">{p.displayName}</Text>
             <Text variant="footnote" color="textSecondary">{t('copilot.years', { count: p.ageYears })} · {t(`sex.${p.sex}`)}{p.bloodType ? ` · ${p.bloodType}` : ''}</Text>
+            {p.records ? <Badge testID="shared-days" icon="calendar-days" label={t('shares.onlyDays', { days: dayRange(p.records, locale) })} tone="info" /> : null}
             <Badge label={p.aiAllowed ? t('copilot.aiAllowed') : t('copilot.aiNotAllowed')} tone={p.aiAllowed ? 'accent' : 'neutral'} />
           </View>
         </View>

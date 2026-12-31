@@ -105,6 +105,7 @@ export async function adminRoutes(app: FastifyInstance) {
       const files = canSeePapers ? await tx.select().from(providerFiles).where(eq(providerFiles.providerUserId, userId)).orderBy(asc(providerFiles.createdAt)) : [];
       const credentials = creds.map((c) => credentialToDto(c, files));
       const selfie = files.find((f) => f.part === 'SELFIE');
+      const photo = canSeePapers ? (await tx.execute<{ id: string }>(sql`select id::text from app.profile_photos where user_id = ${userId}`)).rows[0] : undefined;
       const invite = (
         await tx.execute<{ place: string; used_at: string }>(
           sql`select i.place, u.used_at from app.clinician_invite_uses u join app.clinician_invites i on i.id = u.invite_id where u.user_id = ${userId} order by u.used_at desc limit 1`,
@@ -112,6 +113,7 @@ export async function adminRoutes(app: FastifyInstance) {
       ).rows[0];
       const review: ApplicationReview = {
         selfie: selfie ? { id: selfie.id, code: selfie.selfieCode, createdAt: selfie.createdAt } : null,
+        photoId: photo?.id ?? null,
         checks: canSeePapers ? await reviewChecks(tx, p, credentials, files) : [],
         ai: canSeePapers ? { blocked: await aiCheckBlocked(app, tx), latest: await latestAiCheck(tx, userId) } : { blocked: 'NOT_ALLOWED', latest: null },
         invite: invite ? { place: invite.place, usedAt: new Date(invite.used_at).toISOString() } : null,

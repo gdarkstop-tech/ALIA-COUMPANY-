@@ -55,7 +55,7 @@ test.describe('Flow I — appointments and home visits', () => {
   const pickLastSlot = async (page: Page) => {
     await expect(byId(page, 'booking-slot-0')).toBeVisible();
     // A later day keeps the booking outside the short-notice rules at any time of day.
-    await page.getByTestId(/^booking-day-/).filter({ visible: true }).nth(3).click();
+    await page.locator('[data-testid^="booking-cal-d-"]:not([aria-disabled="true"]):not([disabled])').filter({ visible: true }).nth(3).click();
     await byId(page, 'booking-slot-1').click();
   };
   const appointmentId = (page: Page) => page.url().match(/appointments\/([0-9a-f-]{36})/)![1]!;
@@ -146,5 +146,40 @@ test.describe('Flow I — appointments and home visits', () => {
     await page.reload();
     await expect(byId(page, 'appointment-status')).toContainText('Declined');
     await expect(page.getByText('Not available that day').filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test('I3 — the calendar shows a full day in red that cannot be chosen, and sharing covers only the chosen days', async ({ page, browser }) => {
+    test.setTimeout(240_000);
+    const calendar = (await (await doctor.get(`/v1/providers/${ids.doctor}/calendar?kind=DOCTOR_CLINIC&offeringId=${(await (await doctor.get('/v1/provider/me/offerings')).json())[0].id}`)).json()) as { days: { day: string; state: string }[] };
+    const full = calendar.days.find((d) => d.state === 'FULL');
+    test.skip(!full, 'the demo day adds a fully booked day; this database has none');
+    await signInMobile(page, PATIENT);
+    await expect(byId(page, 'patient-home')).toBeVisible();
+    await page.goto(`/patient/book/${ids.doctor}`);
+    await expect(byId(page, 'booking-slot-0')).toBeVisible();
+    const shown = (await page.locator('[data-testid^="booking-cal-d-"]').first().getAttribute('data-testid'))!.slice(-10, -3);
+    if (full!.day.slice(0, 7) !== shown) await byId(page, 'booking-cal-next').click();
+    await expect(byId(page, `booking-cal-d-${full!.day}`)).toBeDisabled();
+    await shot(page, 'I06-full-day');
+
+    await page.goto(`/patient/provider/${ids.doctor}`);
+    await byId(page, 'share-record').click();
+    await byId(page, 'share-profile-SELF').click();
+    await byId(page, 'share-some-days').click();
+    await expect(byId(page, 'share-confirm')).toBeDisabled();
+    await byId(page, 'share-cal-before').click();
+    await page.getByTestId(/^share-cal-d-.*-20$/).click();
+    await page.getByTestId(/^share-cal-d-.*-12$/).click();
+    await shot(page, 'I07-share-days');
+    await byId(page, 'share-confirm').click();
+    await expect(byId(page, 'share-sheet')).toHaveCount(0);
+    await page.goto('/patient/shares');
+    await expect(byId(page, 'shares')).toContainText('Chosen days');
+
+    const clinician = await browser.newPage();
+    await signInMobile(clinician, DOCTOR);
+    await byId(clinician, 'open-shared-records').click();
+    await expect(clinician.getByText('Chosen days').filter({ visible: true }).first()).toBeVisible();
+    await clinician.close();
   });
 });

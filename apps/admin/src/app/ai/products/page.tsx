@@ -1,5 +1,5 @@
 'use client';
-import { PRODUCT_KEYWORD_VARIANTS, PRODUCT_KNOWLEDGE_KINDS, PRODUCT_TOPIC_SUGGESTIONS, type ProductKeywordAdmin, type ProductKnowledgeAdmin, type ProductKnowledgeKind } from '@ghayarly/shared';
+import { PRODUCT_AUDIENCES, PRODUCT_KEYWORD_VARIANTS, PRODUCT_KNOWLEDGE_KINDS, PRODUCT_TOPIC_SUGGESTIONS, type ProductAudience, type ProductKeywordAdmin, type ProductKnowledgeAdmin, type ProductKnowledgeKind } from '@ghayarly/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -11,16 +11,16 @@ import { api } from '@/lib/api';
 
 const LIST_KEY = ['product-knowledge'];
 const overviewKey = (id: string) => ['product-knowledge', id];
-const emptyEntry = { kind: 'INDICATION' as ProductKnowledgeKind, topic: '', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', evidenceReference: '' };
+const emptyEntry = { kind: 'INDICATION' as ProductKnowledgeKind, audience: '' as ProductAudience | '', topic: '', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', evidenceReference: '' };
 
 function EntryEditor({ productId, initial, onDone }: { productId: string; initial?: ProductKnowledgeAdmin; onDone: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
-  const [f, setF] = useState(initial ? { kind: initial.kind, topic: initial.topic ?? '', titleAr: initial.titleAr, titleEn: initial.titleEn, bodyAr: initial.bodyAr, bodyEn: initial.bodyEn, evidenceReference: initial.evidenceReference } : emptyEntry);
+  const [f, setF] = useState(initial ? { kind: initial.kind, audience: initial.audience ?? ('' as const), topic: initial.topic ?? '', titleAr: initial.titleAr, titleEn: initial.titleEn, bodyAr: initial.bodyAr, bodyEn: initial.bodyEn, evidenceReference: initial.evidenceReference } : emptyEntry);
   const save = useMutation({
     mutationFn: () => {
-      const { kind, ...rest } = f;
-      const fields = { ...rest, topic: kind === 'INDICATION' ? rest.topic.trim() || null : null };
+      const { kind, audience, ...rest } = f;
+      const fields = { ...rest, audience: audience || null, topic: kind === 'INDICATION' ? rest.topic.trim() || null : null };
       return initial ? api.productKnowledge.updateEntry(initial.id, fields) : api.productKnowledge.createEntry({ productId, kind, ...fields });
     },
     onSuccess: () => {
@@ -28,7 +28,7 @@ function EntryEditor({ productId, initial, onDone }: { productId: string; initia
       onDone();
     },
   });
-  const field = (k: Exclude<keyof typeof f, 'kind'>, label: string, opts: { area?: number; dir?: 'rtl' | 'ltr' | 'auto'; list?: string } = {}) => (
+  const field = (k: Exclude<keyof typeof f, 'kind' | 'audience'>, label: string, opts: { area?: number; dir?: 'rtl' | 'ltr' | 'auto'; list?: string } = {}) => (
     <div className="field" style={{ flex: 1 }}>
       <label htmlFor={`pk-${k}`}>{label}</label>
       {opts.area ? (
@@ -45,6 +45,13 @@ function EntryEditor({ productId, initial, onDone }: { productId: string; initia
           <label htmlFor="pk-kind">{t('aiAdmin.kind')}</label>
           <select id="pk-kind" className="input" disabled={!!initial} value={f.kind} onChange={(e) => setF((v) => ({ ...v, kind: e.target.value as ProductKnowledgeKind }))}>
             {PRODUCT_KNOWLEDGE_KINDS.map((k) => <option key={k} value={k}>{t(`aiAdmin.kind_${k}`)}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="pk-audience">{t('aiAdmin.audience')}</label>
+          <select id="pk-audience" className="input" value={f.audience} onChange={(e) => setF((v) => ({ ...v, audience: e.target.value as ProductAudience | '' }))}>
+            <option value="">{t('aiAdmin.audience_ALL')}</option>
+            {PRODUCT_AUDIENCES.map((a) => <option key={a} value={a}>{t(`aiAdmin.audience_${a}`)}</option>)}
           </select>
         </div>
         {f.kind === 'INDICATION' ? field('topic', t('aiAdmin.topic'), { dir: 'ltr', list: 'pk-topics' }) : null}
@@ -85,6 +92,7 @@ function EntryCard({ e, onEdit }: { e: ProductKnowledgeAdmin; onEdit: () => void
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
           <span className="badge tone-accent">{t(`aiAdmin.kind_${e.kind}`)}</span> <strong dir="auto">{e.titleEn}</strong>
+          {e.audience ? <span className="subtle"> · {t(`aiAdmin.audience_${e.audience}`)}</span> : null}
           {e.topic ? <span className="subtle mono"> · {e.topic}</span> : null}
         </div>
         <div className="row">

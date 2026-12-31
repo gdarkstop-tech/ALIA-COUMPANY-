@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { PhotoSheet } from '@/features/account/AccountWall';
 import { RoleRows } from '@/features/account/RoleRows';
 import { useMyProvider, useSetMyProvider } from '@/features/provider/hooks';
 import { api, errorKey } from '@/lib/api';
@@ -12,7 +13,7 @@ import { formatDate, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe, useResetTo, useSignOut } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BackButton, Badge, Button, Checkbox, Divider, ErrorState, Icon, ListRow, LoadingScreen, Notice, Rows, Screen, Section, Sheet, Text, type IconName, type Tone, useSystemStatus, useToast } from '@/ui';
+import { BackButton, Badge, Button, Checkbox, Divider, ErrorState, Icon, ListRow, LoadingScreen, Notice, ProfilePhoto, Rows, Screen, Section, Sheet, Text, type IconName, type Tone, useSystemStatus, useToast } from '@/ui';
 
 const OPEN = ['DRAFT', 'CHANGES_REQUESTED', 'REJECTED'];
 
@@ -33,6 +34,7 @@ export default function Application() {
   const setMine = useSetMyProvider();
   const [declared, setDeclared] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [picking, setPicking] = useState(false);
   const submit = useMutation({
     mutationFn: () => api.provider.submit(),
     onSuccess: async (d) => {
@@ -58,7 +60,9 @@ export default function Application() {
   if (!m.profile) return null; // the layout sends an account without a profile to write one
   const p = m.profile;
   const status = p.verificationStatus;
-  const approved = status === 'APPROVED';
+  const noPhoto = m.missingPapers.includes('PHOTO');
+  const approved = status === 'APPROVED' && !noPhoto;
+  const photoId = me.data?.profile.photoId;
   const open = OPEN.includes(status);
   const required = REQUIRED_CREDENTIALS[p.providerType];
   const others = m.credentials.filter((c) => !required.includes(c.kind));
@@ -97,8 +101,8 @@ export default function Application() {
         <View style={{ gap: spacing.xs, paddingEnd: spacing['4xl'] }}>
           {approved ? <BackButton /> : null}
           <Text variant="footnote" color="textSecondary">{t('join.title')}</Text>
-          <Text variant="title1" accessibilityRole="header" testID="verification-status">{t(`join.state_${status}`)}</Text>
-          <Text variant="callout" color="textSecondary">{t(`join.stateBody_${status}`)}</Text>
+          <Text variant="title1" accessibilityRole="header" testID="verification-status">{t(status === 'APPROVED' && noPhoto ? 'join.photoOnlyTitle' : `join.state_${status}`)}</Text>
+          <Text variant="callout" color="textSecondary">{t(status === 'APPROVED' && noPhoto ? 'join.photoOnlyBody' : `join.stateBody_${status}`)}</Text>
         </View>
       }
       error={problem ? t(errorKey(problem)) : null}
@@ -119,11 +123,19 @@ export default function Application() {
 
       <Section title={t('join.papers')}>
         <Rows>
+          <ListRow
+            testID="open-photo"
+            leading={photoId ? <View style={{ width: 24, height: 32, borderRadius: 4, overflow: 'hidden' }}><ProfilePhoto photoId={photoId} width={24} height={32} /></View> : <Icon name="plus" size={24} color="primary" />}
+            title={t('join.photo')}
+            subtitle={t(photoId ? 'join.photoSeen' : 'join.photoMissing')}
+            trailing={photoId && open ? <Text variant="footnote" color="success">{t('join.paperReady')}</Text> : undefined}
+            onPress={() => setPicking(true)}
+          />
           {required.map((kind) => {
             const c = m.credentials.find((x) => x.kind === kind);
             return paper(kind, t(`provider.cred_${kind}`), c, m.missingPapers.some((x) => x.startsWith(`${kind}:`)), () => router.push({ pathname: '/clinician/add-credential', params: c ? { id: c.id } : { kind } }));
           })}
-          {approved ? null : (
+          {status === 'APPROVED' ? null : (
             <ListRow
               testID="open-selfie"
               leading={<Icon name={m.selfie ? 'user-check' : 'plus'} size={24} color={m.selfie ? 'text' : 'primary'} />}
@@ -193,6 +205,7 @@ export default function Application() {
         </>
       )}
 
+      <PhotoSheet me={me.data} visible={picking} onClose={() => setPicking(false)} />
       <Sheet visible={asking} onClose={() => setAsking(false)} title={t('join.withdraw')} testID="withdraw-sheet">
         <Text variant="body" color="textSecondary">{t('join.withdrawBody')}</Text>
         <Button testID="withdraw-confirm" label={t('join.withdraw')} loading={withdraw.isPending} onPress={() => withdraw.mutate()} />

@@ -11,5 +11,5 @@ const ROLL: Keyframes = { from: { transform: [{ rotate: '0deg' }] }, to: { trans
 export function HoverTurn({ children }: { children: ReactNode }) {
   const hovered = useHovered();
   const on = useMotionOn();
-  return <Animated.View key={hovered} style={hovered && on ? play(ROLL, { ms: 900 }) : null}>{children}</Animated.View>;
+  return <Animated.View key={hovered} style={[{ pointerEvents: 'none' }, hovered && on ? play(ROLL, { ms: 900 }) : null]}>{children}</Animated.View>;
 }

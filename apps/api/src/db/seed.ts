@@ -16,8 +16,10 @@ import pg from 'pg';
 import { createAuth } from '../auth/auth';
 import { loadEnv, resolveFileSecrets } from '../config/env';
 import { createPools } from './client';
+import { seedDemoFaces } from './seed-faces';
 import { seedSamplePapers } from './seed-papers';
 import { seedShowcase } from './seed-showcase';
+import { seedTetraSol } from './seed-tetrasol';
 
 export const DEMO_PASSWORD = 'DressMyWound-Demo-2026';
 export const DEMO_ACCOUNTS = {
@@ -101,12 +103,6 @@ const SERVICES = [
   { code: 'CHRONIC_MONITORING', ar: 'متابعة الأمراض المزمنة', en: 'Chronic disease monitoring', min: 45, egp: 300, auth: false, sAr: 'متابعة دورية وفق خطة يضعها الطبيب.', sEn: 'Periodic monitoring according to a physician-defined plan.' },
   { code: 'HOME_NURSING', ar: 'تمريض منزلي', en: 'Home nursing (half day)', min: 240, egp: 900, auth: true, sAr: 'رعاية تمريضية منزلية لفترة محددة وفق خطة رعاية.', sEn: 'Home nursing block according to a care plan.' },
   { code: 'CUSTOM_REQUEST', ar: 'طلب تمريض خاص', en: 'Custom nursing request', min: 60, egp: 400, auth: true, sAr: 'طلب خاص يراجعه فريقنا الإكلينيكي قبل التأكيد.', sEn: 'Special request reviewed by our clinical team before confirmation.' },
-];
-
-const DEMO_PRODUCTS = [
-  { slug: 'demo-tetrasol-placeholder-a', letterEn: 'A', letterAr: 'أ', variants: [{ en: 'Demo option 1', ar: 'خيار تجريبي ١', egp: 120, stock: 'IN_STOCK' }, { en: 'Demo option 2', ar: 'خيار تجريبي ٢', egp: 210, stock: 'LOW_STOCK' }] },
-  { slug: 'demo-tetrasol-placeholder-b', letterEn: 'B', letterAr: 'ب', variants: [{ en: 'Demo option 1', ar: 'خيار تجريبي ١', egp: 95, stock: 'IN_STOCK' }] },
-  { slug: 'demo-tetrasol-placeholder-c', letterEn: 'C', letterAr: 'ج', variants: [{ en: 'Demo option 1', ar: 'خيار تجريبي ١', egp: 260, stock: 'OUT_OF_STOCK' }] },
 ];
 
 /** Records synthetic consent events (source `seed`) at the current document versions. */
@@ -209,8 +205,10 @@ export async function seed(log: (line: string) => void = console.log) {
 
     const already = await client.query('select 1 from app.user_profiles where user_id = $1', [ids.patient]);
     if (already.rowCount) {
+      await seedTetraSol(client);
       await seedShowcase(client);
       await seedSamplePapers(client);
+      await seedDemoFaces(client);
       await client.query('COMMIT');
       log('✓ demo data already present (run `pnpm db:reset` to rebuild)');
       return;
@@ -350,34 +348,10 @@ export async function seed(log: (line: string) => void = console.log) {
     await ledger(3200, 'PAID_OUT', 20);
     await ledger(-3200, 'PAID_OUT', 19, 'PAYOUT', 'Synthetic demo payout');
 
-    // ---------------------------------------------------------------- TetraSol placeholders (NOT real products)
-    for (const [i, p] of DEMO_PRODUCTS.entries()) {
-      const { rows } = await client.query<{ id: string }>(
-        `insert into app.products (slug, name_ar, name_en, summary_ar, summary_en, description_ar, description_en, usage_ar, usage_en, content_status, publication_status, published_at, sort_order, is_demo)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'PENDING_APPROVAL', 'PUBLISHED', now(), $10, true) returning id`,
-        [
-          p.slug,
-          `TetraSol — عنصر تجريبي ${p.letterAr}`,
-          `TetraSol — Demo item ${p.letterEn}`,
-          'عنصر مُصطنع لتطوير الواجهة. ليس منتجًا حقيقيًا.',
-          'Synthetic placeholder for interface development. Not a real product.',
-          'هذا العنصر مُصطنع بالكامل. سيُستبدل بمعلومات المنتج المعتمدة من TetraSol. لا يتضمن أي ادعاء علاجي.',
-          'This item is entirely synthetic. It will be replaced by brand-approved TetraSol product information. It makes no therapeutic claims.',
-          'ستظهر تعليمات الاستخدام المعتمدة هنا عند توفيرها من العلامة التجارية.',
-          'Approved usage instructions will appear here once provided by the brand.',
-          i * 10,
-        ],
-      );
-      for (const [j, v] of p.variants.entries()) {
-        await client.query(
-          `insert into app.product_variants (product_id, sku, label_ar, label_en, price_piasters, stock_status, sort_order) values ($1, $2, $3, $4, $5, $6, $7)`,
-          [rows[0]!.id, `DEMO-${p.letterEn}-${j + 1}`, v.ar, v.en, v.egp * 100, v.stock, j],
-        );
-      }
-    }
-
+    await seedTetraSol(client);
     await seedShowcase(client);
     await seedSamplePapers(client);
+    await seedDemoFaces(client);
     await client.query('COMMIT');
     log('✓ synthetic demo data seeded');
     log(`  password for all demo accounts: ${DEMO_PASSWORD}`);

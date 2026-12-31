@@ -19,6 +19,14 @@ test('Flow B — doctor controls verification visibility and capacity', async ({
   await page.goBack();
   await byId(page, 'open-availability').click();
   await expect(byId(page, 'availability-screen')).toBeVisible();
+  // One day's hours, moved half an hour and copied to the other working days.
+  await byId(page, 'hours-0').click();
+  await byId(page, 'to-0').getByLabel('Decrease').click();
+  await byId(page, 'copy-0').click();
+  await shot(page, 'B03a-hours');
+  await byId(page, 'save-hours').click();
+  await expect(byId(page, 'save-hours')).toBeDisabled();
+  await byId(page, 'availability-tabs-STATUS').click();
   // Idempotent start: make sure the doctor is accepting new patients.
   if (await byId(page, 'resume-new-patients').isVisible().catch(() => false)) {
     await byId(page, 'resume-new-patients').click();
@@ -38,6 +46,7 @@ test('Flow B — doctor controls verification visibility and capacity', async ({
 
   // Persisted server-side (fresh page load).
   await page.reload();
+  await byId(page, 'availability-tabs-STATUS').click();
   await expect(byId(page, 'resume-new-patients')).toBeVisible();
 
   // Patients still discover the doctor but see they are not accepting new patients.

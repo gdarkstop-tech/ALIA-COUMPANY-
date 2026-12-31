@@ -42,7 +42,9 @@ test('Flow E — admin reviews credentials and decides', async ({ page }) => {
   await expect(page.getByTestId('submission')).toBeVisible();
   await expect(page.getByTestId('cred-MEDICAL_LICENSE')).toContainText('E2E-MEDICAL_LICENSE');
   // Every picture is on the page and opens large; the number to compare with the picture is beside it.
-  await expect(page.getByTestId('paper-picture')).toHaveCount(5);
+  // The five papers, and the photo patients will see, next to the selfie.
+  await expect(page.getByTestId('paper-picture')).toHaveCount(6);
+  await expect(page.getByTestId('profile-photo')).toBeVisible();
   await expect(page.getByTestId('selfie-number')).toHaveText(doctor.number);
   await expect(page.getByTestId('came-with')).toContainText('E2E Synthetic Hospital');
   await expect.poll(() => page.getByTestId('paper-picture').locator('img').evaluateAll((list) => list.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);

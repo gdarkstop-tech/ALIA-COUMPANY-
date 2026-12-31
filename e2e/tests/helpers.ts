@@ -213,6 +213,8 @@ export async function sendApplication(api: Api, page: Page, type: 'DOCTOR' | 'NU
       expect(put.ok(), await put.text()).toBeTruthy();
     }
   }
+  const face = await api.put('/v1/me/photo', { data: await picture() });
+  expect(face.ok(), await face.text()).toBeTruthy();
   const number = await api.post('/v1/provider/me/selfie-code', { data: {} });
   expect(number.ok(), await number.text()).toBeTruthy();
   const selfie = await api.put('/v1/provider/me/selfie', { data: await picture() });

@@ -116,6 +116,8 @@ for (const width of [320, 360, 390]) {
       await byId(page, 'open-availability').click();
       await expect(byId(page, 'availability-screen')).toBeVisible();
       await audit(page, `availability-${width}`);
+      await byId(page, 'availability-tabs-STATUS').click();
+      await audit(page, `availability-status-${width}`);
     });
 
     test(`joining as a doctor @${width}`, async ({ page }) => {

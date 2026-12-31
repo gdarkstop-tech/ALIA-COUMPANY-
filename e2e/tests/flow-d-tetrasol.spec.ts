@@ -15,21 +15,30 @@ test('Flow D — TetraSol-only store with simulated checkout', async ({ page }) 
   await expect(byId(page, 'tetrasol-store')).toBeVisible();
   await expect(byId(page, 'store-demo-notice')).toBeVisible();
   await expect(byId(page, 'tetrasol-logo')).toBeVisible();
-  await expect(page.getByTestId('product-visual-logo').filter({ visible: true }).first()).toBeVisible();
   await expect(byId(page, 'product-grid')).toContainText('TetraSol');
   await shot(page, 'D01-catalog');
 
-  await byId(page, 'product-demo-tetrasol-placeholder-a').click();
+  await byId(page, 'product-demo-tetrasol-gel').click();
   await expect(byId(page, 'product-detail')).toBeVisible();
-  await expect(byId(page, 'product-demo-notice')).toContainText('Not a real product');
-  await expect(byId(page, 'product-visual-logo')).toBeVisible();
+  await expect(byId(page, 'product-name')).toHaveText('TetraSol Gel');
+  await expect(byId(page, 'product-price')).toContainText('495');
+  // "Recommended by doctors" never stands alone: the reason and the published source are under it.
+  await expect(byId(page, 'product-recommended')).toContainText('Recommended by doctors');
+  await expect(byId(page, 'product-recommended')).toContainText('doi 10.1177/15347346251413947');
+  await expect(byId(page, 'product-usage')).toContainText('Apply a thin layer');
+  // A patient gets the patients' text, not the doctors' or the nurses'.
+  await expect(byId(page, 'product-for-PATIENT')).toContainText('Why the gel?');
+  await expect(page.getByText('Clinical evidence')).toHaveCount(0);
+  await expect(byId(page, 'brand-site')).toContainText('tetrasolusa.com');
+  // The page says what is real and what is not.
+  await expect(byId(page, 'product-demo-notice')).toContainText('nothing is delivered');
   await shot(page, 'D02-product-detail');
   await byId(page, 'add-to-cart').click();
   await expect(byId(page, 'toast')).toContainText('Added to cart');
 
   await page.goto('/patient/cart');
   await expect(byId(page, 'cart-screen')).toBeVisible();
-  await expect(byId(page, 'cart-line-demo-tetrasol-placeholder-a')).toBeVisible();
+  await expect(byId(page, 'cart-line-demo-tetrasol-gel')).toBeVisible();
   await shot(page, 'D03-cart');
   await byId(page, 'go-checkout').click();
 

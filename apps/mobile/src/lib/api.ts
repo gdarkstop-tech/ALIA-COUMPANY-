@@ -21,7 +21,7 @@ export const api = createApiClient({
 export { ApiError, throttleDelayMs };
 
 /** Refusals of the way in for doctors and nurses (ADR 0031), each with its own words. */
-const JOIN_CODES = ['INVITE_INVALID', 'INVITE_OTHER_PROFESSION', 'ONE_PROFESSION_PER_ACCOUNT', 'SELFIE_CODE_EXPIRED', 'SUBMISSION_LOCKED', 'IMAGE_TYPE_INVALID', 'IMAGE_TOO_LARGE', 'IMAGE_TOO_SMALL', 'IMAGE_UNREADABLE', 'CLINICIAN_NOT_APPROVED'] as const;
+const JOIN_CODES = ['INVITE_INVALID', 'INVITE_OTHER_PROFESSION', 'ONE_PROFESSION_PER_ACCOUNT', 'SELFIE_CODE_EXPIRED', 'PHOTO_REQUIRED', 'SUBMISSION_LOCKED', 'IMAGE_TYPE_INVALID', 'IMAGE_TOO_LARGE', 'IMAGE_TOO_SMALL', 'IMAGE_UNREADABLE', 'CLINICIAN_NOT_APPROVED'] as const;
 
 export function errorKey(err: unknown):
   | `join.err_${(typeof JOIN_CODES)[number]}`

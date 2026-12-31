@@ -1,7 +1,8 @@
-import { COMMERCE_BRAND, PRODUCT_KNOWLEDGE_KINDS } from '@ghayarly/shared';
+import { COMMERCE_BRAND, PRODUCT_KNOWLEDGE_KINDS, type ProductKnowledgeItem } from '@ghayarly/shared';
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { usePatients } from '@/features/patient/hooks';
@@ -13,7 +14,7 @@ import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useStoreHref } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Select, TetraSolLogo, Text, useToast } from '@/ui';
+import { Badge, Button, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Select, TetraSolLogo, Text, TextLines, useToast } from '@/ui';
 
 export default function ProductDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -46,6 +47,8 @@ export default function ProductDetail() {
   const p = product.data;
   const variant = p.variants.find((v) => v.id === variantId);
   const outOfStock = variant?.stockStatus === 'OUT_OF_STOCK';
+  const own = p.knowledge.filter((k) => k.audience && k.kind !== 'RECOMMENDATION');
+  const reader = own[0]?.audience;
 
   return (
     <Screen
@@ -68,17 +71,17 @@ export default function ProductDetail() {
         </View>
       }
     >
-      <ProductVisual height={200} demo={p.isDemo} imageId={p.images[0]?.id} brand={p.brand} alt={p.images[0] ? pickL(p.images[0], 'alt') || t('store.productImage') : undefined} />
+      <ProductVisual height={p.images[0] ? 320 : 200} maxWidth={p.images[0] ? 380 : undefined} demo={p.isDemo} imageId={p.images[0]?.id} brand={p.brand} alt={p.images[0] ? pickL(p.images[0], 'alt') || t('store.productImage') : undefined} />
       <View style={{ gap: spacing.sm }}>
         {p.images[0] && p.brand === COMMERCE_BRAND ? <TetraSolLogo height={20} testID="product-brand-logo" /> : null}
         <Text variant="title2" testID="product-name">{pickL(p, 'name')}</Text>
         <Text variant="callout" color="textSecondary">{pickL(p, 'summary')}</Text>
+        {variant ? <Text variant="title2" tabular testID="product-price">{money(variant.pricePiasters, locale)}</Text> : null}
         <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
           {variant ? <Badge label={t(`store.stock_${variant.stockStatus}`)} tone={stockTone(variant.stockStatus)} /> : null}
-          {p.isDemo ? <Badge label={t('app.demoData')} tone="demo" icon="flask-conical" /> : null}
         </View>
       </View>
-      {p.isDemo ? <Notice tone="demo" title={t('app.demoData')} body={t('store.demoProductNotice')} testID="product-demo-notice" /> : null}
+      {p.knowledge.filter((k) => k.kind === 'RECOMMENDATION').map((k) => <Recommended key={k.versionId} k={k} />)}
 
       <Section title={t('store.variants')}>
         <View style={{ gap: spacing.sm }}>
@@ -121,41 +124,82 @@ export default function ProductDetail() {
         </View> : null}
       </View>
 
-      <Section title={t('store.approvedInfo')}>
-        <View><Text variant="callout" color="textSecondary">{pickL(p, 'description')}</Text></View>
+      {/* First what was written for the person reading: a patient, a doctor or a nurse. The server sends only that. */}
+      {reader ? (
+        <Section title={t(`store.reader_${reader}`)} testID={`product-for-${reader}`}>
+          <Statements items={own} demo={p.isDemo} />
+        </Section>
+      ) : null}
+
+      <Section title={t('store.usage')}>
+        <TextLines text={pickL(p, 'usage')} testID="product-usage" />
+      </Section>
+      <Section title={t('store.whatItIs')}>
+        <Text variant="callout" color="textSecondary">{pickL(p, 'description')}</Text>
       </Section>
       {pickL(p, 'approvedUses') ? (
-        <Section title={t('store.approvedUses')}>
+        <Section title={t(p.isDemo ? 'store.usedFor' : 'store.approvedUses')}>
           <View testID="product-approved-uses"><Text variant="callout" color="textSecondary">{pickL(p, 'approvedUses')}</Text></View>
         </Section>
       ) : null}
-      <Section title={t('store.usage')}>
-        <View><Text variant="callout" color="textSecondary">{pickL(p, 'usage')}</Text></View>
-      </Section>
       {pickL(p, 'warnings') ? <Notice tone="warning" icon="triangle-alert" title={t('store.warnings')} body={pickL(p, 'warnings')} testID="product-warnings" /> : null}
       {PRODUCT_KNOWLEDGE_KINDS.map((kind) => {
-        const items = p.knowledge.filter((k) => k.kind === kind);
+        const items = p.knowledge.filter((k) => k.kind === kind && !k.audience && kind !== 'RECOMMENDATION');
         return items.length ? (
           <Section key={kind} title={t(`store.knowledge_${kind}`)} testID={`product-knowledge-${kind}`}>
-            <Rows>
-              {items.map((k) => (
-                <View key={k.versionId} style={{ paddingVertical: spacing.lg, gap: spacing.xs }}>
-                  <Text variant="callout" weight="semibold">{pickL(k, 'title')}</Text>
-                  <Text variant="callout" color="textSecondary">{pickL(k, 'body')}</Text>
-                  <Text variant="caption" color="textTertiary">{t('store.knowledgeApproved', { version: k.version, date: formatDate(k.approvedAt, locale) })}</Text>
-                </View>
-              ))}
-            </Rows>
+            <Statements items={items} demo={p.isDemo} />
           </Section>
         ) : null;
       })}
-      <Section title={t('store.regulatory')}>
-        <View>
-          <Text variant="footnote" color="textSecondary">{p.approvalReference ?? t('store.noApprovalRef')}</Text>
-          {p.regulatoryNote ? <Text variant="footnote" color="textSecondary">{p.regulatoryNote}</Text> : null}
-        </View>
-      </Section>
+
+      {p.brandUrl ? (
+        <Section title={t('store.moreInfo')}>
+          <Rows>
+            <ListRow testID="brand-site" icon="globe" title={t('store.visitSite', { brand: p.brand })} subtitle={p.brandUrl.replace(/^https:\/\/|\/$/g, '')} onPress={() => void WebBrowser.openBrowserAsync(p.brandUrl!)} />
+          </Rows>
+        </Section>
+      ) : null}
+      {p.approvalReference ? <Text variant="footnote" color="textTertiary" testID="product-approval">{t('store.approvalNumber', { ref: p.approvalReference })}</Text> : null}
+      {p.isDemo ? <Notice tone="demo" title={t('app.demoBadge')} body={t('store.demoProductNotice')} testID="product-demo-notice" /> : null}
       <Notice tone="info" icon="stethoscope" body={t('store.clinicianNote')} />
     </Screen>
   );
+}
+
+/** "Recommended by doctors", always with the reason and the source under it: the words never stand alone. */
+function Recommended({ k }: { k: ProductKnowledgeItem }) {
+  const { t, pickL } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <View testID="product-recommended" style={{ flexDirection: 'row', gap: spacing.lg, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.primarySoft }}>
+      <Icon name="stethoscope" size={28} color="primary" alive />
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <Text variant="title3" accessibilityRole="header">{t('store.recommended')}</Text>
+        <Text variant="callout" color="textSecondary">{pickL(k, 'body')}</Text>
+        <Source text={k.evidenceReference} />
+      </View>
+    </View>
+  );
+}
+
+function Statements({ items, demo }: { items: ProductKnowledgeItem[]; demo: boolean }) {
+  const { t, pickL, locale } = useI18n();
+  return (
+    <Rows>
+      {items.map((k) => (
+        <View key={k.versionId} style={{ paddingVertical: spacing.lg, gap: spacing.sm }}>
+          <Text variant="callout" weight="semibold">{pickL(k, 'title')}</Text>
+          <TextLines text={pickL(k, 'body')} />
+          <Source text={k.evidenceReference} />
+          {/* Demo text has not been through the two-person approval, so it does not say that it was. */}
+          {demo ? null : <Text variant="caption" color="textTertiary">{t('store.knowledgeApproved', { version: k.version, date: formatDate(k.approvedAt, locale) })}</Text>}
+        </View>
+      ))}
+    </Rows>
+  );
+}
+
+function Source({ text }: { text: string }) {
+  const { t } = useI18n();
+  return <Text variant="caption" color="textTertiary">{t('store.source', { source: text })}</Text>;
 }

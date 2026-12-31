@@ -8,7 +8,8 @@ import { VisitReview } from '@/features/reviews/VisitReview';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { Badge, Button, Chip, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Sheet, Text, TextField, useToast } from '@/ui';
-import { AppointmentFacts, AppointmentHistory, bookingErrorKey, cairoDay, cairoDayKey, cairoShortDay, cairoTime, STATUS_TONE } from './shared';
+import { AppointmentFacts, AppointmentHistory, bookingErrorKey, cairoShortDay, cairoTime, STATUS_TONE } from './shared';
+import { SlotPicker, useRefreshSlots } from './SlotPicker';
 
 type SheetKind = null | 'cancel' | 'decline' | 'reschedule' | 'fail' | 'report';
 
@@ -24,11 +25,14 @@ export function AppointmentScreen({ id }: { id: string }) {
   const [failCategory, setFailCategory] = useState<VisitFailureCategory | null>(null);
   const [issue, setIssue] = useState<PatientIssueCategory | null>(null);
   const [newSlot, setNewSlot] = useState<string | null>(null);
+  const refreshSlots = useRefreshSlots();
 
   const done = async (a: Appointment | null, message: TranslationKey) => {
     if (a) qc.setQueryData(['appointment', id], a);
     await qc.invalidateQueries({ queryKey: ['appointments'] });
     await qc.invalidateQueries({ queryKey: ['appointment', id] });
+    void refreshSlots();
+    setNewSlot(null);
     setSheet(null);
     setReason('');
     setError(null);
@@ -37,16 +41,13 @@ export function AppointmentScreen({ id }: { id: string }) {
   const run = useMutation({
     mutationFn: async (action: () => Promise<[Appointment | null, TranslationKey]>) => action(),
     onSuccess: ([a, message]) => done(a, message),
-    onError: (e) => setError(t(bookingErrorKey(e))),
+    onError: (e) => {
+      setError(t(bookingErrorKey(e)));
+      if (sheet === 'reschedule') void refreshSlots();
+    },
   });
 
   const a = q.data;
-  const slots = useQuery({
-    queryKey: ['reschedule-slots', id],
-    enabled: sheet === 'reschedule' && Boolean(a),
-    queryFn: () => api.providers.availability(a!.provider.userId, { kind: a!.kind, offeringId: a!.offeringId ?? undefined, serviceId: a!.service?.id, days: 14 }),
-  });
-
   if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error || !a) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const counterpart = a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn;
@@ -111,24 +112,7 @@ export function AppointmentScreen({ id }: { id: string }) {
           </View>
         ) : null}
         {sheet === 'reschedule' ? (
-          slots.isPending ? (
-            <LoadingScreen shape="times" />
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              {Object.entries((slots.data?.slots ?? []).reduce<Record<string, string[]>>((acc, s) => ((acc[cairoDayKey(s.startsAt)] ??= []).push(s.startsAt), acc), {}))
-                .slice(0, 7)
-                .map(([d, times]) => (
-                  <View key={d} style={{ gap: spacing.xs }}>
-                    <Text variant="footnote" weight="semibold">{cairoDay(times[0]!, locale)}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                      {times.map((s) => <Chip key={s} label={cairoTime(s, locale)} selected={newSlot === s} onPress={() => setNewSlot(s)} />)}
-                    </View>
-                  </View>
-                ))}
-              {!slots.data?.slots.length ? <Text variant="footnote" color="textSecondary">{t('booking.noSlotsAtAll')}</Text> : null}
-              <Text variant="caption" color="textTertiary">{t('booking.timesInCairo')}</Text>
-            </View>
-          )
+          <SlotPicker visit={{ providerUserId: a.provider.userId, kind: a.kind, offeringId: a.offeringId, serviceId: a.service?.id }} value={newSlot} onChange={setNewSlot} />
         ) : null}
         {sheet !== 'report' ? <TextField testID="appointment-reason" label={t('booking.reason')} value={reason} onChangeText={setReason} multiline optional={sheet === 'cancel' && a.viewerRole === 'PATIENT'} /> : null}
         <Button

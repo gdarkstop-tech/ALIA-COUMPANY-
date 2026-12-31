@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { ProductVisual } from '@/features/store/ProductVisual';
 import { api } from '@/lib/api';
+import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe, useStoreHref } from '@/providers/session';
 import { HeroTheme, useTheme } from '@/providers/theme';
@@ -43,7 +44,7 @@ export function AdSlot({ placement }: { placement: PromotionPlacement }) {
 }
 
 function AdPanel({ ad }: { ad: Promotion }) {
-  const { t, pickL } = useI18n();
+  const { t, pickL, locale } = useI18n();
   const router = useRouter();
   const storeHref = useStoreHref();
   const patient = activeExperience(useMe().data) === 'PATIENT';
@@ -77,6 +78,7 @@ function AdPanel({ ad }: { ad: Promotion }) {
           <Text variant="caption" weight="semibold" style={{ color: palette.orange[300] }}>{ad.isDemo ? `${t('ads.label')} · ${t('app.demoBadge')}` : t('ads.label')}</Text>
           <Text variant="title3" numberOfLines={2}>{title}</Text>
           <Text variant="footnote" color="textSecondary" numberOfLines={3}>{body}</Text>
+          {ad.product?.fromPricePiasters ? <Text variant="callout" weight="semibold" tabular testID="ad-price">{money(ad.product.fromPricePiasters, locale)}</Text> : null}
         </View>
         <AdPicture ad={ad} name={title} />
       </PressableScale>

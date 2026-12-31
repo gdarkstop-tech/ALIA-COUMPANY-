@@ -29,7 +29,9 @@ function AdmissionGate({ children }: { children: ReactNode }) {
   if (mine.isPending) return <PassingScreen />;
   if (mine.error) return <Screen><ErrorState message={t(errorKey(mine.error))} onRetry={() => void mine.refetch()} /></Screen>;
   if (!mine.data.profile) return mine.isFetching ? <PassingScreen /> : <Redirect href="/onboarding/provider" />;
-  if (mine.data.profile.verificationStatus !== 'APPROVED' && !APPLICATION.includes(page ?? '')) return <Redirect href="/clinician/verification" />;
+  // Someone approved before a picture was asked for adds it first: patients always see who comes (ADR 0034).
+  const open = mine.data.profile.verificationStatus === 'APPROVED' && !mine.data.missingPapers.includes('PHOTO');
+  if (!open && !APPLICATION.includes(page ?? '')) return <Redirect href="/clinician/verification" />;
   return <>{children}</>;
 }
 

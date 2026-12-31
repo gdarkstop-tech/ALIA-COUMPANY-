@@ -111,4 +111,19 @@ test.describe('Flow L — the phone asks for less movement', () => {
     await expect(byId(page, 'motion-switch').locator('input')).toBeDisabled();
     await expect(page.getByText('Your phone asks for less movement').filter({ visible: true }).first()).toBeVisible();
   });
+
+  test('L6 — a click in the same moment the mouse arrives is not lost, although the icon moves under it', async ({ page }) => {
+    await signInMobile(page, 'patient.demo@demo.ghayarly.test');
+    await expect(byId(page, 'patient-home')).toBeVisible();
+    for (const [door, address] of [['go-doctor', /\/patient\/care/], ['go-reading', /\/patient\/readings/], ['go-store', /\/patient\/store/]] as const) {
+      const box = (await byId(page, `${door}`).boundingBox())!;
+      await page.mouse.move(2, 2);
+      // Straight onto the icon in the middle, pressed and let go at once.
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+      await expect(page).toHaveURL(address);
+      await page.goto('/patient');
+      await expect(byId(page, 'patient-home')).toBeVisible();
+      await expect(byId(page, 'go-store')).toBeVisible();
+    }
+  });
 });

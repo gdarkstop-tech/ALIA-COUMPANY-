@@ -67,6 +67,12 @@ export const availabilityQuery = z.object({
 });
 export type AvailabilityQuery = z.input<typeof availabilityQuery>;
 
+/** OPEN: has free times. FULL: worked, but every time is taken. OFF: not worked, or time off. */
+export type BookingDay = { day: string; state: 'OPEN' | 'FULL' | 'OFF'; free: number };
+export type BookingCalendar = { timeZone: typeof BOOKING_TIME_ZONE; bookable: boolean; blockedReason: BookingBlock | null; days: BookingDay[] };
+/** How far ahead a visit can be booked. */
+export const BOOKING_DAYS_AHEAD = 60;
+
 const homeAddress = z.object({
   governorate: z.enum(GOVERNORATES),
   city: z.string().trim().min(1).max(80),

@@ -63,6 +63,8 @@ const draftDto = (r: typeof clinicalDrafts.$inferSelect, locale: 'ar' | 'en' | n
   simulated: r.provider === 'SIMULATED',
 });
 
+const period = (r: { recordsFrom: string | null; recordsTo: string | null }) => (r.recordsFrom && r.recordsTo ? { from: r.recordsFrom, to: r.recordsTo } : null);
+
 async function localeOf(tx: Tx, userId: string) {
   const [p] = await tx.select({ locale: userProfiles.locale }).from(userProfiles).where(eq(userProfiles.userId, userId));
   return p?.locale === 'en' ? 'en' : 'ar';
@@ -103,6 +105,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
       providerType: r.providerType as ClinicianRole,
       aiAllowed: r.aiAllowed,
       woundsAllowed: r.woundsAllowed,
+      records: period(r),
       status: r.status === 'ACTIVE' && Date.parse(r.expiresAt) <= now ? 'EXPIRED' : (r.status as CareShare['status']),
       expiresAt: r.expiresAt,
       createdAt: r.createdAt,
@@ -113,7 +116,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
     const principal = await requirePrincipal(request);
     const b = parse(grantShareBody, request.body);
     const share = await inContext(request, principal, async (tx) => {
-      const id = (await tx.execute<{ id: string }>(sql`select app.care_share_grant(${b.patientId}::uuid, ${b.providerUserId}, ${b.days}, ${b.aiAllowed}) as id`)).rows[0]!.id;
+      const id = (await tx.execute<{ id: string }>(sql`select app.care_share_grant(${b.patientId}::uuid, ${b.providerUserId}, ${b.days}, ${b.aiAllowed}, ${b.records?.from ?? null}::date, ${b.records?.to ?? null}::date) as id`)).rows[0]!.id;
       const rows = await tx.select().from(careShares).where(eq(careShares.id, id));
       return shareDtos(rows, await localeOf(tx, principal.userId))[0]!;
     });
@@ -195,7 +198,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
       const out: ClinicianPatient[] = [];
       for (const r of rows) {
         const s = await patientSummary(tx, r.patientId);
-        out.push({ shareId: r.id, patientId: r.patientId, displayName: s.display_name, ageYears: ageInYears(s.date_of_birth), sex: s.sex, bloodType: s.blood_type === 'UNKNOWN' ? null : s.blood_type, governorate: s.governorate, isDemo: s.is_demo, aiAllowed: r.aiAllowed, woundsAllowed: r.woundsAllowed, expiresAt: r.expiresAt });
+        out.push({ shareId: r.id, patientId: r.patientId, displayName: s.display_name, ageYears: ageInYears(s.date_of_birth), sex: s.sex, bloodType: s.blood_type === 'UNKNOWN' ? null : s.blood_type, governorate: s.governorate, isDemo: s.is_demo, aiAllowed: r.aiAllowed, woundsAllowed: r.woundsAllowed, records: period(r), expiresAt: r.expiresAt });
       }
       return out;
     });
@@ -213,7 +216,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
         .where(and(eq(patientHealthEntries.patientId, id), eq(patientHealthEntries.status, 'ACTIVE')))
         .limit(200);
       const drafts = await tx.select().from(clinicalDrafts).where(and(eq(clinicalDrafts.patientId, id), eq(clinicalDrafts.authorUserId, principal.userId))).orderBy(desc(clinicalDrafts.createdAt)).limit(50);
-      const patient: ClinicianPatient = { shareId: share!.id, patientId: id, displayName: s.display_name, ageYears: ageInYears(s.date_of_birth), sex: s.sex, bloodType: s.blood_type === 'UNKNOWN' ? null : s.blood_type, governorate: s.governorate, isDemo: s.is_demo, aiAllowed: share!.aiAllowed, woundsAllowed: share!.woundsAllowed, expiresAt: share!.expiresAt };
+      const patient: ClinicianPatient = { shareId: share!.id, patientId: id, displayName: s.display_name, ageYears: ageInYears(s.date_of_birth), sex: s.sex, bloodType: s.blood_type === 'UNKNOWN' ? null : s.blood_type, governorate: s.governorate, isDemo: s.is_demo, aiAllowed: share!.aiAllowed, woundsAllowed: share!.woundsAllowed, records: period(share!), expiresAt: share!.expiresAt };
       await tx.execute(sql`select app.write_audit('clinician.record.viewed', 'patient', ${id}, ${id}::uuid, '{}'::jsonb)`);
       return { patient, entries, analytics: await buildAnalytics(tx, id, 90), drafts: drafts.filter((d) => d.status !== 'DISCARDED').map((d) => draftDto(d, null)) };
     });

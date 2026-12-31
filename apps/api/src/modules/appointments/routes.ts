@@ -1,5 +1,6 @@
 import {
   availabilityQuery,
+  BOOKING_DAYS_AHEAD,
   cancelAppointmentBody,
   coverageBody,
   createAppointmentBody,
@@ -18,6 +19,8 @@ import {
   type AppointmentStatus,
   type AvailabilityResponse,
   type BookingBlock,
+  type BookingCalendar,
+  type BookingDay,
   type BookingOption,
   type DoctorOffering,
   type OpsAppointment,
@@ -279,6 +282,20 @@ export async function appointmentRoutes(app: FastifyInstance) {
         sql`select starts_at::text, ends_at::text from app.provider_slots(${userId}, ${opt.durationMinutes}, ${from}::date, ${q.days})`,
       );
       return { ...base, bookable: true, blockedReason: null, slots: slots.rows.map((s) => ({ startsAt: iso(s.starts_at)!, endsAt: iso(s.ends_at)! })) };
+    });
+  });
+
+  /** The booking calendar: which days are free, full or not worked. Counts only, never who booked. */
+  app.get('/providers/:userId/calendar', async (request): Promise<BookingCalendar> => {
+    const principal = await requirePrincipal(request);
+    const { userId } = parse(z.object({ userId: z.string().min(1).max(64) }), request.params);
+    const q = parse(availabilityQuery.pick({ kind: true, offeringId: true, serviceId: true }), request.query);
+    return inContext(request, principal, async (tx) => {
+      const opt = (await bookingOptions(tx, userId)).find((o) => o.kind === q.kind && (q.kind === 'NURSE_HOME_VISIT' ? o.serviceId === q.serviceId : o.offeringId === q.offeringId));
+      if (!opt) throw notFound('Booking option');
+      if (!opt.bookable) return { timeZone: 'Africa/Cairo', bookable: false, blockedReason: opt.blockedReason, days: [] };
+      const r = await tx.execute<{ day: string; state: BookingDay['state']; free: number }>(sql`select day::text, state, free from app.provider_days(${userId}, ${opt.durationMinutes}, ${todayInCairo()}::date, ${BOOKING_DAYS_AHEAD})`);
+      return { timeZone: 'Africa/Cairo', bookable: true, blockedReason: null, days: r.rows };
     });
   });
 

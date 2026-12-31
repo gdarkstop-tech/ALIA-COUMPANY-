@@ -119,6 +119,35 @@ afterAll(async () => {
 });
 
 describe('availability: only real slots, in Cairo time', () => {
+  it('the calendar says which days have a free time, which are full and which are off', async () => {
+    const third = await approvedProvider('Calendar Booking', 'DOCTOR', [0, 1, 2, 3, 4, 5].map((weekday) => ({ weekday, startMinute: 9 * 60, endMinute: 10 * 60 })));
+    const o = await third.req({ method: 'PUT', url: '/v1/provider/me/offerings', body: { offerings: [{ kind: 'DOCTOR_CLINIC', durationMinutes: 30, pricePiasters: 45000, clinicAddressEn: '5 Makram Ebeid St', clinicAddressAr: '٥ شارع مكرم عبيد' }] } });
+    offering[third.userId] = o.json[0].id;
+    const calendar = async () => {
+      const r = await patient.req({ method: 'GET', url: `/v1/providers/${third.userId}/calendar?kind=DOCTOR_CLINIC&offeringId=${offering[third.userId]}` });
+      expect(r.status, JSON.stringify(r.json)).toBe(200);
+      return r.json as { days: { day: string; state: 'OPEN' | 'FULL' | 'OFF'; free: number }[] };
+    };
+    const before = (await calendar()).days;
+    expect(before).toHaveLength(60);
+    // Saturday is not a working day.
+    for (const d of before.slice(1)) expect(d, d.day).toMatchObject(new Date(`${d.day}T12:00:00Z`).getUTCDay() === 6 ? { state: 'OFF', free: 0 } : { state: 'OPEN', free: 2 });
+    const target = before.slice(3).find((d) => d.state === 'OPEN')!.day;
+    const day = (await slots(patient, third.userId, `kind=DOCTOR_CLINIC&offeringId=${offering[third.userId]}&from=${target}&days=1`)).slots;
+    expect(day).toHaveLength(2);
+    expect((await clinic(patient, third.userId, selfPatientId, day[0]!.startsAt)).status).toBe(201);
+    expect((await calendar()).days.find((d) => d.day === target)).toMatchObject({ state: 'OPEN', free: 1 });
+    expect((await clinic(other, third.userId, otherPatientId, day[1]!.startsAt)).status).toBe(201);
+    // Booked out: red in the app, and it says nothing about who booked.
+    const after = (await calendar()).days.find((d) => d.day === target)!;
+    expect(after).toEqual({ day: target, state: 'FULL', free: 0 });
+    // Time off is "no hours", not "fully booked".
+    const next = before.filter((d) => d.day > target && d.state === 'OPEN')[0]!.day;
+    const off = await third.req({ method: 'POST', url: '/v1/provider/me/time-off', body: { startsAt: `${next}T00:00:00.000Z`, endsAt: `${next}T21:00:00.000Z` } });
+    expect(off.status, JSON.stringify(off.json)).toBeLessThan(300);
+    expect((await calendar()).days.find((d) => d.day === next)).toMatchObject({ state: 'OFF', free: 0 });
+  });
+
   it('slots follow the published hours in Africa/Cairo, at least 2 hours ahead, stepped by the duration', async () => {
     const s = await slots(patient, doctor.userId, `kind=DOCTOR_CLINIC&offeringId=${offering[doctor.userId]}&days=7`);
     expect(s.bookable).toBe(true);

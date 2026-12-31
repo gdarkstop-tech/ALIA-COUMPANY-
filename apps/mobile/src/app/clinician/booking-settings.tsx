@@ -5,24 +5,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
+import { cairoInputToIso, todayInCairo } from '@/lib/day';
 import { useI18n } from '@/providers/i18n';
-import { Button, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, RollEnd, Rows, Screen, Section, Select, SlotStrip, Switch, Text, TextField, useToast } from '@/ui';
+import { Button, Chip, DateTimeField, ErrorState, Header, ListRow, LoadingScreen, Notice, RollEnd, Rows, Screen, Section, Select, SlotStrip, Switch, Text, TextField, useToast } from '@/ui';
 
 type Draft = { kind: DoctorOfferingKind; on: boolean; duration: number; price: string; addrAr: string; addrEn: string };
 const DURATIONS = [15, 20, 30, 45, 60, 90] as const;
-
-/** Cairo wall time "YYYY-MM-DD HH:MM" → ISO instant (Egypt is UTC+2, or UTC+3 in summer time). */
-function cairoInputToIso(v: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(v.trim());
-  if (!m) return null;
-  const [, y, mo, d, h, mi] = m.map(Number) as number[];
-  for (const offset of [2, 3]) {
-    const guess = new Date(Date.UTC(y!, mo! - 1, d!, h! - offset, mi!));
-    const back = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(guess).replace(',', '');
-    if (back === `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}`) return guess.toISOString();
-  }
-  return null;
-}
 
 export default function BookingSettings() {
   const { t, locale } = useI18n();
@@ -181,20 +169,25 @@ export default function BookingSettings() {
           <ListRow
             key={o.id}
             icon="moon"
-            title={`${cairoDay(o.startsAt, locale)} ${cairoTime(o.startsAt, locale)}`}
-            subtitle={`→ ${cairoDay(o.endsAt, locale)} ${cairoTime(o.endsAt, locale)}`}
+            title={t('booking.offFrom', { at: `${cairoDay(o.startsAt, locale)} ${cairoTime(o.startsAt, locale)}` })}
+            subtitle={t('booking.offTo', { at: `${cairoDay(o.endsAt, locale)} ${cairoTime(o.endsAt, locale)}` })}
             trailing={<Button label={t('common.remove')} variant="ghost" size="sm" fullWidth={false} onPress={() => removeOff.mutate(o.id)} />}
           />
         ))}
-        <TextField testID="time-off-from" label={t('booking.from')} value={from} onChangeText={setFrom} ltr placeholder="2026-12-24 09:00" />
-        <TextField testID="time-off-to" label={t('booking.to')} value={to} onChangeText={setTo} ltr placeholder="2026-12-26 21:00" />
+        <DateTimeField testID="time-off-from" label={t('booking.from')} value={from} onChange={setFrom} />
+        <DateTimeField testID="time-off-to" label={t('booking.to')} value={to} onChange={setTo} startAt={21 * 60} min={from.slice(0, 10) >= todayInCairo() ? from.slice(0, 10) : undefined} suggest={/^\d{4}-\d{2}-\d{2}/.test(from) ? from.slice(0, 10) : null} />
         <Text variant="caption" color="textTertiary">{t('booking.timesInCairo')}</Text>
         <Button
           testID="time-off-add"
           label={t('booking.addTimeOff')}
           variant="secondary"
           loading={addOff.isPending}
-          onPress={() => (cairoInputToIso(from) && cairoInputToIso(to) ? addOff.mutate() : setError(t('errors.invalidDate')))}
+          onPress={() => {
+            const [a, b] = [cairoInputToIso(from), cairoInputToIso(to)];
+            if (!a || !b) return setError(t('errors.invalidDate'));
+            if (a >= b) return setError(t('booking.offOrder'));
+            addOff.mutate();
+          }}
         />
       </Section>
       <RollEnd />

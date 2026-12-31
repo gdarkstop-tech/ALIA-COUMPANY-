@@ -13,6 +13,7 @@ import {
   productKnowledgePatchBody,
   type AiProductCard,
   type OfferedProduct,
+  type ProductAudience,
   type ProductDiscoveryMatch,
   type ProductKeywordAdmin,
   type ProductKnowledgeAdmin,
@@ -21,7 +22,7 @@ import {
   type ProductKnowledgeOverview,
   type ProductNameTerm,
 } from '@ghayarly/shared';
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
@@ -36,24 +37,26 @@ const iso = (v: string | null) => (v ? new Date(v).toISOString() : null);
 const itemDto = (v: typeof productKnowledgeVersions.$inferSelect): ProductKnowledgeItem => ({
   versionId: v.id,
   kind: v.kind as ProductKnowledgeKind,
+  audience: v.audience as ProductAudience | null,
   topic: v.topic,
   titleAr: v.titleAr,
   titleEn: v.titleEn,
   bodyAr: v.bodyAr,
   bodyEn: v.bodyEn,
+  evidenceReference: v.evidenceReference,
   version: v.version,
   approvedAt: iso(v.approvedAt)!,
 });
 
-/** Live approved statements of products the caller can see (RLS), in display order. */
-export async function liveKnowledge(tx: Tx, productIds: string[]): Promise<Map<string, ProductKnowledgeItem[]>> {
+/** Live approved statements of products the caller can see (RLS), for this reader and for everyone, in display order. */
+export async function liveKnowledge(tx: Tx, productIds: string[], reader: ProductAudience = 'PATIENT'): Promise<Map<string, ProductKnowledgeItem[]>> {
   const out = new Map<string, ProductKnowledgeItem[]>();
   if (!productIds.length) return out;
-  const ORDER: Record<string, number> = { INDICATION: 0, CONTRAINDICATION: 1, CLAIM: 2, FAQ: 3, EDUCATION: 4 };
+  const ORDER: Record<string, number> = { RECOMMENDATION: 0, INDICATION: 1, CONTRAINDICATION: 2, CLAIM: 3, FAQ: 4, EDUCATION: 5 };
   const rows = await tx
     .select()
     .from(productKnowledgeVersions)
-    .where(and(inArray(productKnowledgeVersions.productId, productIds), isNull(productKnowledgeVersions.supersededAt)))
+    .where(and(inArray(productKnowledgeVersions.productId, productIds), isNull(productKnowledgeVersions.supersededAt), or(isNull(productKnowledgeVersions.audience), eq(productKnowledgeVersions.audience, reader))))
     .orderBy(asc(productKnowledgeVersions.approvedAt));
   for (const v of rows.sort((a, b) => ORDER[a.kind]! - ORDER[b.kind]!)) out.set(v.productId, [...(out.get(v.productId) ?? []), itemDto(v)]);
   return out;
@@ -75,7 +78,7 @@ export async function discoverProducts(tx: Tx, message: string, locale: 'ar' | '
     const p = ps.find((x) => x.id === m.product_id);
     if (!p) continue;
     const ar = locale === 'ar';
-    const items = (knowledge.get(p.id) ?? []).filter((k) => k.kind !== 'EDUCATION');
+    const items = (knowledge.get(p.id) ?? []).filter((k) => k.kind !== 'EDUCATION' && k.kind !== 'RECOMMENDATION');
     // The matched indication first; FAQs are capped to keep the request small.
     const statements = [...items.filter((k) => k.versionId === m.indication_version_id), ...items.filter((k) => k.versionId !== m.indication_version_id && k.kind !== 'FAQ'), ...items.filter((k) => k.kind === 'FAQ').slice(0, 3)].map((k) => ({
       kind: k.kind,
@@ -130,6 +133,7 @@ async function entryDtos(tx: Tx, rows: (typeof productKnowledge.$inferSelect)[],
       id: e.id,
       productId: e.productId,
       kind: e.kind as ProductKnowledgeKind,
+      audience: e.audience as ProductAudience | null,
       topic: e.topic,
       titleAr: e.titleAr,
       titleEn: e.titleEn,
@@ -211,7 +215,7 @@ export async function productKnowledgeRoutes(app: FastifyInstance) {
     const principal = await requirePermission(request, 'catalog.tetrasol.manage');
     const b = parse(productKnowledgeBody, request.body);
     const dto = await inContext(request, principal, async (tx) => {
-      const [e] = await tx.insert(productKnowledge).values({ ...b, topic: b.topic ?? null }).returning();
+      const [e] = await tx.insert(productKnowledge).values({ ...b, topic: b.topic ?? null, audience: b.audience ?? null }).returning();
       return (await entryDtos(tx, [e!], principal.userId))[0]!;
     });
     return reply.status(201).send(dto);

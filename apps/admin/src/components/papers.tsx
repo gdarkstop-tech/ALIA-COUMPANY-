@@ -10,14 +10,18 @@ import { formatDateTime } from './Shell';
 const TONE: Record<CheckLevel, string> = { OK: 'success', LOOK: 'warning', ALERT: 'danger' };
 const fileUrl = (id: string) => apiPath(`/v1/provider-files/${id}`);
 
-/** One picture of an application. It opens large, never leaves the console's origin, and every view is audited by the server. */
-export function PaperPicture({ id, name, caption }: { id: string; name: string; caption: string }) {
+/**
+ * One picture of an application. It opens large, never leaves the console's origin, and every view of a paper is audited
+ * by the server. `profile`: the picture patients see, which is not a paper.
+ */
+export function PaperPicture({ id, name, caption, profile }: { id: string; name: string; caption: string; profile?: boolean }) {
+  const src = profile ? apiPath(`/v1/profile-photos/${id}`) : fileUrl(id);
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <figure className="paper">
       <button type="button" className="paper-open" aria-label={t('papers.enlarge', { name })} onClick={() => dialog.current?.showModal()} data-testid="paper-picture">
-        <img src={fileUrl(id)} alt="" />
+        <img src={src} alt="" />
       </button>
       <figcaption className="subtle">{caption}</figcaption>
       <dialog ref={dialog} className="paper-dialog" aria-label={name} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
@@ -25,7 +29,7 @@ export function PaperPicture({ id, name, caption }: { id: string; name: string; 
           <strong>{name}</strong>
           <button type="button" className="btn btn-sm btn-secondary" onClick={() => dialog.current?.close()}>{t('papers.close')}</button>
         </div>
-        <img src={fileUrl(id)} alt={name} loading="lazy" />
+        <img src={src} alt={name} loading="lazy" />
       </dialog>
     </figure>
   );

@@ -17,7 +17,7 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   });
 
-  test('J2 — a doctor sets and removes a photo, opens the store, and is told what "care for me" does', async ({ page }) => {
+  test('J2 — a doctor changes the photo but cannot take it away, opens the store, and is told what "care for me" does', async ({ page }) => {
     test.setTimeout(120_000);
     await signInMobile(page, DOCTOR);
     await expect(byId(page, 'clinician-dashboard')).toBeVisible();
@@ -38,8 +38,10 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     await byId(page, 'photo-pick').click();
     await (await second).setFiles({ name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is not a picture') });
     await expect(byId(page, 'photo-error')).toBeVisible();
-    await byId(page, 'photo-remove').click();
-    await expect(byId(page, 'toast')).toContainText('Photo removed');
+    // Patients choose a doctor by face: it can be changed, not taken away.
+    await expect(byId(page, 'photo-remove')).toHaveCount(0);
+    await byId(page, 'sheet-close').click();
+    await expect(byId(page, 'photo-sheet')).toBeHidden();
 
     await byId(page, 'care-for-me').click();
     await expect(byId(page, 'care-for-me-sheet')).toBeVisible();
@@ -51,6 +53,21 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     await expect(byId(page, 'ads-STORE')).toBeVisible();
     await expect(byId(page, 'ads-STORE')).toContainText('Ad');
     await shot(page, 'J02-doctor-store');
+  });
+
+  test('J2b — a patient can take the photo away again', async ({ page }) => {
+    await signInMobile(page, PATIENT);
+    await expect(byId(page, 'patient-home')).toBeVisible();
+    await byId(page, 'tab-me').click();
+    await byId(page, 'edit-photo').click();
+    const picture = await syntheticJpeg(page, 200);
+    const chooser = page.waitForEvent('filechooser');
+    await byId(page, 'photo-pick').click();
+    await (await chooser).setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: picture });
+    await expect(byId(page, 'toast')).toContainText('Photo saved');
+    await byId(page, 'edit-photo').click();
+    await byId(page, 'photo-remove').click();
+    await expect(byId(page, 'toast')).toContainText('Photo removed');
   });
 
   test('J3 — the patient reviews a finished visit, the nurse reports it, the team hides it with a reason', async ({ page, browser }) => {

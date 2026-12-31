@@ -26,6 +26,7 @@ test('Flow C — nurse services, availability and net earnings', async ({ page }
   // Change availability: back on the home screen.
   await page.goBack();
   await byId(page, 'open-availability').click();
+  await byId(page, 'availability-tabs-STATUS').click();
   await byId(page, 'status-AVAILABLE_NOW').click();
   await expect(byId(page, 'status-AVAILABLE_NOW')).toHaveAttribute('aria-checked', 'true');
   await shot(page, 'C03-nurse-availability');

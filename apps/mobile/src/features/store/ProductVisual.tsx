@@ -12,10 +12,10 @@ export const productImageUri = (imageId: string) => `${API_URL}/v1/store/images/
  * otherwise a piece of gauze carrying the brand's official logo — never something that looks like a
  * real packaging shot.
  */
-export function ProductVisual({ height = 120, radius = radii.lg, demo, imageId, alt, brand = COMMERCE_BRAND }: { height?: number; radius?: number; demo?: boolean; imageId?: string | null; alt?: string; brand?: string }) {
+export function ProductVisual({ height = 120, maxWidth, radius = radii.lg, demo, imageId, alt, brand = COMMERCE_BRAND }: { height?: number; maxWidth?: number; radius?: number; demo?: boolean; imageId?: string | null; alt?: string; brand?: string }) {
   const { t } = useI18n();
   return (
-    <View style={{ width: '100%', height, borderRadius: radius, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
+    <View style={{ width: '100%', maxWidth, alignSelf: 'center', height, borderRadius: radius, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
       {imageId ? (
         <Image source={{ uri: productImageUri(imageId) }} accessibilityLabel={alt} accessible={Boolean(alt)} resizeMode="cover" style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, width: '100%', height: '100%' }} />
       ) : (

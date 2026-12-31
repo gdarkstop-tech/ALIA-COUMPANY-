@@ -62,7 +62,7 @@ export const promotionPatchBody = promotionFields
 export type PromotionPatchBody = z.infer<typeof promotionPatchBody>;
 
 export type PromotionProvider = { userId: string; displayNameAr: string; displayNameEn: string; photoId: string | null; providerType: 'DOCTOR' | 'NURSE' };
-export type PromotionProduct = { slug: string; nameAr: string; nameEn: string; imageId: string | null };
+export type PromotionProduct = { slug: string; nameAr: string; nameEn: string; imageId: string | null; /** Lowest price on sale now, never typed into the ad. */ fromPricePiasters: number | null };
 
 /** What a user sees. The title is always filled in (own title, or the name of the clinician or product). */
 export type Promotion = {

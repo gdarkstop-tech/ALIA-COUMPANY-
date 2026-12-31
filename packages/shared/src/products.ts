@@ -9,7 +9,10 @@ import { z } from 'zod';
  * a company product it was not given, or that makes a claim about a product (cure, guarantee, best,
  * no side effects, a discount…) that is not in that product's approved text.
  */
-export const PRODUCT_KNOWLEDGE_KINDS = ['INDICATION', 'CLAIM', 'CONTRAINDICATION', 'FAQ', 'EDUCATION'] as const;
+export const PRODUCT_KNOWLEDGE_KINDS = ['RECOMMENDATION', 'INDICATION', 'CLAIM', 'CONTRAINDICATION', 'FAQ', 'EDUCATION'] as const;
+/** Who a statement is written for; null is everyone. A patient never gets the doctors' text by accident: the server chooses. */
+export const PRODUCT_AUDIENCES = ['PATIENT', 'DOCTOR', 'NURSE'] as const;
+export type ProductAudience = (typeof PRODUCT_AUDIENCES)[number];
 export type ProductKnowledgeKind = (typeof PRODUCT_KNOWLEDGE_KINDS)[number];
 export const PRODUCT_KEYWORD_VARIANTS = ['KEYWORD', 'SYNONYM', 'MISSPELLING'] as const;
 export type ProductKeywordVariant = (typeof PRODUCT_KEYWORD_VARIANTS)[number];
@@ -82,6 +85,7 @@ export function checkProductAnswer(answer: string, offered: OfferedProduct[], te
 // ---------------------------------------------------------------- API contracts
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60);
 const knowledgeFields = {
+  audience: z.enum(PRODUCT_AUDIENCES).nullable().optional(),
   topic: slug.nullable().optional(),
   titleAr: z.string().trim().min(2).max(200),
   titleEn: z.string().trim().min(2).max(200),
@@ -93,6 +97,7 @@ export const productKnowledgeBody = z
   .object({ productId: z.string().uuid(), kind: z.enum(PRODUCT_KNOWLEDGE_KINDS), ...knowledgeFields })
   .refine((b) => b.kind !== 'INDICATION' || !!b.topic, { message: 'An indication needs a topic', path: ['topic'] });
 export const productKnowledgePatchBody = z.object({
+  audience: knowledgeFields.audience,
   topic: knowledgeFields.topic,
   titleAr: knowledgeFields.titleAr.optional(),
   titleEn: knowledgeFields.titleEn.optional(),
@@ -113,11 +118,14 @@ export type ProductKnowledgeStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'RETIR
 export type ProductKnowledgeItem = {
   versionId: string;
   kind: ProductKnowledgeKind;
+  audience: ProductAudience | null;
   topic: string | null;
   titleAr: string;
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
+  /** What the statement rests on: shown under it. */
+  evidenceReference: string;
   version: number;
   approvedAt: string;
 };
@@ -125,6 +133,7 @@ export type ProductKnowledgeAdmin = {
   id: string;
   productId: string;
   kind: ProductKnowledgeKind;
+  audience: ProductAudience | null;
   topic: string | null;
   titleAr: string;
   titleEn: string;

@@ -122,7 +122,17 @@ export function checkClinicalDraft(docType: ClinicalDocType, text: string, notes
 }
 
 // ---------------------------------------------------------------- API contracts
-export const grantShareBody = z.object({ patientId: z.string().uuid(), providerUserId: z.string().min(1).max(64), days: z.union([z.literal(7), z.literal(30), z.literal(90)]), aiAllowed: z.boolean().default(false) });
+export const grantShareBody = z
+  .object({
+    patientId: z.string().uuid(),
+    providerUserId: z.string().min(1).max(64),
+    /** How long the clinician may read. */
+    days: z.union([z.literal(7), z.literal(30), z.literal(90)]),
+    aiAllowed: z.boolean().default(false),
+    /** The days of the record that are shared (Cairo). Left out: everything. */
+    records: z.object({ from: z.iso.date(), to: z.iso.date() }).refine((r) => r.from <= r.to, 'from is after to').nullish(),
+  });
+export type GrantShareBody = z.input<typeof grantShareBody>;
 export const createDraftBody = z.object({ docType: z.enum(CLINICAL_DOC_TYPES), notes: z.string().trim().min(10).max(6000) });
 export const updateDraftBody = z.object({ action: z.enum(['SAVE', 'SIGN', 'DISCARD']), content: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional() });
 
@@ -135,6 +145,8 @@ export type CareShare = {
   aiAllowed: boolean;
   /** Wound photos and wound records are included only when turned on for this share (ADR 0015). */
   woundsAllowed: boolean;
+  /** The days that are shared; null = everything. */
+  records: { from: string; to: string } | null;
   status: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
   expiresAt: string;
   createdAt: string;
@@ -150,6 +162,7 @@ export type ClinicianPatient = {
   isDemo: boolean;
   aiAllowed: boolean;
   woundsAllowed: boolean;
+  records: { from: string; to: string } | null;
   expiresAt: string;
 };
 export type ClinicalDraft = {

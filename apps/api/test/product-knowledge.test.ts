@@ -142,6 +142,50 @@ afterAll(async () => {
   await app.close();
 });
 
+describe('text written for its reader', () => {
+  it('patients, doctors and nurses each get their own text, only when we know who they are', async () => {
+    const p = await liveProduct('who');
+    const say = (kind: string, audience: string | null, titleEn: string) => liveEntry({ productId: p.id, kind, audience, titleAr: 'نص', titleEn, bodyAr: 'نص تجربة', bodyEn: 'Test text', evidenceReference: 'Test trial, doi 10.0/test' });
+    await say('RECOMMENDATION', null, 'Everyone');
+    await say('CLAIM', 'PATIENT', 'Patients');
+    await say('CLAIM', 'DOCTOR', 'Doctors');
+    await say('EDUCATION', 'NURSE', 'Nurses');
+    const seen = async (c: Client) => ((await c.req({ method: 'GET', url: `/v1/store/products/${p.slug}` })).json.knowledge as { titleEn: string; evidenceReference: string }[]).map((k) => k.titleEn);
+
+    const patient = await signUp(app, { role: 'PATIENT' });
+    expect(await seen(patient)).toEqual(['Everyone', 'Patients']);
+    const clinician = async (type: 'DOCTOR' | 'NURSE') => {
+      const c = await signUp(app, { role: type });
+      const profile = { providerType: type, displayNameAr: 'قارئ', displayNameEn: 'Reader', gender: 'FEMALE', yearsExperience: 5, governorate: 'CAIRO', city: 'Nasr City', ...(type === 'DOCTOR' ? { specialty: 'DERMATOLOGY' } : {}) };
+      expect((await c.req({ method: 'PUT', url: '/v1/provider/me', body: profile })).status).toBe(200);
+      return c;
+    };
+    const doctor = await clinician('DOCTOR');
+    // Saying "I am a doctor" is not enough: the text for doctors comes with the approval.
+    expect(await seen(doctor)).toEqual(['Everyone', 'Patients']);
+    const nurse = await clinician('NURSE');
+    await owner.query("update app.provider_profiles set verification_status = 'APPROVED', verified_at = now() where user_id = any($1)", [[doctor.userId, nurse.userId]]);
+    expect(await seen(doctor)).toEqual(['Everyone', 'Doctors']);
+    expect(await seen(nurse)).toEqual(['Everyone', 'Nurses']);
+    const page = (await patient.req({ method: 'GET', url: `/v1/store/products/${p.slug}` })).json;
+    expect(page.knowledge[0]).toMatchObject({ kind: 'RECOMMENDATION', audience: null, evidenceReference: 'Test trial, doi 10.0/test' });
+    expect(page.brandUrl).toBe('https://tetrasolusa.com');
+
+    // The assistant speaks to patients: it never receives the clinicians' text.
+    const all = (await reviewer.req({ method: 'GET', url: `/v1/admin/product-knowledge/products/${p.id}` })).json.entries as { audience: string | null }[];
+    expect(all.map((e) => e.audience).sort()).toEqual(['DOCTOR', 'NURSE', 'PATIENT', null].sort());
+  });
+
+  it('a changed reader is a changed text: approved again before it is live', async () => {
+    const p = await liveProduct('aud');
+    const id = await liveEntry({ productId: p.id, kind: 'CLAIM', audience: 'DOCTOR', titleAr: 'نص', titleEn: 'For doctors', bodyAr: 'نص تجربة', bodyEn: 'Test text', evidenceReference: 'Test reference' });
+    const edited = await commerce.req({ method: 'PATCH', url: `/v1/admin/product-knowledge/entries/${id}`, body: { audience: 'PATIENT' } });
+    expect(edited.json).toMatchObject({ status: 'DRAFT', audience: 'PATIENT', live: { version: 1 } });
+    const patient = await signUp(app, { role: 'PATIENT' });
+    expect((await patient.req({ method: 'GET', url: `/v1/store/products/${p.slug}` })).json.knowledge).toEqual([]);
+  });
+});
+
 describe('approval workflow', () => {
   it('only a clinical reviewer who did not write it approves; commercial staff and admins cannot; versions are immutable', async () => {
     const p = await liveProduct('wf');

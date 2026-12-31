@@ -9,6 +9,7 @@ import { ProfileSwitcher } from '@/features/patient/ProfileSwitcher';
 import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
+import { dayRange } from '@/lib/day';
 import { useI18n } from '@/providers/i18n';
 import { Badge, Button, Card, Checkbox, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, SewnPads, Text, type Tone } from '@/ui';
 import { woundErrorKey } from '@/features/wounds/hooks';
@@ -42,6 +43,7 @@ export default function Shares() {
                   <Badge label={t(`shares.status_${s.status}`)} tone={STATUS_TONE[s.status]} />
                 </View>
                 <Text variant="caption" color="textSecondary">{t('shares.shared', { date: formatDate(s.expiresAt, locale) })}</Text>
+                <Text variant="caption" color="textSecondary">{s.records ? t('shares.onlyDays', { days: dayRange(s.records, locale) }) : t('shares.wholeRecord')}</Text>
                 {s.aiAllowed ? <Badge label={t('shares.aiOn')} tone="accent" icon="message-circle-question-mark" /> : null}
                 {s.status === 'ACTIVE' ? (
                   <Checkbox

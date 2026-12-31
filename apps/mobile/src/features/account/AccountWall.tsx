@@ -47,7 +47,8 @@ function PhotoMark() {
   );
 }
 
-function PhotoSheet({ me, visible, onClose }: { me: MeResponse | undefined; visible: boolean; onClose: () => void }) {
+/** Adds, changes or removes the picture. A doctor or a nurse can only change it: patients always see who comes (ADR 0034). */
+export function PhotoSheet({ me, visible, onClose }: { me: MeResponse | undefined; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const toast = useToast();
@@ -72,14 +73,15 @@ function PhotoSheet({ me, visible, onClose }: { me: MeResponse | undefined; visi
   const remove = useMutation({ mutationFn: () => api.me.removePhoto(), onSuccess: () => done('me.photoRemoved'), onError: failed });
   const busy = save.isPending || remove.isPending;
   const role = activeExperience(me);
+  const clinician = role === 'DOCTOR' || role === 'NURSE';
   return (
     <Sheet visible={visible} onClose={onClose} title={t('me.photo')} testID="photo-sheet">
-      <Text variant="callout" color="textSecondary">{t(role === 'DOCTOR' || role === 'NURSE' ? 'me.photoHintProvider' : 'me.photoHintPatient')}</Text>
+      <Text variant="callout" color="textSecondary">{t(clinician ? 'me.photoHintProvider' : 'me.photoHintPatient')}</Text>
       {error ? <Notice tone="danger" body={error} testID="photo-error" /> : null}
       {canPickPhoto() ? (
         <Rows>
           <ListRow testID="photo-pick" icon="image" title={t(me?.profile.photoId ? 'me.photoChange' : 'me.photoAdd')} onPress={() => !busy && save.mutate()} />
-          {me?.profile.photoId ? <ListRow testID="photo-remove" icon="trash-2" danger title={t('me.photoRemove')} onPress={() => !busy && remove.mutate()} chevron={false} /> : null}
+          {me?.profile.photoId && !clinician ? <ListRow testID="photo-remove" icon="trash-2" danger title={t('me.photoRemove')} onPress={() => !busy && remove.mutate()} chevron={false} /> : null}
         </Rows>
       ) : (
         <Notice tone="info" body={t('me.photoUnavailable')} />

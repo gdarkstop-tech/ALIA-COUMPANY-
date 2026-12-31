@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
+import { TETRASOL_ADS } from './seed-tetrasol';
 
 /**
  * Synthetic reviews and ads for the demo directory. Every row is flagged `is_demo`, so the app says "demo" on each of
@@ -44,8 +45,8 @@ const REVIEWS: Record<string, DemoReview[]> = {
 type DemoAd = { placement: string; kind: 'PROVIDER' | 'PRODUCT' | 'PAGE'; target: string; title?: [ar: string, en: string]; body: [ar: string, en: string]; priority: number };
 const ADS: DemoAd[] = [
   { placement: 'PATIENT_HOME', kind: 'PROVIDER', target: 'provider-d1', body: ['متابعة الجروح المزمنة، ومواعيد مسائية في العيادة.', 'Chronic wound follow-up, with evening appointments.'], priority: 30 },
-  { placement: 'PATIENT_HOME', kind: 'PAGE', target: 'STORE', title: ['مستلزمات الغيار حتى بابك', 'Dressing supplies to your door'], body: ['تصفّح متجر TetraSol، من Alia Group.', 'Browse the TetraSol store, by Alia Group.'], priority: 20 },
-  { placement: 'STORE', kind: 'PRODUCT', target: 'demo-tetrasol-placeholder-a', title: ['عنصر تجريبي في الواجهة', 'Demo item in the window'], body: ['مثال لمكان الإعلان في المتجر. ليس منتجًا حقيقيًا.', 'Shows where a store ad appears. Not a real product.'], priority: 20 },
+  { placement: 'PATIENT_HOME', kind: 'PRODUCT', target: 'demo-tetrasol-gel', body: TETRASOL_ADS.gel, priority: 20 },
+  { placement: 'STORE', kind: 'PRODUCT', target: 'demo-tetrasol-spray', body: TETRASOL_ADS.spray, priority: 20 },
   { placement: 'CARE', kind: 'PROVIDER', target: 'provider-n1', body: ['زيارات منزلية للغيار في مدينة نصر وما حولها.', 'Home dressing visits in and around Nasr City.'], priority: 20 },
   { placement: 'CARE', kind: 'PROVIDER', target: 'provider-d5', body: ['رعاية كبار السن في البيت.', 'Care for older people at home.'], priority: 10 },
 ];

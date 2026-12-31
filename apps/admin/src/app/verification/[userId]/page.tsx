@@ -178,6 +178,14 @@ export default function SubmissionReview() {
                     </div>
                   </div>
                 ) : <p className="subtle">{t('papers.selfieDeleted')}</p>}
+                <div className="row" style={{ alignItems: 'flex-start', gap: 20 }} data-testid="profile-photo">
+                  {review.photoId ? (
+                    <>
+                      <div style={{ width: 220 }}><PaperPicture profile id={review.photoId} name={t('papers.profilePhoto')} caption={t('papers.profilePhoto')} /></div>
+                      <p className="subtle" style={{ flex: 1, minWidth: 200 }}>{t('papers.profilePhotoHint')}</p>
+                    </>
+                  ) : <div className="notice warning">{t('papers.profilePhotoMissing')}</div>}
+                </div>
               </div>
             ) : null}
           </div>

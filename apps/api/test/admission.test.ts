@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fileSignals, processPaper } from '../src/lib/paper-images';
 import { runPaperPurge } from '../src/modules/admission/routes';
 import { createTestServer, grantRole, makeInvite, ORIGIN, ownerPool, PASSWORD, signUp, type Client } from './helpers';
-import { approvePapers, imageBody, picture, putPicture, sendSelfie } from './paper-fixtures';
+import { approvePapers, imageBody, picture, putPicture, sendPhoto, sendSelfie } from './paper-fixtures';
 import { testJpeg, withSegments } from './wound-fixtures';
 
 /** Joining as a doctor or a nurse (migration 0038, ADR 0031), including the ways someone could try to get around it. */
@@ -67,6 +67,7 @@ async function apply(type: 'DOCTOR' | 'NURSE', o: { id?: string; licence?: strin
     for (const r of await Promise.all((kind === 'NATIONAL_ID' ? ['FRONT', 'BACK'] : ['FRONT']).map((part) => putPicture(c, id, part)))) expect(r.status).toBe(200);
   }
   await sendSelfie(c);
+  await sendPhoto(c);
   if (o.submit !== false) expect((await c.req({ method: 'POST', url: '/v1/provider/me/submit', body: { declaration: true } })).status).toBe(200);
   return c;
 }
@@ -210,7 +211,7 @@ describe('the application', () => {
     expect((await submit()).json.error.code).toBe('REQUIRED_CREDENTIALS_MISSING');
     for (const kind of KINDS.NURSE) await c.req({ method: 'POST', url: '/v1/provider/me/credentials', body: { kind, issuer: 'Test', identifier: kind === 'NATIONAL_ID' ? nationalId() : `L-${++serial}` } });
     const missing = await submit();
-    expect([missing.json.error.code, missing.json.error.details.detail]).toEqual(['PAPERS_MISSING', 'NATIONAL_ID:BACK,NATIONAL_ID:FRONT,NURSING_LICENSE:FRONT,SELFIE']);
+    expect([missing.json.error.code, missing.json.error.details.detail]).toEqual(['PAPERS_MISSING', 'NATIONAL_ID:BACK,NATIONAL_ID:FRONT,NURSING_LICENSE:FRONT,SELFIE,PHOTO']);
     const m = await mine(c);
     expect(m.canSubmit).toBe(false);
     const [id, licence] = [m.credentials.find((x) => x.kind === 'NATIONAL_ID')!.id, m.credentials.find((x) => x.kind === 'NURSING_LICENSE')!.id];
@@ -218,6 +219,8 @@ describe('the application', () => {
     await putPicture(c, id, 'BACK');
     expect((await putPicture(c, licence, 'BACK')).status).toBe(422);
     await putPicture(c, licence, 'FRONT');
+    expect((await mine(c)).missingPapers).toEqual(['SELFIE', 'PHOTO']);
+    await sendPhoto(c);
     expect((await mine(c)).missingPapers).toEqual(['SELFIE']);
     // No number asked for → no picture accepted.
     const old = await c.req({ method: 'PUT', url: '/v1/provider/me/selfie', body: imageBody(picture()) });
@@ -329,6 +332,37 @@ describe('the decision', () => {
     // An applicant cannot decide about themselves, whatever they send.
     await expect(as(other.userId, (q) => q("update app.provider_profiles set verification_status = 'APPROVED' where user_id = $1", [other.userId]))).rejects.toThrow(/INVALID_VERIFICATION_TRANSITION/);
     await expect(as(other.userId, (q) => q("update app.provider_credentials set status = 'APPROVED' where provider_user_id = $1", [other.userId]))).rejects.toThrow(/SUBMISSION_LOCKED|NOT_ALLOWED|APPROVED_CREDENTIAL_LOCKED/);
+  });
+
+  it('nobody is approved without the picture patients see, and it can be changed but not taken away', async () => {
+    const c = await apply('NURSE');
+    const reviewer = (await detail(c.userId)).review;
+    expect(reviewer.photoId).toMatch(/^[0-9a-f-]{36}$/);
+    // The reviewer sees it before the approval; another account does not.
+    const photo = async (who: Client, id: string) => (await app.inject({ method: 'GET', url: `/v1/profile-photos/${id}`, headers: { cookie: who.cookie } })).statusCode;
+    expect(await photo(admin, reviewer.photoId)).toBe(200);
+    const stranger = await signUp(app, { role: 'PATIENT' });
+    expect(await photo(stranger, reviewer.photoId)).toBe(404);
+    // While the application is with us it can be changed, not removed.
+    const remove = () => c.req({ method: 'DELETE', url: '/v1/me/photo' });
+    expect((await remove()).json.error.code).toBe('PHOTO_REQUIRED');
+    await sendPhoto(c);
+    // Gone in some other way: the approval is refused, whatever the console shows.
+    const saved = (await owner.query('delete from app.profile_photos where user_id = $1 returning *', [c.userId])).rows[0];
+    const refused = await decideAll(c.userId);
+    expect([refused.json.error.code, refused.json.error.details.detail]).toEqual(['PAPERS_MISSING', 'PHOTO']);
+    await owner.query('insert into app.profile_photos (user_id, bytes, sha256, side) values ($1, $2, $3, $4)', [c.userId, saved.bytes, saved.sha256, saved.side]);
+    const ok = await admin.req({ method: 'POST', url: `/v1/admin/providers/${c.userId}/decision`, body: { decision: 'APPROVE' } });
+    expect(ok.json.status).toBe('APPROVED');
+    const now = (await detail(c.userId)).review.photoId;
+    expect(await photo(stranger, now)).toBe(200);
+    expect((await remove()).json.error.code).toBe('PHOTO_REQUIRED');
+    // Leaving altogether takes the picture along.
+    await owner.query("insert into app.account_deletions (user_id, method, status, summary) values ($1, 'IN_APP', 'COMPLETED', '{}')", [c.userId]);
+    expect((await owner.query('select 1 from app.profile_photos where user_id = $1', [c.userId])).rowCount).toBe(0);
+    // A patient may still take their own away.
+    await sendPhoto(stranger);
+    expect((await stranger.req({ method: 'DELETE', url: '/v1/me/photo' })).status).toBe(200);
   });
 
   it('one ID card and one licence number belong to one person, however they are written', async () => {

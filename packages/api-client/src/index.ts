@@ -34,6 +34,8 @@ import type {
   Appointment,
   AvailabilityQuery,
   AvailabilityResponse,
+  BookingCalendar,
+  GrantShareBody,
   CoverageBody,
   CreateAppointmentBody,
   DoctorOffering,
@@ -335,6 +337,8 @@ export function createApiClient(options: ApiClientOptions) {
       get: (userId: string) => get<ProviderDetail>(`/v1/providers/${encodeURIComponent(userId)}`),
       reviews: (userId: string, q: ReviewsQuery = {}) => get<ReviewPage>(`/v1/providers/${encodeURIComponent(userId)}/reviews`, q),
       availability: (userId: string, q: AvailabilityQuery) => get<AvailabilityResponse>(`/v1/providers/${encodeURIComponent(userId)}/availability`, q as Record<string, string | number | undefined>),
+      /** Every day that can be booked ahead: free, full or not worked. */
+      calendar: (userId: string, q: Pick<AvailabilityQuery, 'kind' | 'offeringId' | 'serviceId'>) => get<BookingCalendar>(`/v1/providers/${encodeURIComponent(userId)}/calendar`, q as Record<string, string | undefined>),
     },
     appointments: {
       list: (q: { scope?: 'upcoming' | 'past' | 'all'; patientId?: string } = {}) => get<Appointment[]>('/v1/appointments', q),
@@ -484,7 +488,7 @@ export function createApiClient(options: ApiClientOptions) {
     },
     /** Sharing a profile's record with a verified clinician, and the notes they sign. */
     shares: {
-      grant: (body: { patientId: string; providerUserId: string; days: 7 | 30 | 90; aiAllowed: boolean }) => post<CareShare>('/v1/care-shares', body),
+      grant: (body: GrantShareBody) => post<CareShare>('/v1/care-shares', body),
       list: (patientId: string) => get<CareShare[]>(`/v1/patients/${patientId}/care-shares`),
       revoke: (id: string) => post<{ ok: true }>(`/v1/care-shares/${id}/revoke`),
       /** Wound photos are a separate choice per share (off unless turned on). */

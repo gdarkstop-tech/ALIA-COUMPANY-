@@ -29,7 +29,7 @@ test.describe('Flow H — slow and interrupted internet', () => {
   test('H2 — a write whose answer is lost is sent once and the screen tells the truth', async ({ page }) => {
     await signInMobile(page, 'patient.demo@demo.ghayarly.test');
     await expect(byId(page, 'patient-home')).toBeVisible();
-    await page.goto('/patient/product/demo-tetrasol-placeholder-a');
+    await page.goto('/patient/product/demo-tetrasol-gel');
     await expect(byId(page, 'product-detail')).toBeVisible();
     // The server carries the request out, then the connection drops before the answer arrives.
     let sent = 0;
@@ -49,7 +49,7 @@ test.describe('Flow H — slow and interrupted internet', () => {
     await page.unrouteAll();
     // The real state is one tap away: the cart holds the item exactly as the server saved it.
     await page.goto('/patient/cart');
-    await expect(byId(page, 'cart-line-demo-tetrasol-placeholder-a')).toBeVisible();
+    await expect(byId(page, 'cart-line-demo-tetrasol-gel')).toBeVisible();
   });
 
   test('H3 — the app stays usable on a slow mobile connection', async ({ page, context }) => {

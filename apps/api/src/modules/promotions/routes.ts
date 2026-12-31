@@ -48,7 +48,7 @@ type Row = {
   slug: string | null;
   product_ar: string | null;
   product_en: string | null;
-  image_id: string | null;
+  image_id: string | null; product_price: number | null;
   target_ok: boolean;
 };
 
@@ -63,12 +63,13 @@ async function load(tx: Tx, where: SQL, order: SQL, limit: number): Promise<Row[
     await tx.execute<Row>(sql`
       select m.id, m.placement, m.kind, m.page, m.title_ar, m.title_en, m.body_ar, m.body_en, m.priority, m.starts_at::text, m.ends_at::text, m.active, m.approved_at::text, m.is_demo,
              m.provider_user_id, m.product_id, p.provider_type, p.display_name_ar as provider_ar, p.display_name_en as provider_en, ph.id as photo_id,
-             g.slug, g.name_ar as product_ar, g.name_en as product_en, i.id as image_id, coalesce(${TARGET_OK}, false) as target_ok
+             g.slug, g.name_ar as product_ar, g.name_en as product_en, i.id as image_id, v.price as product_price, coalesce(${TARGET_OK}, false) as target_ok
       from app.promotions m
       left join app.provider_profiles p on p.user_id = m.provider_user_id
       left join app.profile_photos ph on ph.user_id = p.user_id
       left join app.products g on g.id = m.product_id
       left join lateral (select x.id from app.product_images x where x.product_id = g.id order by x.sort_order, x.created_at limit 1) i on true
+      left join lateral (select min(y.price_piasters) as price from app.product_variants y where y.product_id = g.id and y.active and y.stock_status <> 'OUT_OF_STOCK') v on true
       where ${where} order by ${order} limit ${limit}`)
   ).rows;
 }
@@ -81,7 +82,7 @@ const toPromotion = (r: Row): Promotion => ({
   bodyAr: r.body_ar,
   bodyEn: r.body_en,
   provider: r.provider_user_id && r.provider_ar ? { userId: r.provider_user_id, displayNameAr: r.provider_ar, displayNameEn: r.provider_en!, photoId: r.photo_id, providerType: r.provider_type! } : null,
-  product: r.slug ? { slug: r.slug, nameAr: r.product_ar!, nameEn: r.product_en!, imageId: r.image_id } : null,
+  product: r.slug ? { slug: r.slug, nameAr: r.product_ar!, nameEn: r.product_en!, imageId: r.image_id, fromPricePiasters: r.product_price } : null,
   page: r.page,
   isDemo: r.is_demo,
 });
@@ -158,7 +159,7 @@ export async function promotionRoutes(app: FastifyInstance) {
       const products = (await tx.execute<{ id: string; slug: string; ar: string; en: string }>(sql`select id, slug, name_ar as ar, name_en as en from app.products where app.product_visible(id) order by sort_order, slug limit 500`)).rows;
       return {
         providers: providers.map((p) => ({ userId: p.user_id, displayNameAr: p.ar, displayNameEn: p.en, photoId: null, providerType: p.provider_type })),
-        products: products.map((p) => ({ id: p.id, slug: p.slug, nameAr: p.ar, nameEn: p.en, imageId: null })),
+        products: products.map((p) => ({ id: p.id, slug: p.slug, nameAr: p.ar, nameEn: p.en, imageId: null, fromPricePiasters: null })),
       };
     });
   });
