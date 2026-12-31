@@ -2,6 +2,7 @@ import { listSeparator } from '@ghayarly/i18n';
 import { cityName, type ProviderCard as Card } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
 import { View } from 'react-native';
+import { MonthMark } from '@/features/rewards/MonthTitles';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
@@ -21,6 +22,7 @@ export function ProviderRow({ p, onPress }: { p: Card; onPress: () => void }) {
         <Text variant="footnote" color="textSecondary">
           {p.specialty ? t(`specialty.${p.specialty as 'GENERAL_SURGERY'}`) : t('roles.NURSE')}{listSeparator(locale)}{cityName(p.city, locale)}
         </Text>
+        <MonthMark userId={p.userId} />
         {p.rating ? <RatingLine average={p.rating.average} count={p.rating.count} /> : <Text variant="footnote" color="textTertiary">{t('common.yearsExperience', { count: p.yearsExperience })}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

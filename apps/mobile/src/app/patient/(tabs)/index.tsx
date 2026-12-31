@@ -7,7 +7,9 @@ import { RecommendedNurse } from '@/features/care/CareTeam';
 import { useDay } from '@/features/care/hooks';
 import { PatientBoard } from '@/features/home/PatientBoard';
 import { FindField, PatientActions, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
-import { YearNews } from '@/features/membership/YearNews';
+import { AfterVisit } from '@/features/rewards/AfterVisit';
+import { MonthTitles } from '@/features/rewards/MonthTitles';
+import { HomeNews } from '@/features/rewards/HomeNews';
 import { useActivePatient } from '@/features/patient/hooks';
 import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
@@ -45,11 +47,13 @@ export default function PatientHome() {
       ) : d ? (
         <>
           <PatientActions />
-          <YearNews />
+          <HomeNews />
           <RecommendedNurse patientId={active?.id} />
           {/* The person's own file comes before anything that is not about them. No ad is ever placed above it. */}
           <PatientBoard d={d} day={day.data} next={next} patients={patients ?? []} onSelect={setActive} />
+          <AfterVisit patientId={active?.id} />
           <AdSlot placement="PATIENT_HOME" />
+          <MonthTitles />
 
           {d.suggestedProviders.length ? (
             <Section title={t('home.suggestedTitle')} action={<Button label={t('common.seeAll')} variant="ghost" size="sm" fullWidth={false} onPress={() => router.push('/patient/care')} />}>

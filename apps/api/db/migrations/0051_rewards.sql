@@ -72,7 +72,7 @@ INSERT INTO app.achievements (code, audience, metric, threshold, name_ar, name_e
   ('N_FAST_20', 'NURSE', 'fast_answers', 20, 'رد سريع', 'Quick to answer', NULL, 60),
   ('N_REVIEWS_10', 'NURSE', 'reviews', 10, 'صوت المرضى', 'Patients speak', NULL, 70),
   ('N_TRUSTED_25', 'NURSE', 'good_reviews', 25, 'موضع ثقة', 'Trusted', NULL, 80),
-  ('N_MONTH', 'NURSE', 'month_titles', 1, 'ممرض الشهر', 'Nurse of the month', 20, 90),
+  ('N_MONTH', 'NURSE', 'month_titles', 1, 'لقب الشهر', 'Title of the month', 20, 90),
   ('D_FIRST_VISIT', 'DOCTOR', 'visits', 1, 'أول كشف', 'First visit', NULL, 10),
   ('D_VISITS_50', 'DOCTOR', 'visits', 50, 'عيادة عامرة', 'A busy clinic', 10, 20),
   ('D_VISITS_250', 'DOCTOR', 'visits', 250, 'اسم معروف', 'A known name', 20, 30),
@@ -81,7 +81,7 @@ INSERT INTO app.achievements (code, audience, metric, threshold, name_ar, name_e
   ('D_FAST_30', 'DOCTOR', 'fast_answers', 30, 'رد سريع', 'Quick to answer', NULL, 60),
   ('D_REVIEWS_10', 'DOCTOR', 'reviews', 10, 'صوت المرضى', 'Patients speak', NULL, 70),
   ('D_TRUSTED_25', 'DOCTOR', 'good_reviews', 25, 'موضع ثقة', 'Trusted', NULL, 80),
-  ('D_MONTH', 'DOCTOR', 'month_titles', 1, 'دكتور الشهر', 'Doctor of the month', 20, 90);
+  ('D_MONTH', 'DOCTOR', 'month_titles', 1, 'لقب الشهر', 'Title of the month', 20, 90);
 
 CREATE TABLE app.achievements_earned (
   user_id text NOT NULL REFERENCES auth."user" ("id") ON DELETE CASCADE,

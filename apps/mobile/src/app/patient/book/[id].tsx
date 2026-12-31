@@ -25,7 +25,7 @@ const optionKey = (o: BookingOption) => `${o.kind}:${o.offeringId ?? o.serviceId
  * provider confirms it; payment happens at the visit.
  */
 export default function BookProvider() {
-  const { id, option } = useLocalSearchParams<{ id: string; option?: string }>();
+  const { id, option, again } = useLocalSearchParams<{ id: string; option?: string; again?: string }>();
   const { t, locale, pickL } = useI18n();
   const router = useRouter();
   const toast = useToast();
@@ -41,6 +41,9 @@ export default function BookProvider() {
   useEffect(() => {
     if (!selected && options.length === 1) setSelected(optionKey(options[0]!));
   }, [options, selected]);
+
+  // Booking somebody again: for the same person, to the same address and number as last time.
+  const before = useQuery({ queryKey: ['appointment', again], queryFn: () => api.appointments.get(again!), enabled: Boolean(again) });
 
   const [slot, setSlot] = useState<string | null>(null);
   const refreshSlots = useRefreshSlots();
@@ -63,6 +66,17 @@ export default function BookProvider() {
     // Prefill once from the account holder's own profile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patients.data]);
+  useEffect(() => {
+    const last = before.data;
+    if (!last) return;
+    setPatientId(last.patient.id);
+    if (!last.visit) return;
+    if (last.visit.governorate) setGovernorate(last.visit.governorate as Governorate);
+    if (last.visit.city) setCity(last.visit.city);
+    if (last.visit.district) setDistrict(last.visit.district);
+    if (last.visit.address) setStreet(last.visit.address);
+    if (last.visit.contactPhone) setPhone(last.visit.contactPhone);
+  }, [before.data]);
 
   const home = opt?.kind === 'NURSE_HOME_VISIT' || opt?.kind === 'DOCTOR_HOME_VISIT';
   const submit = useMutation({
@@ -101,7 +115,7 @@ export default function BookProvider() {
     submit.mutate();
   };
 
-  if (provider.isPending || patients.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
+  if (provider.isPending || patients.isPending || before.isLoading) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (provider.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(provider.error))} onRetry={() => void provider.refetch()} /></Screen>;
   const name = pickL(provider.data, 'displayName');
 
@@ -182,7 +196,7 @@ export default function BookProvider() {
             <>
               <TextField testID="booking-note" label={t('booking.note')} hint={t('booking.noteHint')} value={note} onChangeText={setNote} multiline optional maxLength={500} />
               {opt.requiresClinicalAuthorization ? <Checkbox testID="booking-attest" checked={attested} onChange={setAttested} label={t('booking.attestation')} /> : null}
-              <PriceLines pricePiasters={opt.pricePiasters} feePiasters={opt.serviceFeePiasters} standardFeePiasters={opt.standardFeePiasters} />
+              <PriceLines pricePiasters={opt.pricePiasters} feePiasters={opt.serviceFeePiasters} standardFeePiasters={opt.standardFeePiasters} togetherOffPiasters={opt.togetherOffPiasters} />
               <Notice tone="info" icon="credit-card" body={t('booking.payByCard')} />
             </>
           ) : null}

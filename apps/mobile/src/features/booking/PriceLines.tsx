@@ -14,8 +14,8 @@ function Line({ label, value, strong, testID }: { label: string; value: string; 
   );
 }
 
-/** What the visit costs, what the app adds, and what the person's plan took off that. Nothing is shown where the app adds nothing. */
-export function PriceLines({ pricePiasters, feePiasters, standardFeePiasters }: { pricePiasters: number; feePiasters: number; standardFeePiasters: number }) {
+/** What the visit costs, what the app adds, and what the person's plan and staying with the same clinician took off that. Nothing is shown where the app adds nothing. */
+export function PriceLines({ pricePiasters, feePiasters, standardFeePiasters, togetherOffPiasters }: { pricePiasters: number; feePiasters: number; standardFeePiasters: number; togetherOffPiasters: number }) {
   const { t, locale } = useI18n();
   const router = useRouter();
   if (!standardFeePiasters && !feePiasters) return null;
@@ -26,7 +26,7 @@ export function PriceLines({ pricePiasters, feePiasters, standardFeePiasters }: 
       <Line label={t('booking.appFee')} value={money(feePiasters, locale)} testID="price-fee" />
       <Line label={t('booking.total')} value={money(pricePiasters + feePiasters, locale)} strong testID="price-total" />
       {saved > 0 ? (
-        <Text variant="footnote" color="success" testID="price-saved">{t('booking.feeSaved', { amount: money(saved, locale) })}</Text>
+        <Text variant="footnote" color="success" testID="price-saved">{t(!togetherOffPiasters ? 'booking.feeSaved' : togetherOffPiasters === saved ? 'rewards.feeTogether' : 'rewards.feeBoth', { amount: money(saved, locale) })}</Text>
       ) : (
         <Button testID="price-plans" label={t('booking.feeLess')} variant="ghost" size="sm" icon="crown" fullWidth={false} style={{ paddingHorizontal: 0 }} onPress={() => router.push('/settings/subscription')} />
       )}

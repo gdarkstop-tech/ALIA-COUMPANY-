@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { ColleagueSection } from '@/features/care/CareTeam';
 import { useCardPayment } from '@/features/pay/CardPayment';
+import { BookAgain } from '@/features/rewards/AfterVisit';
 import { VisitReview } from '@/features/reviews/VisitReview';
 import { api, errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
@@ -95,6 +96,7 @@ export function AppointmentScreen({ id }: { id: string }) {
       ) : null}
 
       <View style={{ gap: spacing.sm }}>
+        {a.viewerRole === 'PATIENT' && ['COMPLETED', 'CANCELLED', 'DECLINED', 'EXPIRED', 'NO_SHOW', 'VISIT_FAILED'].includes(a.status) ? <BookAgain a={a} named /> : null}
         {a.can.respond ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}>

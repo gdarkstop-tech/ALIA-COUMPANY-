@@ -58,7 +58,7 @@ export default function Earnings() {
               <Rows>
                 {e.entries.map((l) => (
                   <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md }}>
-                    <Icon name={l.entryType === 'PAYOUT' ? 'banknote' : 'briefcase-medical'} size={24} color={l.amountPiasters >= 0 ? 'success' : 'textSecondary'} />
+                    <Icon name={l.entryType === 'PAYOUT' ? 'banknote' : l.entryType === 'BONUS' ? 'gift' : 'briefcase-medical'} size={24} color={l.amountPiasters >= 0 ? 'success' : 'textSecondary'} />
                     <View style={{ flex: 1 }}>
                       <Text variant="body" weight="medium">{t(`provider.entry_${l.entryType}`)}</Text>
                       <Text variant="footnote" color="textTertiary">{formatDate(l.occurredAt, locale)} · {t(`provider.ledger_${l.status}`)}</Text>

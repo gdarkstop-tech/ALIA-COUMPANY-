@@ -37,7 +37,7 @@ export type Rewards = {
   month: MonthProgress | null;
 };
 /** Doctor or nurse of the month that has just ended. `month` is its first day. */
-export type MonthTitle = Person & { month: string; specialty: string | null; reviews: number; average: number };
+export type MonthTitle = Person & { month: string; gender: 'FEMALE' | 'MALE'; specialty: string | null; reviews: number; average: number };
 
 // ---------------------------------------------------------------- the owner's figures
 export type AchievementAdmin = BadgeBase & { audience: MemberKind; giftPercent: number | null; active: boolean; earned: number };

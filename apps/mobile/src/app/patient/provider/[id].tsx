@@ -5,6 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { badgeIcon } from '@/features/rewards/hooks';
+import { MonthMark } from '@/features/rewards/MonthTitles';
+import { Patch } from '@/features/rewards/Patch';
 import { ProviderReviews } from '@/features/reviews/ProviderReviews';
 import { ShareSheet } from '@/features/shares/ShareSheet';
 import { api, errorKey } from '@/lib/api';
@@ -49,6 +52,7 @@ function ProviderWall({ p }: { p: ProviderDetail }) {
           </Text>
           <Text variant="footnote" color="textSecondary">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
           {p.rating ? <RatingLine average={p.rating.average} count={p.rating.count} /> : null}
+          <MonthMark userId={p.userId} />
           {p.yearsWithUs > 0 ? (
             <View testID="years-with-us" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon name="award" size={18} color="textSecondary" />
@@ -79,6 +83,27 @@ function OfferRow({ icon, title, note, price, muted }: { icon: IconName; title: 
       </View>
       <Text variant="body" weight="medium" tabular>{price}</Text>
     </View>
+  );
+}
+
+/** What they have earned with patients here. Only what is there: nothing says what is missing. */
+function Badges({ list }: { list: ProviderDetail['badges'] }) {
+  const { t, pickL } = useI18n();
+  if (!list.length) return null;
+  return (
+    <Section title={t('rewards.onPage')} testID="provider-badges">
+      <Rows>
+        {list.slice(0, 4).map((b) => (
+          <View key={b.code} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm }}>
+            <Patch icon={badgeIcon(b)} share={1} size={56} />
+            <View style={{ flex: 1 }}>
+              <Text variant="body" weight="medium">{pickL(b, 'name')}</Text>
+              <Text variant="footnote" color="textSecondary">{t(`rewards.page_${b.metric as 'visits'}`, { count: b.threshold })}</Text>
+            </View>
+          </View>
+        ))}
+      </Rows>
+    </Section>
   );
 }
 
@@ -133,6 +158,8 @@ function ProviderPage({ p }: { p: ProviderDetail }) {
           </View>
         ))}
       </View>
+
+      <Badges list={p.badges} />
 
       {bio || p.currentAffiliation || p.skills.length ? (
         <Section title={t('care.about')}>

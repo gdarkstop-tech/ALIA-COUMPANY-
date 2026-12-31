@@ -3,7 +3,7 @@ import { OutcomeSection } from '@/features/booking/Outcome';
 import { cairoDayKey } from '@/features/booking/shared';
 import { DoctorHome, DoctorWall } from '@/features/home/DoctorHome';
 import { NurseHome, NurseWall } from '@/features/home/NurseHome';
-import { YearNews } from '@/features/membership/YearNews';
+import { HomeNews } from '@/features/rewards/HomeNews';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe } from '@/providers/session';
@@ -43,7 +43,7 @@ export default function ClinicianToday() {
             <Notice tone="warning" icon="triangle-alert" testID="bookings-restricted" body={t('accounts.clinicianRestricted', { message: me.data.account.publicMessage ?? t(`accounts.reason_${me.data.account.reason ?? 'OTHER'}`) })} />
           ) : null}
           <OutcomeSection />
-          <YearNews />
+          <HomeNews />
           {isNurse ? <NurseHome {...props} /> : <DoctorHome {...props} />}
           {!props.d.mfaEnrolled ? <Notice tone="warning" icon="lock" body={t('provider.mfaWarning')} /> : null}
         </>

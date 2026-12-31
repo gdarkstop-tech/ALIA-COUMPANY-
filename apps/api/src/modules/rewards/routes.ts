@@ -85,10 +85,11 @@ export async function rewardRoutes(app: FastifyInstance) {
   /** Doctor and nurse of the month that has just ended; empty while the titles are off or nobody reached them. */
   app.get('/rewards/month-titles', async (request): Promise<MonthTitle[]> => {
     const list = await inContext(request, await requirePrincipal(request), (tx) =>
-      rows<{ month: string; kind: 'DOCTOR' | 'NURSE'; user_id: string; name_ar: string; name_en: string; photo_id: string | null; specialty: string | null; reviews: number; average: string }>(tx, sql`
-        select month::text, kind::text, user_id, name_ar, name_en, photo_id, specialty, reviews, round(average, 1)::text as average from app.month_titles_now()`),
+      rows<{ month: string; kind: 'DOCTOR' | 'NURSE'; user_id: string; name_ar: string; name_en: string; photo_id: string | null; specialty: string | null; gender: 'FEMALE' | 'MALE'; reviews: number; average: string }>(tx, sql`
+        select m.month::text, m.kind::text, m.user_id, m.name_ar, m.name_en, m.photo_id, m.specialty, p.gender::text, m.reviews, round(m.average, 1)::text as average
+        from app.month_titles_now() m join app.provider_profiles p on p.user_id = m.user_id`),
     );
-    return list.map((t) => ({ month: t.month, type: t.kind, userId: t.user_id, nameAr: t.name_ar, nameEn: t.name_en, photoId: t.photo_id, specialty: t.specialty, reviews: t.reviews, average: Number(t.average) }));
+    return list.map((t) => ({ month: t.month, type: t.kind, userId: t.user_id, nameAr: t.name_ar, nameEn: t.name_en, photoId: t.photo_id, specialty: t.specialty, gender: t.gender, reviews: t.reviews, average: Number(t.average) }));
   });
 
   // ------------------------------------------------------------ the owner's figures (finance staff)

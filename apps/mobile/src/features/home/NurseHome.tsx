@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Linking, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { cairoClock, cairoDay, cairoShortDay, isTodayInCairo, useStartsIn, useVisitTitle } from '@/features/booking/shared';
+import { BonusRow } from '@/features/rewards/Bonus';
 import { greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
@@ -122,6 +123,7 @@ export function NurseHome({ d, upcoming, requests, rating, reviews }: ClinicianH
         <EmptyState icon="route" title={t('provider.noneTitle')} body={t('provider.noneBody')} />
       )}
       <RatingAndEarnings d={d} rating={rating} period="today" />
+      <BonusRow />
       <LatestReview reviews={reviews} />
       <ManageWork d={d} />
     </>

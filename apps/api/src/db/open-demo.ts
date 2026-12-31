@@ -13,7 +13,7 @@ import { loadEnv, resolveFileSecrets } from '../config/env';
  * What it may never open: a feature that would judge a wound or name a disease (`ai.wound_assessment`,
  * `clinical.diagnostic_suggestions`). Those need clinical validation, not a test link.
  */
-const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan', 'assistant.library', 'ai.assistant'];
+const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan', 'assistant.library', 'ai.assistant', 'rewards.program', 'rewards.nurse_bonus', 'rewards.month_titles'];
 
 /** Test delivery prices, one per governorate, by distance from Cairo. The owner sets the courier's real prices in the console. */
 const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: number][] = [
@@ -140,6 +140,16 @@ export async function openDemoYearGifts(client: pg.ClientBase): Promise<number> 
   return rowCount ?? 0;
 }
 
+/**
+ * Test figures for staying in the app (ADR 0042): what the fee loses with the same clinician, and the nurse's bonus of a month.
+ * The owner sets the real ones in the console (Rewards), against what the app earns; nothing is added where there is a step.
+ */
+export async function openDemoRewards(client: pg.ClientBase): Promise<number> {
+  const together = await client.query(`insert into app.together_steps (after_visits, fee_off_percent) select * from (values (3, 25), (6, 50)) t(a, b) where not exists (select 1 from app.together_steps)`);
+  const bonus = await client.query(`insert into app.nurse_bonus_steps (visits, bonus_piasters) select * from (values (10, 4000), (20, 6000), (40, 14000)) t(a, b) where not exists (select 1 from app.nurse_bonus_steps)`);
+  return (together.rowCount ?? 0) + (bonus.rowCount ?? 0);
+}
+
 if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
   const source = resolveFileSecrets(process.env);
   const env = loadEnv({ ...source, ...(source.NODE_ENV === 'production' ? { DATABASE_URL_OWNER: '' } : {}) });
@@ -155,6 +165,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(`✓ test delivery prices set: ${zones}`);
     console.log(`✓ test fees on visits set: ${await openDemoFees(client)}`);
     console.log(`✓ test gifts for years with us: ${await openDemoYearGifts(client)}`);
+    console.log(`✓ test steps for the rewards: ${await openDemoRewards(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);

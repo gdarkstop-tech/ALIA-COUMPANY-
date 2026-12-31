@@ -13,6 +13,7 @@ import { Button, ListRow, Notice, Rows, Screen, Section, Segmented, Sheet, Text,
 import { AccountWall } from './account/AccountWall';
 import { RoleRows } from './account/RoleRows';
 import { MotionRow } from './MotionRow';
+import { useRewardsOn } from './rewards/hooks';
 
 /** Shared account & settings screen for patient and clinician experiences. */
 export function AccountScreen({ experience }: { experience: 'patient' | 'clinician' }) {
@@ -39,6 +40,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
   });
 
   const patient = experience === 'patient';
+  const rewards = useRewardsOn();
 
   return (
     <Screen testID="account-screen" wall={<AccountWall me={me.data} />} wallSweep="corner">
@@ -49,6 +51,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
           {patient ? <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} testID="open-family" /> : null}
           <ListRow icon="shopping-bag" title={t('orders.myOrders')} subtitle={t('me.ordersHint')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
           {patient ? <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" /> : null}
+          {rewards ? <ListRow icon="gift" title={t('rewards.title')} subtitle={t('rewards.rowHint')} onPress={() => router.push('/settings/achievements')} testID="open-achievements" /> : null}
           <ListRow icon="award" title={t('membership.title')} subtitle={t('membership.rowHint')} onPress={() => router.push('/settings/membership')} testID="open-membership" />
         </Rows>
       </Section>

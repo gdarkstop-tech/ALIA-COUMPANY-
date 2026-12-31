@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { loadEnv, resolveFileSecrets } from '../config/env';
 import { seedDemoFamily } from './demo-family';
+import { seedDemoRewards } from './demo-rewards';
 
 /**
  * Fills the coming days of the demo accounts, so that a demo opens on a working day instead of empty screens:
@@ -175,9 +176,12 @@ if (/(^|[\\/])seed-demo-day\.ts$/.test(process.argv[1] ?? '')) {
     const done = await seedDemoDay(client);
     const family = await seedDemoFamily(client);
     const years = await seedDemoYears(client);
+    const months = await seedDemoRewards(client);
+    done.paid += await payDemoVisits(client);
     await client.query('commit');
     console.log(`✓ demo day: ${done.visits} visits, ${done.readings} readings, ${done.paid} visits paid with the test card`);
     console.log(`✓ demo years: ${years.members} members a year with us, ${years.phones} numbers for colleagues`);
+    console.log(`✓ demo months: ${months.visits} finished visits, ${months.reviews} reviews`);
     console.log(`✓ demo family: ${family.reminders} reminders, ${family.readings} readings`);
   } catch (e) {
     await client.query('rollback').catch(() => undefined);

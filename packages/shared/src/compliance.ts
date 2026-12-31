@@ -58,6 +58,7 @@ export const FEATURE_KEYS = [
   'care.video_consultation',
   'commerce.checkout',
   'billing.store_subscriptions',
+  'rewards.program',
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureFlags = Record<FeatureKey, boolean>;
