@@ -12,7 +12,7 @@ import { Badge, Button, Icon, ListRow, Pop, PressableScale, Rows, Section, Star,
 
 export type ClinicianHomeProps = { d: ClinicianDashboard; upcoming: Appointment[]; requests: number; rating: RatingSummary | undefined; reviews: ProviderReview[] };
 
-export const todayLabel = (locale: string) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+export const todayLabel = (locale: string) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
 /** Date on one side, whether patients can book on the other (opens the working hours). */
 export function WallTop({ status }: { status: string | undefined }) {
