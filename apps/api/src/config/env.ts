@@ -135,6 +135,8 @@ const schema = z.object({
     .optional(),
   /** Development / test object store directory (the local adapter is refused in production). */
   OBJECT_STORAGE_DIR: z.string().default('.data/objects'),
+  /** Staging with synthetic data on one server (the test link): encrypted photos on that server's disk instead of a bucket. */
+  OBJECT_STORAGE_ON_DISK: bool(false),
   /** Signs short-lived media links (≥ 32 chars). Development falls back to a key derived from BETTER_AUTH_SECRET. */
   MEDIA_LINK_SECRET: z.string().min(32).optional(),
 
@@ -234,6 +236,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (env.AUTH_SIGNIN_RATE_LIMIT && env.AUTH_SIGNIN_RATE_LIMIT > 10) problems.push('AUTH_SIGNIN_RATE_LIMIT must be ≤ 10 in production');
     if (env.SINGLE_INSTANCE && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('SINGLE_INSTANCE is for staging only');
     if (env.BACKGROUND_IDLE_MINUTES && env.DEPLOYMENT_ENVIRONMENT !== 'staging') problems.push('BACKGROUND_IDLE_MINUTES is for staging only (reminders and expiries must run on time)');
+    if (env.OBJECT_STORAGE_ON_DISK && !(env.DEPLOYMENT_ENVIRONMENT === 'staging' && env.SINGLE_INSTANCE && env.OBJECT_STORAGE_KEY)) problems.push('OBJECT_STORAGE_ON_DISK is for single-instance staging only, with OBJECT_STORAGE_KEY');
     if (!env.REDIS_URL && !env.SINGLE_INSTANCE) problems.push('REDIS_URL is required in production (rate-limit counters shared by every API instance)');
     if (env.DATABASE_URL_OWNER) problems.push('DATABASE_URL_OWNER must not be provided to the production server process');
     if (/change-me|dev-only/i.test(env.BETTER_AUTH_SECRET)) problems.push('BETTER_AUTH_SECRET looks like a development placeholder');

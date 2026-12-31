@@ -145,6 +145,10 @@ import type {
   ProductKnowledgeOverview,
   WoundCase,
   WoundCaseDetail,
+  SaveScanBody,
+  ScanCircle,
+  ScanCoin,
+  ScanSuggestion,
   WoundMediaLink,
   WoundPermissions,
   WoundPresentationCandidate,
@@ -529,6 +533,10 @@ export function createApiClient(options: ApiClientOptions) {
       /** Short-lived link (about two minutes) to one photo; every link is audited. Never stored. */
       imageLink: (imageId: string, variant: 'derived' | 'original' = 'derived') => post<WoundMediaLink>(`/v1/wound-images/${imageId}/link`, { variant }),
       imageLinks: (id: string) => post<(WoundMediaLink & { imageId: string })[]>(`/v1/wounds/${id}/image-links`),
+      /** The edge of the wound inside the circle the person drew; a proposal, nothing is stored. */
+      scanEdge: (imageId: string, circle: ScanCircle) => post<ScanSuggestion>(`/v1/wound-images/${imageId}/scan/edge`, circle),
+      scanCoin: (imageId: string, circle: ScanCircle) => post<ScanCoin>(`/v1/wound-images/${imageId}/scan/coin`, circle),
+      saveScan: (imageId: string, body: SaveScanBody) => post<WoundCaseDetail>(`/v1/wound-images/${imageId}/scans`, body),
       addObservation: (id: string, body: Record<string, unknown>) => post<WoundCaseDetail>(`/v1/wounds/${id}/observations`, body),
       removeObservation: (observationId: string) => del<{ ok: true }>(`/v1/wound-observations/${observationId}`),
       addTreatment: (id: string, body: Record<string, unknown>) => post<WoundCaseDetail>(`/v1/wounds/${id}/treatments`, body),

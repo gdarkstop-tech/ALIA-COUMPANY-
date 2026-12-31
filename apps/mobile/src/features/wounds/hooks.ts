@@ -32,6 +32,8 @@ const WOUND_ERRORS = [
   'PRESENTATION_CHANGED',
   'WOUND_UPLOAD_DAILY_LIMIT',
   'WOUND_CLASSIFICATION_REQUIRED',
+  'SCAN_LINE_CROSSED',
+  'SCAN_SIZE_UNLIKELY',
 ] as const;
 
 /** A specific message for wound errors the person can act on; the generic one otherwise. */

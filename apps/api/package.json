@@ -9,6 +9,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "db:demo-day": "tsx --env-file-if-exists=.env src/db/seed-demo-day.ts",
+    "db:demo-wound": "tsx src/db/demo-wound.ts",
     "db:open-demo": "tsx --env-file-if-exists=.env src/db/open-demo.ts",
     "db:reset": "tsx --env-file-if-exists=.env src/db/reset.ts",
     "typecheck": "tsc -p tsconfig.json",

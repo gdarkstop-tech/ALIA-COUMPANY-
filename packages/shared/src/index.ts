@@ -18,6 +18,7 @@ export * from './analytics';
 export * from './clinical';
 export * from './products';
 export * from './wounds';
+export * from './wound-scan';
 export * from './finance';
 export * from './appointments';
 export * from './reviews';

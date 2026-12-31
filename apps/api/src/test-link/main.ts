@@ -1,3 +1,4 @@
+import { hkdfSync } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
@@ -26,6 +27,10 @@ function settingsFile(): string {
 const settings = process.env.TEST_LINK_SETTINGS ?? settingsFile();
 chmodSync(settings, 0o600); // the hosting's file manager uploads files readable by others
 Object.assign(process.env, parseEnv(readFileSync(settings, 'utf8')));
+// Test photos live next to the settings, outside the deployed folder: a new upload keeps them, and nothing serves them.
+process.env.OBJECT_STORAGE_ON_DISK ??= 'true';
+process.env.OBJECT_STORAGE_DIR ??= join(dirname(settings), 'dmw-test-link-photos');
+process.env.OBJECT_STORAGE_KEY ??= Buffer.from(hkdfSync('sha256', process.env.BETTER_AUTH_SECRET ?? '', 'dmw-object-storage', 'test link object storage key', 32)).toString('base64');
 const env = loadEnv();
 if (env.NODE_ENV !== 'production' || env.DEPLOYMENT_ENVIRONMENT !== 'staging') throw new Error('The test link runs as staging only');
 

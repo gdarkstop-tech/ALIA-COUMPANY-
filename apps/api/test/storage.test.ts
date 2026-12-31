@@ -52,6 +52,14 @@ describe('activation', () => {
     expect(() => loadEnv({ ...PROD, ...S3, S3_ENDPOINT: 'http://storage.internal:9000' })).toThrow(/S3_ENDPOINT must use https/);
   });
 
+  it('photos on the disk of the server: only a one-process staging server, never production', () => {
+    const link = { ...PROD, REDIS_URL: '', DEPLOYMENT_ENVIRONMENT: 'staging', SINGLE_INSTANCE: 'true', OBJECT_STORAGE_ON_DISK: 'true', OBJECT_STORAGE_KEY: KEY };
+    expect(createObjectStore(loadEnv(link))).toBeInstanceOf(LocalEncryptedStore);
+    expect(() => loadEnv({ ...link, OBJECT_STORAGE_KEY: undefined })).toThrow(/OBJECT_STORAGE_ON_DISK/);
+    expect(() => loadEnv({ ...link, SINGLE_INSTANCE: 'false', REDIS_URL: PROD.REDIS_URL })).toThrow(/OBJECT_STORAGE_ON_DISK/);
+    expect(() => loadEnv({ ...link, DEPLOYMENT_ENVIRONMENT: 'production' })).toThrow(/OBJECT_STORAGE_ON_DISK/);
+  });
+
   it('development uses the S3 adapter only when S3_* is set, otherwise the local encrypted directory', () => {
     expect(createObjectStore(loadEnv({ ...process.env, NODE_ENV: 'development' }))).toBeInstanceOf(LocalEncryptedStore);
     expect(createObjectStore(loadEnv({ ...process.env, NODE_ENV: 'development', ...S3, S3_ENDPOINT: 'http://127.0.0.1:5055' }))).toBeInstanceOf(S3EncryptedStore);

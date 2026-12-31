@@ -1203,6 +1203,29 @@ export const woundObservations = appSchema.table('wound_observations', {
   createdAt: ts('created_at').notNull(),
 });
 
+export const woundScans = appSchema.table('wound_scans', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  observationId: uuid('observation_id').notNull(),
+  caseId: uuid('case_id').notNull(),
+  patientId: uuid('patient_id').notNull(),
+  imageId: uuid('image_id').notNull(),
+  outline: jsonb('outline').notNull(),
+  line: text('line').notNull(),
+  scaleKind: text('scale_kind').notNull(),
+  scaleMm: numericOptional('scale_mm').notNull(),
+  scaleLine: jsonb('scale_line').notNull(),
+  lengthMm: numericOptional('length_mm').notNull(),
+  widthMm: numericOptional('width_mm').notNull(),
+  areaMm2: numericOptional('area_mm2').notNull(),
+  perimeterMm: numericOptional('perimeter_mm').notNull(),
+  colours: jsonb('colours'),
+  method: text('method').notNull(),
+  recordedByUserId: text('recorded_by_user_id').notNull(),
+  recorderRole: text('recorder_role').notNull(),
+  provenance: text('provenance').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
 export const woundTreatments = appSchema.table('wound_treatments', {
   id: uuid('id').primaryKey().defaultRandom(),
   caseId: uuid('case_id').notNull(),

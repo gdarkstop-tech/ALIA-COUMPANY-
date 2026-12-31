@@ -11,13 +11,13 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
 const NAMES = [
-  'activity', 'ambulance', 'archive', 'arrow-left', 'arrow-right', 'award', 'badge-check', 'ban', 'bandage', 'banknote', 'bell', 'book', 'bot-off',
+  'activity', 'ambulance', 'archive', 'arrow-left', 'arrow-right', 'award', 'badge-check', 'ban', 'bandage', 'banknote', 'bell', 'book', 'bot', 'bot-off',
   'briefcase-medical', 'calendar', 'calendar-days', 'camera', 'chart-line', 'check', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up',
   'circle-alert', 'circle-check', 'circle-x', 'clipboard-check', 'clock', 'cloud-off', 'cloud-upload', 'credit-card', 'crown', 'droplet', 'external-link',
   'eye', 'eye-off', 'file-text', 'flag', 'flask-conical', 'flower-2', 'folder-open', 'globe', 'hash', 'heart', 'heart-handshake', 'heart-pulse', 'history',
   'hospital', 'house', 'house-heart', 'house-plus', 'image', 'image-plus', 'inbox', 'info', 'landmark', 'link', 'list', 'lock', 'lock-keyhole', 'log-out', 'map-pin',
   'megaphone', 'message-circle', 'message-circle-question-mark', 'mic', 'minus', 'monitor', 'moon', 'octagon-alert', 'paperclip', 'pencil', 'phone', 'phone-off', 'pill', 'play', 'plus',
-  'radio', 'refresh-cw', 'repeat', 'rotate-ccw', 'route', 'scan-text', 'search', 'search-check', 'send', 'settings', 'share-2', 'shield', 'shield-check', 'shield-user',
+  'radio', 'refresh-cw', 'repeat', 'rotate-ccw', 'route', 'ruler', 'scan-line', 'scan-text', 'search', 'search-check', 'send', 'settings', 'share-2', 'shield', 'shield-check', 'shield-user',
   'shopping-bag', 'sliders-horizontal', 'smartphone', 'square', 'star', 'stethoscope', 'sun', 'syringe', 'tag', 'trash-2', 'trending-down', 'trending-up',
   'triangle-alert', 'upload', 'user', 'user-check', 'user-plus', 'user-x', 'users', 'video', 'volume-2', 'wallet', 'wifi-off', 'x',
 ];

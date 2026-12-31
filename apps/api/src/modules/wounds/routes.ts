@@ -36,7 +36,7 @@ import { sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { withContext, type Tx } from '../../db/client';
-import { patients, products, woundCases, woundConsentEvents, woundImages, woundObservations, woundPresentationCases, woundPresentationImages, woundTreatments } from '../../db/schema';
+import { patients, products, woundCases, woundConsentEvents, woundImages, woundObservations, woundPresentationCases, woundPresentationImages, woundScans, woundTreatments } from '../../db/schema';
 import { inspectImage } from '../../lib/images';
 import { signMediaLink, verifyMediaLink, type MediaKind, type MediaVariant } from '../../lib/media-links';
 import { AppError, notFound, unprocessable } from '../../lib/errors';
@@ -45,6 +45,7 @@ import { sessionKey } from '../../lib/rateLimitKey';
 import { consumeAllowance, DAY_MS } from '../../lib/rate-limits';
 import { parse } from '../../lib/validate';
 import { processWoundImage, WoundImageError } from '../../lib/wound-images';
+import { scanRoutes, scanViews } from './scan';
 
 const idParam = z.object({ id: z.string().uuid() });
 /** A PostgreSQL array literal (drizzle would expand a JS array into a parameter list). */
@@ -172,6 +173,9 @@ export async function caseDetail(tx: Tx, id: string, userId: string): Promise<Wo
     note: i.note,
     canDelete: access.admin || (i.uploadedByUserId === userId && recent(i.createdAt)),
   }));
+  const scanRows = await tx.select().from(woundScans).where(eq(woundScans.caseId, id)).orderBy(asc(woundScans.createdAt));
+  const asClinician = access.care && !access.view;
+  const scanAvailable = (await tx.execute<{ ok: boolean }>(sql`select app.wound_feature_available('wound.scan', ${c.testData}) as ok`)).rows[0]!.ok;
   const observations = obs.map((o) => ({
     id: o.id,
     observedOn: o.observedOn,
@@ -208,20 +212,26 @@ export async function caseDetail(tx: Tx, id: string, userId: string): Promise<Wo
         mine: t.recordedByUserId === userId,
       };
     }),
-    // Only what was measured, with who measured it. Area is length × width of the recorded numbers.
+    // Only what was measured, with who measured it. Area: inside the line of a scan, otherwise length × width.
     measurements: observations
       .filter((o) => o.lengthMm != null || o.widthMm != null || o.painScore != null)
-      .map((o) => ({
-        day: o.day ?? 1,
-        observedOn: o.observedOn,
-        lengthMm: o.lengthMm,
-        widthMm: o.widthMm,
-        areaMm2: o.lengthMm != null && o.widthMm != null ? Math.round(o.lengthMm * o.widthMm * 10) / 10 : null,
-        painScore: o.painScore,
-        provenance: o.provenance,
-      })),
+      .map((o) => {
+        const scan = scanRows.find((s) => s.observationId === o.id);
+        return {
+          day: o.day ?? 1,
+          observedOn: o.observedOn,
+          lengthMm: o.lengthMm,
+          widthMm: o.widthMm,
+          areaMm2: scan ? scan.areaMm2 : o.lengthMm != null && o.widthMm != null ? Math.round(o.lengthMm * o.widthMm * 10) / 10 : null,
+          painScore: o.painScore,
+          provenance: o.provenance,
+          scanned: Boolean(scan),
+        };
+      }),
+    scans: scanViews(scanRows, images, asClinician),
+    scanAvailable,
     ai: { status: 'DISABLED', reason: 'NOT_VALIDATED' },
-    access: { canEdit: access.edit || access.care, canAdd: (access.edit || access.care) && scanActive, scanActive, canDelete: access.admin, asClinician: access.care && !access.view },
+    access: { canEdit: access.edit || access.care, canAdd: (access.edit || access.care) && scanActive, scanActive, canDelete: access.admin, asClinician },
   };
 }
 
@@ -575,6 +585,8 @@ export async function woundRoutes(app: FastifyInstance) {
     });
     return reply.status(201).send(detail);
   });
+
+  scanRoutes(app, { asMe, caseDetail });
 
   app.delete('/wound-observations/:id', async (request) => {
     const principal = await requirePrincipal(request);

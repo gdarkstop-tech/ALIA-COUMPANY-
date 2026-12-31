@@ -12,7 +12,8 @@ import type { Env } from '../config/env';
  * public, and no storage URL is ever given to a client: objects are read back only through the
  * API, after an access check, behind short-lived signed links.
  *
- *   * LOCAL_ENCRYPTED (DEV_ADAPTER) — files on the API host's disk. Development and tests only:
+ *   * LOCAL_ENCRYPTED (DEV_ADAPTER) — files on the API host's disk. Development, tests, and a staging
+ *     server that is one process with synthetic data (OBJECT_STORAGE_ON_DISK, checked at start-up);
  *     refused in production (ephemeral containers, several API instances, no managed backups).
  *   * S3_ENCRYPTED (CONFIGURED) — a private S3-compatible bucket over HTTPS, with server-side
  *     encryption (SSE-KMS by default) on top of the API's own encryption. In production it is
@@ -271,6 +272,7 @@ export function s3Settings(env: Env): { config: S3StoreConfig; missing: [] } | {
 export function createObjectStore(env: Env): ObjectStore {
   const s3 = s3Settings(env);
   if (env.NODE_ENV === 'production') {
+    if (env.OBJECT_STORAGE_ON_DISK && env.DEPLOYMENT_ENVIRONMENT === 'staging' && env.OBJECT_STORAGE_KEY) return new LocalEncryptedStore(env.OBJECT_STORAGE_DIR, Buffer.from(env.OBJECT_STORAGE_KEY, 'base64'));
     if (!s3.config) return new UnconfiguredStore(`Missing ${s3.missing.join(', ')}`);
     if (!env.OBJECT_STORAGE_KEY) return new UnconfiguredStore('Missing OBJECT_STORAGE_KEY');
     if (s3.config.sse === 'aws:kms' && !s3.config.kmsKeyId) return new UnconfiguredStore('S3_SSE=aws:kms needs S3_KMS_KEY_ID');

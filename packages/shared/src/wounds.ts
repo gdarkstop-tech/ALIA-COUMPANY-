@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { WoundScan } from './wound-scan';
 import { findUnapprovedClaim } from './products';
 
 /**
@@ -315,13 +316,17 @@ export type WoundCase = {
   createdAt: string;
 };
 /** One point per measurement: never a healing claim, only what was measured and by whom. */
-export type WoundMeasurementPoint = { day: number; observedOn: string; lengthMm: number | null; widthMm: number | null; areaMm2: number | null; painScore: number | null; provenance: WoundObservation['provenance'] };
+export type WoundMeasurementPoint = { day: number; observedOn: string; lengthMm: number | null; widthMm: number | null; areaMm2: number | null; painScore: number | null; provenance: WoundObservation['provenance']; /** Measured on a photo: the area is the real area inside the line, not length × width. */ scanned: boolean };
 export type WoundCaseDetail = WoundCase & {
   images: WoundImage[];
   observations: WoundObservation[];
   treatments: WoundTreatment[];
   plan: WoundFollowUp[];
   measurements: WoundMeasurementPoint[];
+  /** The latest scan of each photo, oldest photo first. */
+  scans: WoundScan[];
+  /** Whether measuring on a photo is open here (flag wound.scan). */
+  scanAvailable: boolean;
   /** AI analysis of wound photos is not validated: always DISABLED (server-side flag ai.wound_assessment). */
   ai: { status: 'DISABLED'; reason: 'NOT_VALIDATED' };
   /** canAdd: may add photos, notes and treatments — needs the scanning permission (A) active now. */

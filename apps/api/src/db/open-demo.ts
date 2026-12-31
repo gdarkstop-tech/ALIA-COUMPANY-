@@ -7,10 +7,12 @@ import { loadEnv, resolveFileSecrets } from '../config/env';
  *
  *     pnpm db:open-demo
  *
+ * Wound photos on a demo are pictures made for testing: the app says so where a photo is added.
+ *
  * What it may never open: a feature that would judge a wound or name a disease (`ai.wound_assessment`,
  * `clinical.diagnostic_suggestions`). Those need clinical validation, not a test link.
  */
-const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout'];
+const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan'];
 
 /** Test delivery prices, one per governorate, by distance from Cairo. The owner sets the courier's real prices in the console. */
 const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: number][] = [

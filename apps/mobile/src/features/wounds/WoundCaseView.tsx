@@ -1,7 +1,7 @@
 import type { WoundCaseDetail, WoundFollowUp, WoundImage, WoundSimilarCase } from '@ghayarly/shared';
 import { radii, spacing } from '@ghayarly/tokens';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { MedicalDisclaimer } from '@/features/compliance/Safety';
@@ -10,9 +10,10 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Chip, Icon, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useToast } from '@/ui';
+import { Badge, Button, Card, Chip, Icon, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useSystemStatus, useToast } from '@/ui';
 import { useInvalidateWounds, woundErrorKey } from './hooks';
 import { cameraAvailable, pickWoundPhoto, woundPhotosAvailable } from './pick';
+import { ScanShapes, useArea } from './scan/ScanShapes';
 import { ClinicianReviewSheet, ObservationSheet, TreatmentSheet } from './Sheets';
 import { WoundPhoto } from './WoundPhoto';
 
@@ -51,9 +52,15 @@ function Guidance() {
   );
 }
 
-function PhotoSheet({ image, onClose }: { image: WoundImage | null; onClose: () => void }) {
+/** Where a photo of this wound is measured, for the person's own side of the app. */
+const scanPage = (wound: WoundCaseDetail, imageId: string) => `${wound.access.asClinician ? '/clinician/wound' : '/patient/wounds'}/scan?wound=${wound.id}&image=${imageId}` as Href;
+
+function PhotoSheet({ image, wound, canScan, onClose }: { image: WoundImage | null; wound: WoundCaseDetail; canScan: boolean; onClose: () => void }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
+  const area = useArea();
   const invalidate = useInvalidateWounds();
+  const scan = image ? wound.scans.find((s) => s.imageId === image.id) : undefined;
   const remove = useMutation({
     mutationFn: (id: string) => api.wounds.removeImage(id),
     onSuccess: async () => {
@@ -69,6 +76,28 @@ function PhotoSheet({ image, onClose }: { image: WoundImage | null; onClose: () 
           <Text variant="footnote" color="textSecondary">
             {formatDate(image.capturedAt, locale)} · {t(`wounds.captured_${image.capturedAtSource}`)} · {t(`wounds.photoBy_${image.uploaderRole}`)}
           </Text>
+          {scan ? (
+            <View testID="wound-photo-scan" style={{ gap: 2 }}>
+              <Text variant="callout" weight="semibold" tabular>{`${area(scan.measure.areaMm2)} · ${t('wounds.size', { length: Math.round(scan.measure.lengthMm), width: Math.round(scan.measure.widthMm) })}`}</Text>
+              {scan.colours ? (
+                <>
+                  <Text variant="footnote" color="textSecondary">{`${t('scan.coloursTitle')}: ${t('scan.colours', scan.colours)}`}</Text>
+                  <Text variant="caption" color="textTertiary">{t('scan.coloursNote')}</Text>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+          {canScan ? (
+            <Button
+              testID="wound-photo-measure"
+              label={t(scan ? 'scan.measureAgain' : 'scan.measure')}
+              icon="scan-line"
+              onPress={() => {
+                onClose();
+                router.push(scanPage(wound, image.id));
+              }}
+            />
+          ) : null}
           {image.metadataRemoved.length ? <Badge label={t('wounds.metadataRemoved')} tone="success" icon="shield-check" /> : null}
           {image.note ? <Text variant="footnote">{image.note}</Text> : null}
           {remove.error ? <Notice tone="danger" body={t(woundErrorKey(remove.error))} /> : null}
@@ -190,8 +219,11 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
   const [review, setReview] = useState<'category' | 'outcome' | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
   const clinician = wound.access.asClinician;
+  const demo = useSystemStatus().data?.demoMode;
+  const area = useArea();
 
   const upload = useMutation({
+    onMutate: () => ({ known: new Set(wound.images.map((i) => i.id)) }),
     mutationFn: async (source: 'camera' | 'library') => {
       const r = await pickWoundPhoto(source);
       if (!r) return null;
@@ -202,12 +234,15 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       setPickError(null);
       return api.wounds.upload(wound.id, { contentType: r.photo.contentType, dataBase64: r.photo.base64, ...(r.photo.capturedAt ? { capturedAt: r.photo.capturedAt } : {}) });
     },
-    onSuccess: async (detail) => {
+    onSuccess: async (detail, _source, before) => {
       if (!detail) return;
       await invalidate();
       const added = detail.images.at(-1);
       const tips = added?.quality.warnings.map((w) => t(`wounds.warning_${w}`)) ?? [];
       toast(tips.length ? t('wounds.photoTips', { tips: tips.join(locale === 'ar' ? '، ' : ', ') }) : t('wounds.photoSaved'));
+      // A new photo is there to be measured: straight on to it. The way back leads here.
+      const fresh = detail.scanAvailable ? detail.images.find((i) => !before.known.has(i.id)) : undefined;
+      if (fresh) router.push(scanPage(detail, fresh.id));
     },
   });
   const update = useMutation({ mutationFn: (status: 'OPEN' | 'CLOSED') => api.wounds.update(wound.id, { status }), onSuccess: () => invalidate() });
@@ -242,7 +277,7 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
           {wound.outcome ? <Badge testID="wound-outcome-badge" label={t('wounds.outcomeBadge', { outcome: t(`wounds.outcome_${wound.outcome.outcome}`) })} tone="success" /> : null}
           {wound.status === 'CLOSED' ? <Badge label={t('wounds.closed')} tone="neutral" /> : null}
         </View>
-        <Notice tone="info" icon="bot-off" testID="wound-ai-off" body={t('wounds.aiOff')} />
+        {wound.scanAvailable ? <Notice tone="info" icon="scan-line" testID="wound-scan-note" body={t('scan.note')} /> : <Notice tone="info" icon="bot-off" testID="wound-ai-off" body={t('wounds.aiOff')} />}
       </Card>
 
       {clinician ? (
@@ -281,7 +316,22 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       ) : null}
       {pickError ? <Notice tone="danger" body={pickError} /> : null}
       {upload.error ? <Notice tone="danger" testID="wound-upload-error" body={t(woundErrorKey(upload.error))} /> : null}
+      {canAdd && wound.scanAvailable ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
+          <Icon name="ruler" color="primary" size={18} />
+          <Text variant="footnote" color="textSecondary" style={{ flex: 1 }}>{t('scan.addCoin')}</Text>
+        </View>
+      ) : null}
+      {canAdd && demo ? <Text variant="footnote" color="textSecondary" testID="wound-test-photo">{t('scan.testPhoto')}</Text> : null}
       {canAdd ? <Guidance /> : null}
+
+      {wound.scans.length ? (
+        <Section title={t('scan.shapesTitle')} testID="wound-scan-shapes">
+          <Card>
+            <ScanShapes wound={wound} />
+          </Card>
+        </Section>
+      ) : null}
 
       <Section title={t('wounds.photos', { count: wound.images.length })} testID="wound-photos">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -292,6 +342,11 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
                 <WoundPhoto imageId={i.id} label={t('wounds.photoDay', { day: i.day })} aspect={1} />
                 <Text variant="caption" weight="semibold">{t('wounds.photoDay', { day: i.day })}</Text>
                 <Text variant="caption" color="textTertiary">{formatDate(i.capturedAt, locale)}</Text>
+                {wound.scans
+                  .filter((s) => s.imageId === i.id)
+                  .map((s) => (
+                    <Text key={s.id} variant="caption" weight="semibold" color="accentText" tabular>{area(s.measure.areaMm2)}</Text>
+                  ))}
               </PressableScale>
             </View>
           ))}
@@ -365,7 +420,7 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       ) : null}
 
       <MedicalDisclaimer />
-      <PhotoSheet image={photo} onClose={() => setPhoto(null)} />
+      <PhotoSheet image={photo} wound={wound} canScan={canAdd && wound.scanAvailable} onClose={() => setPhoto(null)} />
       <ObservationSheet wound={wound} visible={observing} onClose={() => setObserving(false)} clinician={clinician} />
       <TreatmentSheet wound={wound} visible={treating} onClose={() => setTreating(false)} />
       <ClinicianReviewSheet wound={wound} mode={review} onClose={() => setReview(null)} />
