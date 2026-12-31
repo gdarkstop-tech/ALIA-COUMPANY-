@@ -37,7 +37,7 @@ import {
   type Category,
   type Discount,
 } from '@ghayarly/shared';
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
@@ -426,7 +426,7 @@ export async function adminCatalogRoutes(app: FastifyInstance) {
   // ------------------------------------------------------------ discounts
   app.get('/discounts', async (request): Promise<Discount[]> => {
     const principal = await requirePermission(request, EDIT);
-    return inContext(request, principal, async (tx) => (await tx.select().from(discounts).orderBy(desc(discounts.startsAt))).map(discountDto));
+    return inContext(request, principal, async (tx) => (await tx.select().from(discounts).where(isNull(discounts.userId)).orderBy(desc(discounts.startsAt))).map(discountDto));
   });
 
   app.post('/discounts', async (request, reply) => {

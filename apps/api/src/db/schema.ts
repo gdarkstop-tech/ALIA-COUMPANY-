@@ -71,7 +71,7 @@ export const aiProviderEnum = appSchema.enum('ai_provider', ['ANTHROPIC', 'OPENA
 export const aiMetricEnum = appSchema.enum('ai_metric', ['CHAT_MESSAGES', 'ANALYSES', 'VOICE_SECONDS', 'CLINICAL_DRAFTS']);
 export const aiModelTierEnum = appSchema.enum('ai_model_tier', ['BASIC', 'ADVANCED', 'PREMIUM']);
 export const commerceEventTypeEnum = appSchema.enum('commerce_event_type', ['PRODUCT_VIEW', 'ADD_TO_CART', 'CHECKOUT_PREVIEW', 'ORDER_PAID', 'ORDER_REFUNDED']);
-export const ledgerEntryTypeEnum = appSchema.enum('ledger_entry_type', ['VISIT_EARNING', 'PLATFORM_FEE', 'ADJUSTMENT', 'PAYOUT']);
+export const ledgerEntryTypeEnum = appSchema.enum('ledger_entry_type', ['VISIT_EARNING', 'PLATFORM_FEE', 'ADJUSTMENT', 'PAYOUT', 'BONUS']);
 export const ledgerStatusEnum = appSchema.enum('ledger_status', ['PENDING', 'AVAILABLE', 'PAID_OUT']);
 export const accountKindEnum = appSchema.enum('account_kind', ['STANDARD', 'REVIEW', 'INTERNAL_TEST']);
 export const consentTypeEnum = appSchema.enum('consent_type', ['TERMS_OF_SERVICE', 'PRIVACY_POLICY', 'HEALTH_DATA_PROCESSING', 'MARKETING_COMMUNICATIONS', 'AI_ASSISTANT_PROCESSING', 'AI_VOICE_PROCESSING', 'AI_DOCUMENT_PROCESSING', 'AI_CLINICAL_DOCUMENTATION']);
@@ -557,6 +557,8 @@ export const discounts = appSchema.table('discounts', {
   active: boolean('active').notNull().default(false),
   minYears: integer('min_years'),
   audience: memberKindEnum('audience'),
+  /** A gift: one person's, for one order (ADR 0042). */
+  userId: text('user_id'),
   createdByUserId: text('created_by_user_id'),
 });
 

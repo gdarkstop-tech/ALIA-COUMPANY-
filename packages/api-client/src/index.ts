@@ -1,4 +1,12 @@
 import type {
+  AchievementPatchBody,
+  MonthTitle,
+  REWARD_LADDERS,
+  RewardSettingsBody,
+  RewardStepsBody,
+  Rewards,
+  RewardsAdmin,
+  WithdrawTitleBody,
   ApplicationReview,
   ClinicianInvite,
   CreatedInvite,
@@ -474,6 +482,17 @@ export function createApiClient(options: ApiClientOptions) {
       settleTestCard: (paymentId: string, outcome: TestCardOutcome) => post<{ ok: true }>(`/v1/payments/test-card/${paymentId}`, { outcome }),
       bundles: () => get<StoreBundle[]>('/v1/store/bundles'),
       categories: () => get<StoreCategory[]>('/v1/store/categories'),
+    },
+    /** Achievements, gifts and titles (ADR 0042). */
+    rewards: {
+      mine: () => get<Rewards>('/v1/me/rewards'),
+      seen: () => post<{ ok: true }>('/v1/me/rewards/seen'),
+      monthTitles: () => get<MonthTitle[]>('/v1/rewards/month-titles'),
+      admin: () => get<RewardsAdmin>('/v1/admin/rewards'),
+      setAchievement: (code: string, body: AchievementPatchBody) => put<RewardsAdmin>(`/v1/admin/rewards/achievements/${code}`, body),
+      setSteps: (ladder: (typeof REWARD_LADDERS)[number], body: RewardStepsBody) => put<RewardsAdmin>(`/v1/admin/rewards/steps/${ladder}`, body),
+      setSettings: (body: RewardSettingsBody) => put<RewardsAdmin>('/v1/admin/rewards/settings', body),
+      withdrawTitle: (body: WithdrawTitleBody) => post<RewardsAdmin>('/v1/admin/rewards/titles/withdraw', body),
     },
     /** Patient AI assistant. The server decides availability, quota and safety; the app only renders. */
     ai: {

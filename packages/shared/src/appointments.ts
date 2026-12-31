@@ -51,6 +51,8 @@ export type BookingOption = {
   /** The app's fee on top of the price, under the caller's plan and under the free one. */
   serviceFeePiasters: number;
   standardFeePiasters: number;
+  /** The part of the difference that comes from staying with this clinician (ADR 0042). */
+  togetherOffPiasters: number;
   requiresClinicalAuthorization: boolean;
   bookable: boolean;
   blockedReason: BookingBlock | null;

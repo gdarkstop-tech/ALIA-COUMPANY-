@@ -57,6 +57,7 @@ import { patientRoutes } from './modules/patients/routes';
 import { providerRoutes } from './modules/providers/routes';
 import { promotionRoutes } from './modules/promotions/routes';
 import { reviewRoutes } from './modules/reviews/routes';
+import { rewardRoutes, startRewards } from './modules/rewards/routes';
 import { serviceRoutes } from './modules/services/routes';
 import { storeRoutes } from './modules/store/routes';
 import { systemRoutes } from './modules/system/routes';
@@ -266,6 +267,7 @@ export async function buildServer(
   await app.register(documentRoutes, { prefix: '/v1' });
   await app.register(analyticsRoutes, { prefix: '/v1' });
   await app.register(careRoutes, { prefix: '/v1' });
+  await app.register(rewardRoutes, { prefix: '/v1' });
   await app.register(clinicianRoutes, { prefix: '/v1' });
   await app.register(knowledgeRoutes, { prefix: '/v1' });
   await app.register(productKnowledgeRoutes, { prefix: '/v1' });
@@ -293,6 +295,7 @@ export async function buildServer(
   if (env.NODE_ENV !== 'test') startAppointmentWorker(app);
   if (env.NODE_ENV !== 'test') startOrderWorker(app);
   if (env.NODE_ENV !== 'test') startPaperPurge(app);
+  if (env.NODE_ENV !== 'test') startRewards(app);
   // Configuration-change audit (ADR 0024): names and fingerprints only, recorded once the server is ready.
   app.addHook('onReady', async () => {
     try {

@@ -27,3 +27,4 @@ export * from './orders';
 export * from './integrations';
 export * from './admission';
 export * from './care';
+export * from './rewards';

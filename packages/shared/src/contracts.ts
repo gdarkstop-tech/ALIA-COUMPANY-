@@ -6,6 +6,7 @@
 import { REGISTER_SOURCES, type AiPaperCheck, type PaperFile, type ReviewCheck, type RegisterSource } from './admission';
 import type { BookingBlock, BookingOption } from './appointments';
 import type { ProductKnowledgeItem } from './products';
+import type { ClinicianBadge } from './rewards';
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
@@ -283,6 +284,8 @@ export type ProviderDetail = ProviderCard & {
   services: { serviceId: string; code: string; nameAr: string; nameEn: string; pricePiasters: number; durationMinutes: number }[];
   workingHours: { weekday: number; startMinute: number; endMinute: number }[];
   awayUntil: string | null;
+  /** Earned through the app (ADR 0042). Never used for the order of search results. */
+  badges: ClinicianBadge[];
   /** Booking options computed from the provider's published offerings, schedule and the feature flags. */
   bookingOptions: BookingOption[];
   bookingAvailable: boolean;

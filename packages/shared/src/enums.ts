@@ -120,7 +120,7 @@ export type StockStatus = (typeof STOCK_STATUSES)[number];
 export const CONTENT_APPROVAL_STATUSES = ['PENDING_APPROVAL', 'APPROVED', 'RETIRED'] as const;
 export type ContentApprovalStatus = (typeof CONTENT_APPROVAL_STATUSES)[number];
 
-export const LEDGER_ENTRY_TYPES = ['VISIT_EARNING', 'PLATFORM_FEE', 'ADJUSTMENT', 'PAYOUT'] as const;
+export const LEDGER_ENTRY_TYPES = ['VISIT_EARNING', 'PLATFORM_FEE', 'ADJUSTMENT', 'PAYOUT', 'BONUS'] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
 
 export const LEDGER_STATUSES = ['PENDING', 'AVAILABLE', 'PAID_OUT'] as const;

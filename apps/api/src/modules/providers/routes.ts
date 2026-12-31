@@ -44,6 +44,7 @@ import { experienceNow, yearsSince } from '../../lib/years';
 import { serviceToDto } from '../services/routes';
 import { bookingOptions } from '../appointments/routes';
 import { canTakeCards } from '../payments/service';
+import { clinicianBadges } from '../rewards/routes';
 
 const ACCEPTING: AvailabilityStatus[] = ['ACCEPTING_NEW_PATIENTS', 'LIMITED_AVAILABILITY', 'AVAILABLE_NOW', 'AVAILABLE_TODAY', 'SCHEDULED_ONLY'];
 
@@ -327,6 +328,7 @@ export async function providerRoutes(app: FastifyInstance) {
         })),
         workingHours: hours,
         awayUntil: row.p.awayUntil,
+        badges: await clinicianBadges(tx, userId),
         bookingOptions: options,
         bookingAvailable: options.some((o) => o.bookable),
         bookingUnavailableReason: options.some((o) => o.bookable) ? null : (options[0]?.blockedReason ?? 'NOT_OFFERED'),

@@ -123,6 +123,9 @@ const SELECT = sql`
   left join app.nursing_services s on s.id = a.service_id
   left join app.doctor_offerings o on o.id = a.offering_id`;
 
+/** As long as the outcome of a visit can still be put right. */
+const CONTACT_AFTER_VISIT_MS = 24 * 3_600_000;
+
 function toDto(r: Row, viewer: Principal): Appointment {
   const now = Date.now();
   const start = new Date(r.starts_at).getTime();
@@ -130,9 +133,10 @@ function toDto(r: Row, viewer: Principal): Appointment {
     r.provider_user_id === viewer.userId ? 'PROVIDER' : r.booked_by_user_id === viewer.userId || r.can_view_patient ? 'PATIENT' : 'ADMIN';
   const home = HOME_KINDS.includes(r.kind);
   const open = r.status === 'REQUESTED' || r.status === 'CONFIRMED';
-  // The provider sees the street address and phone only after accepting; operations staff never
-  // see notes, addresses or numbers here.
-  const showAddress = role === 'PATIENT' || (role === 'PROVIDER' && r.status !== 'REQUESTED');
+  // The provider sees the street address and phone from accepting until a day after the visit, then no more (ADR 0042):
+  // the next visit brings them back. Operations staff never see notes, addresses or numbers here.
+  const justClosed = (r.status === 'COMPLETED' || r.status === 'NO_SHOW' || r.status === 'VISIT_FAILED') && now - new Date(r.ends_at).getTime() < CONTACT_AFTER_VISIT_MS;
+  const showAddress = role === 'PATIENT' || (role === 'PROVIDER' && (r.status === 'CONFIRMED' || r.status === 'IN_PROGRESS' || justClosed));
   return {
     id: r.id,
     reference: r.reference,
@@ -250,7 +254,7 @@ export async function bookingOptions(tx: Tx, providerUserId: string, cards: bool
   );
   const prices = [...new Set([...offerings.rows.map((o) => o.price_piasters), ...services.rows.map((s) => s.base_price_piasters)])];
   const fees = new Map(
-    (await tx.execute<{ price: number; fee: number; standard: number }>(sql`select p as price, f.fee, f.standard from unnest(${`{${prices.join(',')}}`}::int[]) p, app.my_service_fee(p) f`)).rows.map((f) => [f.price, { serviceFeePiasters: f.fee, standardFeePiasters: f.standard }]),
+    (await tx.execute<{ price: number; fee: number; standard: number; together_off: number }>(sql`select p as price, f.fee, f.standard, f.together_off from unnest(${`{${prices.join(',')}}`}::int[]) p, app.my_service_fee(p, ${providerUserId}) f`)).rows.map((f) => [f.price, { serviceFeePiasters: f.fee, standardFeePiasters: f.standard, togetherOffPiasters: f.together_off }]),
   );
   const out: BookingOption[] = offerings.rows.map((o) => {
     const b = blockedFor(o.kind, o.price_piasters);
