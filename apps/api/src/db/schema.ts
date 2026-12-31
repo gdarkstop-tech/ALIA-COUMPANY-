@@ -59,6 +59,7 @@ export const contentApprovalStatusEnum = appSchema.enum('content_approval_status
 export const publicationStatusEnum = appSchema.enum('publication_status', ['DRAFT', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED']);
 export const stockReasonEnum = appSchema.enum('stock_reason', ['INITIAL', 'RESTOCK', 'SALE', 'RETURN', 'DAMAGE', 'CORRECTION']);
 export const discountKindEnum = appSchema.enum('discount_kind', ['PERCENT', 'FIXED_AMOUNT']);
+export const memberKindEnum = appSchema.enum('member_kind', ['PATIENT', 'DOCTOR', 'NURSE']);
 export const discountScopeEnum = appSchema.enum('discount_scope', ['ALL', 'CATEGORY', 'PRODUCT', 'VARIANT', 'BUNDLE']);
 export const accountStatusEnum = appSchema.enum('account_status', ['ACTIVE', 'SUSPENDED', 'BLOCKED']);
 export const statusReasonEnum = appSchema.enum('status_reason', [
@@ -330,6 +331,8 @@ export const providerProfiles = appSchema.table('provider_profiles', {
   specialty: specialtyEnum('specialty'),
   subspecialty: text('subspecialty'),
   yearsExperience: integer('years_experience').notNull(),
+  /** The day the clinician said that number; the database moves it, never the server. */
+  experienceSetOn: date('experience_set_on', { mode: 'string' }).notNull().default(sql`now()`),
   bioAr: text('bio_ar'),
   bioEn: text('bio_en'),
   currentAffiliation: text('current_affiliation'),
@@ -552,6 +555,8 @@ export const discounts = appSchema.table('discounts', {
   startsAt: ts('starts_at').notNull().default(sql`now()`),
   endsAt: ts('ends_at'),
   active: boolean('active').notNull().default(false),
+  minYears: integer('min_years'),
+  audience: memberKindEnum('audience'),
   createdByUserId: text('created_by_user_id'),
 });
 

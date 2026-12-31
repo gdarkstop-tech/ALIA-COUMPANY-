@@ -1,4 +1,4 @@
-import { BRAND_NAME_EN, assignRoleBody, normalizeInviteCode, PROFILE_PHOTO_MAX_BYTES, profilePhotoBody, requiresMfa, updateMeBody, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
+import { BRAND_NAME_EN, assignRoleBody, normalizeInviteCode, PROFILE_PHOTO_MAX_BYTES, profilePhotoBody, requiresMfa, updateMeBody, type MemberKind, type Membership, type MeResponse, type Role, type SelfContactField } from '@ghayarly/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -82,6 +82,27 @@ export async function meRoutes(app: FastifyInstance) {
   app.get('/me', async (request) => {
     const principal = await requirePrincipal(request);
     return toResponse(principal, await inContext(request, principal, (tx) => load(tx, principal, principal.roles)), principal.roles);
+  });
+
+  /** How long this person has been with us, and what waits for them (ADR 0041). */
+  app.get('/me/membership', async (request): Promise<Membership> => {
+    const principal = await requirePrincipal(request);
+    return inContext(request, principal, async (tx) => {
+      const m = (await tx.execute<{ kind: MemberKind; since: string; years: number; next_on: string; said: number | null; now: number | null }>(
+        sql`select kind::text, since::text, years, (since + make_interval(years => years + 1))::date::text as next_on, experience_said as said, experience_now as now from app.membership()`,
+      )).rows[0]!;
+      const offers = await tx.execute<{ name_ar: string; name_en: string; kind: 'PERCENT' | 'FIXED_AMOUNT'; value: number; scope: string; min_years: number; ends_at: string | null }>(
+        sql`select name_ar, name_en, kind::text, value, scope::text, min_years, ends_at::text from app.membership_offers()`,
+      );
+      return {
+        kind: m.kind,
+        since: m.since,
+        years: m.years,
+        nextOn: m.next_on,
+        experience: m.said === null || m.now === null ? null : { said: m.said, now: m.now },
+        offers: offers.rows.map((o) => ({ nameAr: o.name_ar, nameEn: o.name_en, kind: o.kind, value: o.value, wholeStore: o.scope === 'ALL', minYears: o.min_years, endsAt: o.ends_at && new Date(o.ends_at).toISOString(), open: m.years >= o.min_years })),
+      };
+    });
   });
 
   app.patch('/me', async (request) => {

@@ -37,6 +37,9 @@ import type {
   AvailabilityResponse,
   BookingCalendar,
   CareDay,
+  CareTeam,
+  ColleaguePhone,
+  Membership,
   CreateReminderBody,
   FamilyDay,
   PlanCode,
@@ -314,6 +317,7 @@ export function createApiClient(options: ApiClientOptions) {
     },
     me: {
       get: () => get<MeResponse>('/v1/me'),
+      membership: () => get<Membership>('/v1/me/membership'),
       update: (body: UpdateMeBody) => patch<MeResponse>('/v1/me', body),
       assignRole: (body: AssignRoleBody) => post<MeResponse>('/v1/me/roles', body),
       completeOnboarding: () => post<{ ok: true }>('/v1/me/onboarding/complete'),
@@ -345,6 +349,10 @@ export function createApiClient(options: ApiClientOptions) {
       familyDay: () => get<FamilyDay>('/v1/family/day'),
       week: (patientId: string) => get<WeekSummary>(`/v1/patients/${patientId}/week`),
       woundReport: (woundId: string) => get<WoundReport>(`/v1/wounds/${woundId}/report`),
+      team: (patientId: string) => get<CareTeam>(`/v1/patients/${patientId}/care-team`),
+      setTeamVisible: (patientId: string, visible: boolean) => put<CareTeam>(`/v1/patients/${patientId}/care-team/visibility`, { visible }),
+      recommendNurse: (patientId: string, body: { nurseUserId: string; note?: string }) => post<CareTeam>(`/v1/patients/${patientId}/nurse-recommendation`, body),
+      closeRecommendation: (id: string) => del<{ ok: true }>(`/v1/nurse-recommendations/${id}`),
     },
     patients: {
       list: () => get<PatientSummary[]>('/v1/patients'),
@@ -425,6 +433,8 @@ export function createApiClient(options: ApiClientOptions) {
     },
     provider: {
       me: () => get<MyProviderProfile>('/v1/provider/me'),
+      colleaguePhone: () => get<ColleaguePhone>('/v1/provider/me/colleague-phone'),
+      setColleaguePhone: (phone: string | null) => put<ColleaguePhone>('/v1/provider/me/colleague-phone', { phone }),
       reviews: (q: ReviewsQuery = {}) => get<ReviewPage<MyProviderReview>>('/v1/provider/me/reviews', q),
       reportReview: (id: string, reason: ReviewReportReason) => post<{ ok: true }>(`/v1/provider/me/reviews/${id}/report`, { reason }),
       upsert: (body: UpsertProviderProfileBody) => put<MyProviderProfile>('/v1/provider/me', body),

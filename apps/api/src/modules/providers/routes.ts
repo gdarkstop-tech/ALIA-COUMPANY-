@@ -2,6 +2,7 @@ import {
   acceptsNewPatients,
   addCredentialBody,
   availabilityOptionsFor,
+  colleaguePhoneBody,
   isBookable,
   providerSearchQuery,
   providerServicesBody,
@@ -9,6 +10,7 @@ import {
   upsertProviderProfileBody,
   workingHoursBody,
   type AvailabilityStatus,
+  type ColleaguePhone,
   type Credential,
   type EarningsSummary,
   type MyProviderProfile,
@@ -35,8 +37,10 @@ import {
 } from '../../db/schema';
 import { audit } from '../../lib/audit';
 import { forbidden, notFound, unprocessable } from '../../lib/errors';
-import { inContext, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
+import { inContext, requireApprovedClinician, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
+import { normalizePhone } from '../../notifications/phone';
+import { experienceNow, yearsSince } from '../../lib/years';
 import { serviceToDto } from '../services/routes';
 import { bookingOptions } from '../appointments/routes';
 import { canTakeCards } from '../payments/service';
@@ -54,6 +58,8 @@ const ratingAverage = sql<string | null>`(select round(avg(r.rating), 1)::text f
 const cardColumns = { p: providerProfiles, verified: verifiedCount, photoId, reviewCount, ratingAverage };
 type CardRow = { p: typeof providerProfiles.$inferSelect; verified: number; photoId: string | null; reviewCount: number; ratingAverage: string | null };
 
+const shownExperience = sql`app.experience_now(${providerProfiles.yearsExperience}, ${providerProfiles.experienceSetOn})`;
+
 function toCard({ p, verified, photoId: photo, reviewCount: count, ratingAverage: average }: CardRow): ProviderCard {
   return {
     userId: p.userId,
@@ -62,7 +68,8 @@ function toCard({ p, verified, photoId: photo, reviewCount: count, ratingAverage
     displayNameEn: p.displayNameEn,
     gender: p.gender,
     specialty: p.specialty,
-    yearsExperience: p.yearsExperience,
+    yearsExperience: experienceNow(p),
+    yearsWithUs: yearsSince(new Date(p.createdAt)),
     governorate: p.governorate,
     city: p.city,
     currentAffiliation: p.currentAffiliation,
@@ -104,13 +111,13 @@ export async function searchProviders(tx: Tx, query: z.infer<typeof providerSear
   const acceptingFirst = sql`case when ${providerProfiles.availabilityStatus} in ('ACCEPTING_NEW_PATIENTS','AVAILABLE_NOW','AVAILABLE_TODAY','LIMITED_AVAILABILITY','SCHEDULED_ONLY') and not ${providerProfiles.temporarilyUnavailable} then 0 else 1 end`;
   const order =
     query.sort === 'experience'
-      ? [desc(providerProfiles.yearsExperience)]
+      ? [desc(shownExperience)]
       : query.sort === 'price_low'
         ? [sql`${providerProfiles.feePiasters} asc nulls last`]
         : query.sort === 'price_high'
           ? [sql`${providerProfiles.feePiasters} desc nulls last`]
           : // "Recommended" is NOT average stars: availability, verified volume, then experience.
-            [acceptingFirst, desc(providerProfiles.completedVisits), desc(verifiedCount), desc(providerProfiles.yearsExperience)];
+            [acceptingFirst, desc(providerProfiles.completedVisits), desc(verifiedCount), desc(shownExperience)];
   const rows = await tx
     .select(cardColumns)
     .from(providerProfiles)
@@ -162,7 +169,7 @@ export async function loadMine(tx: Tx, principal: Principal): Promise<MyProvider
           gender: p.gender,
           specialty: p.specialty,
           subspecialty: p.subspecialty,
-          yearsExperience: p.yearsExperience,
+          yearsExperience: experienceNow(p),
           bioAr: p.bioAr,
           bioEn: p.bioEn,
           currentAffiliation: p.currentAffiliation,
@@ -355,9 +362,11 @@ export async function providerRoutes(app: FastifyInstance) {
         feePiasters: body.feePiasters ?? null,
         skills: body.skills ?? [],
       };
-      const [existing] = await tx.select({ t: providerProfiles.providerType }).from(providerProfiles).where(eq(providerProfiles.userId, principal.userId));
+      const [existing] = await tx.select({ t: providerProfiles.providerType, yearsExperience: providerProfiles.yearsExperience, experienceSetOn: providerProfiles.experienceSetOn }).from(providerProfiles).where(eq(providerProfiles.userId, principal.userId));
       if (existing) {
         if (existing.t !== body.providerType) throw unprocessable('PROVIDER_TYPE_IMMUTABLE', 'Provider type cannot be changed');
+        // The form shows today's number: sending it back unchanged is not a new statement.
+        if (body.yearsExperience === experienceNow(existing)) fields.yearsExperience = existing.yearsExperience;
         await tx.update(providerProfiles).set(fields).where(eq(providerProfiles.userId, principal.userId));
       } else {
         await tx.insert(providerProfiles).values({
@@ -443,6 +452,27 @@ export async function providerRoutes(app: FastifyInstance) {
         .where(eq(providerProfiles.userId, principal.userId));
       await audit(tx, { actorUserId: principal.userId, action: 'provider.capacity.updated', entityType: 'provider', entityId: principal.userId, requestId: request.id, metadata: body });
       return loadMine(tx, principal);
+    });
+  });
+
+  /** The number for the doctor or nurse of the same patient (ADR 0041). Only its owner reads it here. */
+  app.get('/provider/me/colleague-phone', async (request): Promise<ColleaguePhone> => {
+    const principal = await requireApprovedClinician(request);
+    return inContext(request, principal, async (tx) => ({
+      phone: (await tx.execute<{ phone: string }>(sql`select phone from app.provider_colleague_phones where provider_user_id = ${principal.userId}`)).rows[0]?.phone ?? null,
+    }));
+  });
+
+  app.put('/provider/me/colleague-phone', async (request): Promise<ColleaguePhone> => {
+    const principal = await requireApprovedClinician(request);
+    const body = parse(colleaguePhoneBody, request.body);
+    const phone = body.phone === null ? null : normalizePhone(body.phone, { allowedCountries: ['EG'], requireMobile: false });
+    if (phone && !phone.ok) throw unprocessable('INVALID_PHONE', 'Enter a valid Egyptian number');
+    return inContext(request, principal, async (tx) => {
+      if (phone?.ok) await tx.execute(sql`insert into app.provider_colleague_phones (provider_user_id, phone) values (${principal.userId}, ${phone.e164}) on conflict (provider_user_id) do update set phone = excluded.phone, updated_at = now()`);
+      else await tx.execute(sql`delete from app.provider_colleague_phones where provider_user_id = ${principal.userId}`);
+      await audit(tx, { actorUserId: principal.userId, action: 'provider.colleague_phone.changed', entityType: 'provider', entityId: principal.userId, requestId: request.id, metadata: { given: Boolean(phone) } });
+      return { phone: phone?.ok ? phone.e164 : null };
     });
   });
 

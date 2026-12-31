@@ -183,6 +183,8 @@ function discountDto(d: typeof discounts.$inferSelect): Discount {
     startsAt: iso(d.startsAt)!,
     endsAt: iso(d.endsAt),
     active: d.active,
+    minYears: d.minYears,
+    audience: d.audience,
   };
 }
 
@@ -445,10 +447,12 @@ export async function adminCatalogRoutes(app: FastifyInstance) {
           ...(body.startsAt ? { startsAt: body.startsAt } : {}),
           endsAt: body.endsAt ?? null,
           active: body.active,
+          minYears: body.minYears ?? null,
+          audience: body.audience ?? null,
           createdByUserId: principal.userId,
         })
         .returning();
-      await audit(tx, { actorUserId: principal.userId, action: 'catalog.discount.created', entityType: 'discount', entityId: d!.id, requestId: request.id, metadata: { kind: body.kind, value: body.value, scope: body.scope, active: body.active } });
+      await audit(tx, { actorUserId: principal.userId, action: 'catalog.discount.created', entityType: 'discount', entityId: d!.id, requestId: request.id, metadata: { kind: body.kind, value: body.value, scope: body.scope, active: body.active, minYears: body.minYears ?? null, audience: body.audience ?? null } });
       return discountDto(d!);
     });
     return reply.status(201).send(row);

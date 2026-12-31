@@ -1,11 +1,13 @@
 /**
- * The day, reminders, the family's day and the week (migration 0046, ADR 0039).
+ * The day, reminders, the family's day and the week (migration 0046, ADR 0039); who looks after a patient now (0049, ADR 0041).
  *
  * Everything is put together from the record under row-level security; nothing here judges a value. What a plan opens is
  * decided by the database (`app.plan_opens`, `app.care_reminder_add`), never by the app.
  */
 import {
+  careTeamVisibilityBody,
   createReminderBody,
+  recommendNurseBody,
   OBSERVATION_KINDS,
   OBSERVATION_SPEC,
   PAID_STATUSES,
@@ -18,6 +20,7 @@ import {
   type AppointmentStatus,
   type CareDay,
   type CareReminder,
+  type CareTeam,
   type DayReminder,
   type DayVisit,
   type DayWoundPhoto,
@@ -38,8 +41,9 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { patients } from '../../db/schema';
+import { audit } from '../../lib/audit';
 import { AppError, fromPgError, notFound } from '../../lib/errors';
-import { inContext, requirePrincipal, requireRole } from '../../lib/principal';
+import { inContext, requireApprovedClinician, requirePrincipal, requireRole } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 import { listMyPatients } from '../patients/routes';
@@ -342,5 +346,71 @@ export async function careRoutes(app: FastifyInstance) {
         overall: whole && last && first ? { days: last.day - first.day, percent: whole.percent, direction: whole.direction } : null,
       };
     });
+  });
+  // ------------------------------------------------------------ the doctor and the nurse of one patient
+  type Member = { user_id: string; name_ar: string; name_en: string; photo_id: string | null; phone?: string | null; visit_at: string; visit_status: AppointmentStatus };
+  type Team = {
+    viewer: CareTeam['viewer'];
+    visible: boolean;
+    nurse: Member | null;
+    doctor: Member | null;
+    recommendation: { id: string; nurse_user_id: string; nurse_name_ar: string; nurse_name_en: string; nurse_photo_id: string | null; doctor_name_ar: string; doctor_name_en: string; note: string | null; created_at: string } | null;
+  };
+  const member = (m: Member | null) => m && { userId: m.user_id, nameAr: m.name_ar, nameEn: m.name_en, photoId: m.photo_id, phone: m.phone ?? null, visitAt: iso(m.visit_at), visitStatus: m.visit_status };
+  const careTeam = async (tx: Tx, id: string): Promise<CareTeam> => {
+    const { t } = (await tx.execute<{ t: Team }>(sql`select app.care_team(${id}::uuid) as t`)).rows[0]!;
+    const r = t.recommendation;
+    return {
+      viewer: t.viewer,
+      visible: t.visible,
+      nurse: member(t.nurse),
+      doctor: member(t.doctor),
+      recommendation: r && { id: r.id, nurse: { userId: r.nurse_user_id, nameAr: r.nurse_name_ar, nameEn: r.nurse_name_en, photoId: r.nurse_photo_id }, doctorNameAr: r.doctor_name_ar, doctorNameEn: r.doctor_name_en, note: r.note, createdAt: iso(r.created_at) },
+    };
+  };
+  app.get('/patients/:id/care-team', async (request): Promise<CareTeam> => {
+    const principal = await requirePrincipal(request);
+    const { id } = parse(idParam, request.params);
+    return db(() =>
+      inContext(request, principal, async (tx) => {
+        const team = await careTeam(tx, id);
+        // A colleague's number left the server: that is written down.
+        const seen = team.viewer === 'DOCTOR' ? team.nurse : team.viewer === 'NURSE' ? team.doctor : null;
+        if (seen?.phone) await audit(tx, { actorUserId: principal.userId, action: 'care.colleague.viewed', entityType: 'provider', entityId: seen.userId, patientId: id, requestId: request.id });
+        return team;
+      }),
+    );
+  });
+
+  app.put('/patients/:id/care-team/visibility', write, async (request): Promise<CareTeam> => {
+    const principal = await requirePrincipal(request);
+    const { id } = parse(idParam, request.params);
+    const { visible } = parse(careTeamVisibilityBody, request.body);
+    return db(() =>
+      inContext(request, principal, async (tx) => {
+        await tx.execute(sql`select app.care_team_set_visible(${id}::uuid, ${visible})`);
+        return careTeam(tx, id);
+      }),
+    );
+  });
+
+  app.post('/patients/:id/nurse-recommendation', write, async (request, reply) => {
+    const principal = await requireApprovedClinician(request, 'DOCTOR');
+    const { id } = parse(idParam, request.params);
+    const { nurseUserId, note } = parse(recommendNurseBody, request.body);
+    const team = await db(() =>
+      inContext(request, principal, async (tx) => {
+        await tx.execute(sql`select app.nurse_recommend(${id}::uuid, ${nurseUserId}, ${note ?? null})`);
+        return careTeam(tx, id);
+      }),
+    );
+    return reply.status(201).send(team);
+  });
+
+  app.delete('/nurse-recommendations/:id', write, async (request) => {
+    const principal = await requirePrincipal(request);
+    const { id } = parse(idParam, request.params);
+    await db(() => inContext(request, principal, (tx) => tx.execute(sql`select app.nurse_recommendation_close(${id}::uuid)`)));
+    return { ok: true };
   });
 }

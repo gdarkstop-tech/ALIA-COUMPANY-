@@ -1,3 +1,4 @@
+import { MEMBER_KINDS, type MemberKind } from './care';
 import { z } from 'zod';
 import { CONTENT_APPROVAL_STATUSES, STOCK_STATUSES } from './enums';
 
@@ -164,6 +165,9 @@ export const discountBody = z
     startsAt: z.string().datetime({ offset: true }).optional(),
     endsAt: z.string().datetime({ offset: true }).nullable().optional(),
     active: z.boolean().default(false),
+    /** Only for members of this many years, and/or for one kind of member (ADR 0041). */
+    minYears: z.number().int().min(1).max(20).nullable().optional(),
+    audience: z.enum(MEMBER_KINDS).nullable().optional(),
   })
   .refine((d) => d.kind !== 'PERCENT' || d.value <= 90, { message: 'A percentage discount is at most 90%', path: ['value'] })
   .refine((d) => (d.scope === 'ALL') === !d.targetId, { message: 'Choose a target for this scope (and none for ALL)', path: ['targetId'] });
@@ -181,6 +185,8 @@ export type Discount = {
   startsAt: string;
   endsAt: string | null;
   active: boolean;
+  minYears: number | null;
+  audience: MemberKind | null;
 };
 
 // ---------------------------------------------------------------- bundles

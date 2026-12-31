@@ -2,6 +2,7 @@ import { readNationalId, type Credential, type CredentialKind, type ReviewCheck 
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { Tx } from '../../db/client';
 import { providerCredentials, providerFiles, providerProfiles } from '../../db/schema';
+import { cairoDate, experienceNow } from '../../lib/years';
 
 type Profile = typeof providerProfiles.$inferSelect;
 type FileRow = typeof providerFiles.$inferSelect;
@@ -10,7 +11,6 @@ const EXPIRING_KINDS: CredentialKind[] = ['MEDICAL_LICENSE', 'NURSING_LICENSE'];
 /** Smaller than this, small print on a certificate is hard to read. */
 const READABLE_SIDE = 700;
 
-const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /**
@@ -19,7 +19,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00
  * missing picture, licence not looked up) are enforced by the database when the reviewer decides.
  */
 export async function reviewChecks(tx: Tx, profile: Profile, credentials: Credential[], files: FileRow[]): Promise<ReviewCheck[]> {
-  const today = cairoToday();
+  const today = cairoDate();
   const kindOf = new Map(credentials.map((c) => [c.id, c.kind]));
   const kind = (f: FileRow) => (f.credentialId ? (kindOf.get(f.credentialId) ?? null) : null);
   const out: ReviewCheck[] = [];
@@ -73,9 +73,10 @@ export async function reviewChecks(tx: Tx, profile: Profile, credentials: Creden
     else {
       out.push(read.gender === profile.gender ? { code: 'NATIONAL_ID', level: 'OK', kind: null, detail: read.birthDate } : { code: 'NATIONAL_ID', level: 'ALERT', kind: 'NATIONAL_ID', detail: 'GENDER' });
       const age = Math.floor(daysBetween(read.birthDate, today) / 365.25);
-      const startedAt = age - profile.yearsExperience;
+      const years = experienceNow(profile);
+      const startedAt = age - years;
       // A doctor graduates at about 23–25; a nurse may start at 17–18 with a secondary diploma.
-      out.push({ code: 'EXPERIENCE', level: startedAt < (profile.providerType === 'DOCTOR' ? 22 : 17) ? 'ALERT' : 'OK', kind: null, detail: `${age}/${profile.yearsExperience}` });
+      out.push({ code: 'EXPERIENCE', level: startedAt < (profile.providerType === 'DOCTOR' ? 22 : 17) ? 'ALERT' : 'OK', kind: null, detail: `${age}/${years}` });
     }
   }
   return out;

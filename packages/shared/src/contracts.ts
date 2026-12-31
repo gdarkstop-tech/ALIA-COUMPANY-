@@ -255,7 +255,10 @@ export type ProviderCard = {
   displayNameEn: string;
   gender: 'FEMALE' | 'MALE';
   specialty: (typeof SPECIALTIES)[number] | null;
+  /** What they said when they joined plus the full years since (ADR 0041). */
   yearsExperience: number;
+  /** Full years since they joined. */
+  yearsWithUs: number;
   governorate: (typeof GOVERNORATES)[number];
   city: string;
   currentAffiliation: string | null;
