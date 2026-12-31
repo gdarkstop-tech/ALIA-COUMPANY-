@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { byId, DEMO_PASSWORD, submitSignIn } from './helpers';
+import { accountButton, byId, DEMO_PASSWORD, submitSignIn } from './helpers';
 
 /**
  * Flow A (launch) — the way it happens on a phone: the app opens at its first screen, already knows that nobody
@@ -19,7 +19,7 @@ test('Flow A — opening the app, signing in, and changing accounts without a re
   await signInFromWelcome('patient.demo@demo.ghayarly.test');
   await expect(byId(page, 'patient-home')).toBeVisible();
 
-  await byId(page, 'open-account').click();
+  await accountButton(page).click();
   await byId(page, 'sign-out').click();
   await signInFromWelcome('doctor.demo@demo.ghayarly.test');
   await expect(byId(page, 'clinician-dashboard')).toBeVisible();

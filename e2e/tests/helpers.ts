@@ -79,6 +79,9 @@ export function byId(page: Page, id: string) {
   return page.getByTestId(id).filter({ visible: true }).first();
 }
 
+/** The patient's picture at the top of every page of the bar. The pages behind stay drawn, hidden from people, with a picture of their own. */
+export const accountButton = (page: Page) => page.locator('[data-testid="open-account"]:not([aria-hidden="true"] *)');
+
 /** Accepts the current terms + privacy (and optionally health-data) consents through the API. */
 export async function grantConsentsApi(ctx: Awaited<ReturnType<typeof apiSession>>, healthData = false) {
   const state = await (await ctx.get('/v1/me/consents')).json();

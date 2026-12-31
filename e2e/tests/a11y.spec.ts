@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { apiSession, byId, DEMO_PASSWORD, grantConsentsApi, joinAsClinician, signInMobile, unique } from './helpers';
+import { accountButton, apiSession, byId, DEMO_PASSWORD, grantConsentsApi, joinAsClinician, signInMobile, unique } from './helpers';
 
 /**
  * Screen-level accessibility & layout checks on the app rendered by react-native-web.
@@ -89,7 +89,7 @@ for (const width of [320, 360, 390]) {
       await audit(page, `find-care-${width}`);
       await page.goBack();
       for (const tab of ['tab-health', 'tab-scan', 'tab-assistant', 'tab-appointments', 'tab-store', 'open-account']) {
-        await byId(page, tab).click();
+        await (tab === 'open-account' ? accountButton(page) : byId(page, tab)).click();
         await audit(page, `${tab}-${width}`);
       }
       await byId(page, 'open-privacy').click();

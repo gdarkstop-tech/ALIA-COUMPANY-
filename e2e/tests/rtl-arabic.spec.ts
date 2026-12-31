@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { byId, shot, signInMobile } from './helpers';
+import { accountButton, byId, shot, signInMobile } from './helpers';
 
 test.use({ locale: 'ar-EG' });
 
@@ -17,7 +17,7 @@ test('Arabic RTL experience', async ({ page }) => {
   await shot(page, 'R02-home-ar');
 
   // Switching to English flips direction without reload on web.
-  await byId(page, 'open-account').click();
+  await accountButton(page).click();
   await byId(page, 'locale-switch-en').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await byId(page, 'locale-switch-ar').click();

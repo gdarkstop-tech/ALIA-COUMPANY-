@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { byId, signInMobile } from './helpers';
+import { accountButton, byId, signInMobile } from './helpers';
 
 /**
  * DRAFT store screenshots (run explicitly: `STORE_SHOTS=1 pnpm --filter @ghayarly/e2e exec playwright test store-screenshots`).
@@ -52,7 +52,7 @@ for (const size of SIZES) {
         await page.goBack();
         await byId(page, 'tab-store').click();
         await capture('04-tetrasol-store');
-        await byId(page, 'open-account').click();
+        await accountButton(page).click();
         await byId(page, 'open-privacy').click();
         await expect(byId(page, 'privacy-center')).toBeVisible();
         await capture('05-privacy');

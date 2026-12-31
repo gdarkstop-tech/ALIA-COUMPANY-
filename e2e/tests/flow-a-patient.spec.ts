@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { byId, shot, signInMobile, unique } from './helpers';
+import { accountButton, byId, shot, signInMobile, unique } from './helpers';
 
 /**
  * Flow A — Patient: Sign in → Patient Home → My Health → Add Family Member → Switch Profile →
@@ -53,7 +53,7 @@ test('Flow A — patient journey with family management and discovery', async ({
   await expect(byId(page, 'patient-home')).toBeVisible();
 
   // Sign out and sign back in through the sign-in screen.
-  await byId(page, 'open-account').click();
+  await accountButton(page).click();
   await byId(page, 'sign-out').click();
   await expect(byId(page, 'welcome-screen')).toBeVisible();
   await signInMobile(page, email, password);

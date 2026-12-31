@@ -28,7 +28,9 @@ export function PatientWall() {
         <AccountButton named />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg }}>
-        <Text variant="display" accessibilityRole="header" style={{ flex: 1 }}>{t('home.woundTitle')}</Text>
+        <View style={{ flex: 1 }}>
+          <Text variant="display" accessibilityRole="header">{t('home.woundTitle')}</Text>
+        </View>
         <DayRing size={ring} day={day.data} />
       </View>
       <Button testID="go-nurse" label={t('home.requestDressing')} onPress={() => router.push({ pathname: '/patient/care', params: { type: 'NURSE' } })} unroll edge={walls.patient[base].base} />

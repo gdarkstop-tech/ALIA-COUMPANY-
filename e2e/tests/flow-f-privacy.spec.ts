@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API_URL, apiSession, byId, createSelfProfile, grantConsentsApi, honourRateLimits, shot, signInMobile, unique } from './helpers';
+import { accountButton, API_URL, apiSession, byId, createSelfProfile, grantConsentsApi, honourRateLimits, shot, signInMobile, unique } from './helpers';
 
 /**
  * Flow F — Privacy & account deletion (App Store 5.1.1(v) / Google Play account deletion):
@@ -16,7 +16,7 @@ test('Flow F — privacy center and in-app account deletion', async ({ page }) =
   expect((await api.post('/v1/me/onboarding/complete')).ok()).toBeTruthy();
 
   await signInMobile(page, email, password);
-  await byId(page, 'open-account').click();
+  await accountButton(page).click();
   await byId(page, 'open-privacy').click();
   await expect(byId(page, 'privacy-center')).toBeVisible();
   await expect(byId(page, 'health-consent-switch')).toBeVisible();

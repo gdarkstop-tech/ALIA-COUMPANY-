@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiSession, byId, DEMO_PASSWORD, shot, signInMobile, syntheticJpeg } from './helpers';
+import { accountButton, apiSession, byId, DEMO_PASSWORD, shot, signInMobile, syntheticJpeg } from './helpers';
 
 const PATIENT = 'patient.demo@demo.ghayarly.test';
 const DOCTOR = 'doctor.demo@demo.ghayarly.test';
@@ -61,12 +61,12 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
     for (const [tab, screen] of [['tab-health', 'my-health'], ['tab-scan', 'wounds'], ['tab-assistant', 'assistant-home'], ['tab-appointments', 'appointments-screen'], ['tab-store', 'tetrasol-store']] as const) {
       await byId(page, tab).click();
       await expect(byId(page, screen)).toBeVisible();
-      await expect(byId(page, 'open-account')).toBeVisible();
+      await expect(accountButton(page)).toBeVisible();
     }
     await byId(page, 'store-more').scrollIntoViewIfNeeded();
     await expect(byId(page, 'store-more')).toContainText('More products are on the way');
     await shot(page, 'J02-store-more');
-    await byId(page, 'open-account').click();
+    await accountButton(page).click();
     await expect(byId(page, 'account-screen')).toBeVisible();
     await expect(byId(page, 'tab-home')).toBeVisible();
     await expect(byId(page, 'role-rows')).toHaveCount(0);
@@ -77,7 +77,7 @@ test.describe('Flow J — opening, photo, store, reviews and ads', () => {
   test('J2b — a patient can take the photo away again', async ({ page }) => {
     await signInMobile(page, PATIENT);
     await expect(byId(page, 'patient-home')).toBeVisible();
-    await byId(page, 'open-account').click();
+    await accountButton(page).click();
     await byId(page, 'edit-photo').click();
     const picture = await syntheticJpeg(page, 200);
     const chooser = page.waitForEvent('filechooser');
