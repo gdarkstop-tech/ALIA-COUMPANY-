@@ -1,13 +1,15 @@
-import { ENTITLEMENT_ACCESS_STATUSES, STORE_MANAGED_STATUSES } from '@ghayarly/shared';
+import { ENTITLEMENT_ACCESS_STATUSES, STORE_MANAGED_STATUSES, type PlanCode } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Platform, View } from 'react-native';
+import { PlanCompare, TryPlan } from '@/features/billing/PlanCompare';
 import { offerKey, useEntitlements, useStoreBilling } from '@/features/billing/useStoreBilling';
 import { ConsentGate } from '@/features/compliance/ConsentGate';
 import { errorKey } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Button, ErrorState, Header, Icon, LoadingScreen, Notice, Rows, Screen, Text, useToast } from '@/ui';
+import { Badge, Button, ErrorState, Header, LoadingScreen, Notice, Screen, Segmented, Text, useSystemStatus, useToast } from '@/ui';
 
 /**
  * Plans & subscription. Digital plans are sold ONLY through the platform store inside the apps
@@ -30,6 +32,9 @@ function Subscription() {
   const toast = useToast();
   const billing = useStoreBilling();
   const ent = useEntitlements();
+  const system = useSystemStatus();
+  const { plan: asked } = useLocalSearchParams<{ plan?: PlanCode }>();
+  const [chosen, setChosen] = useState<PlanCode | null>(null);
   const store = Platform.OS === 'ios' ? t('billing.appStore') : t('billing.googlePlay');
 
   if (billing.plans.isPending || ent.isPending) return <LoadingScreen shape="cards" />;
@@ -45,70 +50,63 @@ function Subscription() {
   // Billing retry / paused: the fix happens in the store (payment method, resume), not here.
   const needsStore = activeStore?.status === 'BILLING_RETRY' || activeStore?.status === 'PAUSED';
 
+  const plan = billing.plans.data.find((p) => p.code === (chosen ?? asked ?? (current === 'SILVER' ? 'GOLD' : current))) ?? billing.plans.data[0]!;
+  const mine = billing.plans.data.find((p) => p.code === current) ?? billing.plans.data[0]!;
+  const isCurrent = plan.code === current;
+
   return (
-    <Screen testID="subscription-screen" header={<Header back title={t('billing.title')} subtitle={t('billing.subtitle')} />}>
+    <Screen testID="subscription-screen" header={<Header back title={t('plans.title')} subtitle={t('plans.subtitle')} />}>
       {billing.error ? <Notice tone="warning" testID="billing-error" body={t(`billing.error_${billing.error}`)} /> : null}
       {/* Billed in the other platform's store: only that store can change it, so no button here. */}
       {inOtherStore ? <Notice tone="info" testID="billing-other-store" body={t('billing.managedInOtherStore', { store: subStore })} /> : null}
       {needsStore ? (
         <Notice tone="warning" testID="billing-needs-store" body={t(activeStore?.status === 'PAUSED' ? 'billing.paused' : 'billing.billingRetry', { store: subStore })} />
       ) : null}
-      <Rows>
-      {billing.plans.data.map((plan) => {
-        const isCurrent = plan.code === current;
-        return (
-          <View key={plan.code} testID={`plan-${plan.code}`} style={{ gap: spacing.md, paddingVertical: spacing.xxl }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-              <Text variant="title2" accessibilityRole="header">{pickL(plan, 'name')}</Text>
-              {isCurrent ? <Badge label={t('billing.currentPlan')} tone="primary" /> : plan.code === 'SILVER' ? <Badge label={t('billing.free')} /> : null}
-            </View>
-            {plan.benefits.map((b) => (
-              <View key={b.key} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
-                <Icon name="check" size={16} color="success" />
-                <Text variant="callout" color="textSecondary" style={{ flex: 1 }}>
-                  {locale === 'ar' ? b.ar : b.en}
-                  {b.kind === 'REAL_WORLD' ? ` · ${t('billing.realWorld')}` : ''}
-                </Text>
-              </View>
-            ))}
-            {plan.code !== 'SILVER'
-              ? plan.offers.map((o) => {
-                  const productId = Platform.OS === 'ios' ? o.appleProductId : o.googleProductId;
-                  const offer = productId ? billing.products[offerKey(productId, o.googleBasePlanId)] : undefined;
-                  const storePrice = offer?.displayPrice;
-                  const label = storePrice ? t(o.period === 'MONTHLY' ? 'billing.perMonth' : 'billing.perYear', { price: storePrice }) : t('billing.referencePrice', { price: money(o.referencePricePiasters, locale) });
-                  const canBuy = plan.purchasable && offer && !isCurrent && !inOtherStore && !needsStore;
-                  return (
-                    <View key={o.period} style={{ gap: spacing.xs }}>
-                      <Text variant="callout" weight="semibold" tabular>
-                        {t(o.period === 'MONTHLY' ? 'billing.monthly' : 'billing.yearly')} · {label}
-                      </Text>
-                      {canBuy ? (
-                        <Button
-                          testID={`${activeStore ? 'change-plan' : 'subscribe'}-${plan.code}-${o.period}`}
-                          variant={activeStore ? 'secondary' : 'accent'}
-                          label={t(activeStore ? 'billing.changePlan' : 'billing.subscribe')}
-                          loading={billing.busy}
-                          onPress={async () => {
-                            // Same store: an in-place change (Play replaces the old purchase; StoreKit
-                            // switches within the subscription group) — never a parallel subscription.
-                            if (await billing.subscribe(offer, activeStore ? { productId: activeStore.productId } : null)) toast(t('common.saved'));
-                          }}
-                        />
-                      ) : null}
-                    </View>
-                  );
-                })
-              : null}
-            {plan.unavailableReason && plan.unavailableReason !== 'FREE_PLAN' ? (
-              <Text variant="caption" color="textTertiary" testID={`plan-${plan.code}-unavailable`}>
-                {t(`billing.unavailable_${plan.unavailableReason}`)}
-              </Text>
-            ) : null}
+      <Segmented testID="plan-tabs" options={billing.plans.data.map((p) => ({ value: p.code, label: pickL(p, 'name') }))} value={plan.code} onChange={setChosen} />
+      <View testID={`plan-${plan.code}`} style={{ gap: spacing.lg }}>
+        <View style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+            <Text variant="title1" accessibilityRole="header">{pickL(plan, 'name')}</Text>
+            {isCurrent ? <Badge testID="plan-current" label={t('plans.yours')} tone="primary" icon="check" /> : plan.code === 'SILVER' ? <Badge label={t('plans.freeForAll')} /> : null}
           </View>
-        );
-      })}
-      </Rows>
+          {plan.code !== 'SILVER'
+            ? plan.offers.map((o) => {
+                const productId = Platform.OS === 'ios' ? o.appleProductId : o.googleProductId;
+                const offer = productId ? billing.products[offerKey(productId, o.googleBasePlanId)] : undefined;
+                const storePrice = offer?.displayPrice;
+                const label = storePrice ? t(o.period === 'MONTHLY' ? 'billing.perMonth' : 'billing.perYear', { price: storePrice }) : t('billing.referencePrice', { price: money(o.referencePricePiasters, locale) });
+                const canBuy = plan.purchasable && offer && !isCurrent && !inOtherStore && !needsStore;
+                return (
+                  <View key={o.period} style={{ gap: spacing.xs }}>
+                    <Text variant="callout" weight="semibold" tabular>
+                      {t(o.period === 'MONTHLY' ? 'billing.monthly' : 'billing.yearly')} · {label}
+                    </Text>
+                    {canBuy ? (
+                      <Button
+                        testID={`${activeStore ? 'change-plan' : 'subscribe'}-${plan.code}-${o.period}`}
+                        variant={activeStore ? 'secondary' : 'accent'}
+                        label={t(activeStore ? 'billing.changePlan' : 'billing.subscribe')}
+                        loading={billing.busy}
+                        onPress={async () => {
+                          // Same store: an in-place change (Play replaces the old purchase; StoreKit
+                          // switches within the subscription group) — never a parallel subscription.
+                          if (await billing.subscribe(offer, activeStore ? { productId: activeStore.productId } : null)) toast(t('common.saved'));
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                );
+              })
+            : null}
+          {plan.unavailableReason && plan.unavailableReason !== 'FREE_PLAN' ? (
+            <Text variant="caption" color="textTertiary" testID={`plan-${plan.code}-unavailable`}>
+              {t(`billing.unavailable_${plan.unavailableReason}`)}
+            </Text>
+          ) : null}
+          {system.data?.demoMode ? <TryPlan plan={plan} current={current} /> : null}
+        </View>
+        <PlanCompare plan={plan} mine={mine} />
+      </View>
 
       <View style={{ gap: spacing.sm }}>
         {billing.enabled ? (

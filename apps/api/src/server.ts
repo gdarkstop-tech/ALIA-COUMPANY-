@@ -28,6 +28,7 @@ import { aiRoutes } from './modules/ai/routes';
 import { knowledgeRoutes } from './modules/knowledge/routes';
 import { documentRoutes } from './modules/documents/routes';
 import { analyticsRoutes } from './modules/analytics/routes';
+import { careRoutes } from './modules/care/routes';
 import { clinicianRoutes } from './modules/clinician/routes';
 import { productKnowledgeRoutes } from './modules/products/routes';
 import { adminAiRoutes } from './modules/ai/admin';
@@ -264,6 +265,7 @@ export async function buildServer(
   await app.register(voiceRoutes, { prefix: '/v1' });
   await app.register(documentRoutes, { prefix: '/v1' });
   await app.register(analyticsRoutes, { prefix: '/v1' });
+  await app.register(careRoutes, { prefix: '/v1' });
   await app.register(clinicianRoutes, { prefix: '/v1' });
   await app.register(knowledgeRoutes, { prefix: '/v1' });
   await app.register(productKnowledgeRoutes, { prefix: '/v1' });

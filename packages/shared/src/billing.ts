@@ -11,6 +11,7 @@
  *     billing programme → no in-app links/buttons steering digital purchases elsewhere.
  */
 import { z } from 'zod';
+import type { PlanAllowance } from './care';
 
 export const PAYMENT_CLASSES = ['PHYSICAL_PRODUCT', 'PHYSICAL_SERVICE', 'ELIGIBLE_PERSON_TO_PERSON_SERVICE', 'DIGITAL_SUBSCRIPTION', 'DIGITAL_FEATURE'] as const;
 export type PaymentClass = (typeof PAYMENT_CLASSES)[number];
@@ -71,6 +72,8 @@ export type BillingPlan = {
   /** Benefits are display data, editable by admins; each is classified for review. */
   benefits: { key: string; en: string; ar: string; kind: 'DIGITAL' | 'REAL_WORLD' }[];
   familyProfileLimit: number | null;
+  /** What the plan opens, as numbers: the plans page shows these, and the server decides with the same ones. */
+  allowance: PlanAllowance;
   offers: PlanOffer[];
   active: boolean;
 };

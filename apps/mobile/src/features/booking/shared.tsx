@@ -104,7 +104,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
     ['calendar', t('booking.when'), `${cairoDay(a.startsAt, locale)} · ${cairoTime(a.startsAt, locale)}`],
     ['stethoscope', t('booking.chooseType'), t(`booking.kind_${a.kind}`) + (a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : '')],
     ['user', t(a.viewerRole === 'PROVIDER' ? 'booking.patient' : 'booking.whoFor'), a.patient.displayName],
-    ['credit-card', t('booking.price'), [money(a.pricePiasters, locale), a.pricePiasters > 0 && (a.payment.paid || a.status === 'CONFIRMED') ? t(`orders.pay_${a.payment.status}`) : null].filter(Boolean).join(' · ')],
+    ['credit-card', t('booking.price'), [a.serviceFeePiasters ? t('booking.withFee', { price: money(a.pricePiasters, locale), fee: money(a.serviceFeePiasters, locale) }) : money(a.pricePiasters, locale), a.pricePiasters > 0 && (a.payment.paid || a.status === 'CONFIRMED') ? t(`orders.pay_${a.payment.status}`) : null].filter(Boolean).join(' · ')],
     ['hash', t('booking.reference'), ltr(a.reference)],
   ];
   const clinic = locale === 'ar' ? (a.clinicAddressAr ?? a.clinicAddressEn) : (a.clinicAddressEn ?? a.clinicAddressAr);

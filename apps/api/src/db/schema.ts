@@ -227,6 +227,11 @@ export const billingPlans = appSchema.table('billing_plans', {
   active: boolean('active').notNull(),
   updatedAt: ts('updated_at').notNull(),
   aiModelTier: aiModelTierEnum('ai_model_tier').notNull().default('BASIC'),
+  reminderLimit: integer('reminder_limit'),
+  familyDay: boolean('family_day').notNull().default(false),
+  weeklySummary: boolean('weekly_summary').notNull().default(false),
+  woundReport: boolean('wound_report').notNull().default(false),
+  serviceFeeBps: integer('service_fee_bps'),
 });
 
 export const billingPlanOffers = appSchema.table(

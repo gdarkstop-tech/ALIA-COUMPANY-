@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { PriceLines } from '@/features/booking/PriceLines';
 import { bookingErrorKey } from '@/features/booking/shared';
 import { SlotPicker, useRefreshSlots } from '@/features/booking/SlotPicker';
 import { api, ApiError, errorKey } from '@/lib/api';
@@ -114,8 +115,8 @@ export default function BookProvider() {
         opt ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
             <View>
-              <Text variant="caption" color="textTertiary">{t('booking.price')}</Text>
-              <Text variant="title3" tabular testID="booking-price">{money(opt.pricePiasters, locale)}</Text>
+              <Text variant="caption" color="textTertiary">{t(opt.serviceFeePiasters ? 'booking.total' : 'booking.price')}</Text>
+              <Text variant="title3" tabular testID="booking-price">{money(opt.pricePiasters + opt.serviceFeePiasters, locale)}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Button testID="booking-submit" label={t('booking.sendRequest')} icon="send" onPress={send} loading={submit.isPending} disabled={!slot} />
@@ -181,6 +182,7 @@ export default function BookProvider() {
             <>
               <TextField testID="booking-note" label={t('booking.note')} hint={t('booking.noteHint')} value={note} onChangeText={setNote} multiline optional maxLength={500} />
               {opt.requiresClinicalAuthorization ? <Checkbox testID="booking-attest" checked={attested} onChange={setAttested} label={t('booking.attestation')} /> : null}
+              <PriceLines pricePiasters={opt.pricePiasters} feePiasters={opt.serviceFeePiasters} standardFeePiasters={opt.standardFeePiasters} />
               <Notice tone="info" icon="credit-card" body={t('booking.payByCard')} />
             </>
           ) : null}

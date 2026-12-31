@@ -10,7 +10,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Card, Chip, Icon, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useSystemStatus, useToast } from '@/ui';
+import { Badge, Button, Card, Chip, Icon, ListRow, Notice, PressableScale, Rows, Section, Sheet, Text, type Tone, useSystemStatus, useToast } from '@/ui';
 import { useInvalidateWounds, woundErrorKey } from './hooks';
 import { cameraAvailable, pickWoundPhoto, woundPhotosAvailable } from './pick';
 import { ScanShapes, useArea } from './scan/ScanShapes';
@@ -291,6 +291,8 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       ) : null}
 
       <PlanStrip plan={wound.plan} />
+
+      {!clinician && wound.measurements.some((m) => m.areaMm2 != null) ? <ListRow testID="open-wound-report" icon="file-text" title={t('report.open')} subtitle={t('report.openBody')} onPress={() => router.push({ pathname: '/patient/wounds/report', params: { id: wound.id } })} /> : null}
 
       {scanOff ? (
         <Notice tone="info" testID="wound-scan-off" title={t('wounds.scanOffTitle')} body={clinician ? t('wounds.scanOffClinician') : t('wounds.scanOffBody')}>

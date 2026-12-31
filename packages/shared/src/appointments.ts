@@ -46,6 +46,9 @@ export type BookingOption = {
   pricePiasters: number;
   clinicAddressAr: string | null;
   clinicAddressEn: string | null;
+  /** The app's fee on top of the price, under the caller's plan and under the free one. */
+  serviceFeePiasters: number;
+  standardFeePiasters: number;
   requiresClinicalAuthorization: boolean;
   bookable: boolean;
   blockedReason: BookingBlock | null;
@@ -133,6 +136,8 @@ export type Appointment = {
   clinicAddressAr: string | null;
   clinicAddressEn: string | null;
   pricePiasters: number;
+  /** The app's fee, paid with the visit and given back with it. For the person who booked; the clinician's price does not include it. */
+  serviceFeePiasters: number;
   currency: 'EGP';
   /** Visits are paid by card, after the clinician accepts (ADR 0036). `payBy` is the deadline while it is unpaid. */
   payment: { method: 'CARD'; status: PaymentStatus; paid: boolean; payBy: string | null; paidAt: string | null };

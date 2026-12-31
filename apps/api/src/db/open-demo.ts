@@ -120,6 +120,15 @@ export async function openDemoDelivery(client: pg.ClientBase): Promise<number> {
   return n;
 }
 
+/** Test fees on a visit, per plan, so that the difference can be seen. The owner sets the real ones in the console (Finance); a fee someone set is never touched. */
+export async function openDemoFees(client: pg.ClientBase): Promise<number> {
+  const { rowCount } = await client.query(
+    `update app.billing_plans p set service_fee_bps = t.bps from (values ('SILVER'::app.plan_code, 500), ('GOLD', 250), ('PLATINUM', 0)) t(code, bps)
+     where p.code = t.code and p.service_fee_bps is null and p.updated_by_user_id is null`,
+  );
+  return rowCount ?? 0;
+}
+
 if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
   const source = resolveFileSecrets(process.env);
   const env = loadEnv({ ...source, ...(source.NODE_ENV === 'production' ? { DATABASE_URL_OWNER: '' } : {}) });
@@ -133,6 +142,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     const zones = await openDemoDelivery(client);
     console.log(opened.length ? `✓ opened for the demo: ${opened.join(', ')}` : '✓ nothing to open');
     console.log(`✓ test delivery prices set: ${zones}`);
+    console.log(`✓ test fees on visits set: ${await openDemoFees(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);

@@ -1,10 +1,10 @@
 'use client';
-import { formatEgp, type AiFinanceOverview, type BudgetState } from '@ghayarly/shared';
+import { formatEgp, type AiFinanceOverview, type BudgetState, type PlanCode } from '@ghayarly/shared';
 import { formatNumber } from '@ghayarly/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErrorNotice, useCan, useUsd } from '@/components/ai';
-import { useI18n } from '@/components/Providers';
+import { useI18n, useToast } from '@/components/Providers';
 import { Shell } from '@/components/Shell';
 import { api } from '@/lib/api';
 
@@ -57,9 +57,52 @@ export default function FinanceCenter() {
           ))}
         </div>
         <ErrorNotice error={q.error} />
+        <PlanFees canManage={can('finance.manage')} />
         {o ? <Overview o={o} usd={usd} egp={egp} num={num} canManage={can('finance.manage')} /> : <div className="skeleton" style={{ height: 240 }} />}
       </div>
     </Shell>
+  );
+}
+
+/** What the app adds to a visit, per plan. Bookings already made keep the fee they were made with. */
+function PlanFees({ canManage }: { canManage: boolean }) {
+  const { t, locale } = useI18n();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['finance-plans'], queryFn: () => api.finance.plans() });
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const save = useMutation({
+    mutationFn: ({ code, v }: { code: PlanCode; v: string }) => api.finance.setPlanFee(code, { serviceFeeBps: v.trim() === '' ? null : Math.round(Number(v) * 100) }),
+    onSuccess: async (_r, { code }) => {
+      toast(t('opsAdmin.saved'));
+      setDrafts(({ [code]: _done, ...rest }) => rest);
+      await qc.invalidateQueries({ queryKey: ['finance-plans'] });
+    },
+  });
+  return (
+    <section className="card stack" data-testid="finance-plan-fees">
+      <h2>{t('finance.feesTitle')}</h2>
+      <p className="subtle">{t('finance.feesNote')}</p>
+      <ErrorNotice error={q.error ?? save.error} />
+      <table className="table">
+        <thead><tr><th scope="col">{t('finance.plan')}</th><th scope="col">{t('finance.feePercent')}</th><th scope="col">{t('finance.feeExample', { price: formatEgp(40_000, locale) })}</th>{canManage ? <th scope="col">{t('opsAdmin.colActions')}</th> : null}</tr></thead>
+        <tbody>
+          {(q.data ?? []).map((p) => {
+            const name = locale === 'ar' ? p.nameAr : p.nameEn;
+            const v = drafts[p.code] ?? (p.serviceFeeBps === null ? '' : String(p.serviceFeeBps / 100));
+            const valid = v.trim() === '' || (Number(v) >= 0 && Number(v) <= 20);
+            return (
+              <tr key={p.code}>
+                <td>{name}</td>
+                <td><input className="input mono" style={{ maxWidth: 110 }} inputMode="decimal" disabled={!canManage} aria-label={`${t('finance.feePercent')} — ${name}`} aria-invalid={!valid} value={v} onChange={(e) => setDrafts({ ...drafts, [p.code]: e.target.value.replace(/[^0-9.]/g, '') })} data-testid={`plan-fee-${p.code}`} /></td>
+                <td className="mono">{valid ? formatEgp(Math.round((40_000 * Number(v || 0)) / 10_000) * 100, locale) : t('finance.feeRange')}</td>
+                {canManage ? <td><button className="btn btn-sm btn-secondary" disabled={drafts[p.code] === undefined || !valid || save.isPending} onClick={() => save.mutate({ code: p.code, v })} data-testid={`plan-fee-save-${p.code}`}>{t('opsAdmin.save')}</button></td> : null}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

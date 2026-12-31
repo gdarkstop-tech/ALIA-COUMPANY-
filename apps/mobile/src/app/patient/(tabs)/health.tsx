@@ -91,6 +91,8 @@ export default function MyHealth() {
       </PadPanel>
 
       <Rows>
+        <ListRow testID="open-reminders" icon="bell" title={t('day.reminders')} subtitle={t('day.remindersBody')} onPress={() => router.push('/patient/reminders')} />
+        <ListRow testID="open-week" icon="calendar-days" title={t('week.open')} subtitle={t('week.openBody')} onPress={() => router.push('/patient/week')} />
         <ListRow testID="open-readings" icon="chart-line" title={t('readings.healthCardTitle')} subtitle={t('readings.healthCardBody')} onPress={() => router.push('/patient/readings')} />
         <ListRow testID="open-wounds" icon="bandage" title={t('wounds.healthCardTitle')} subtitle={t('wounds.healthCardBody')} onPress={() => router.push('/patient/wounds')} />
         <ListRow testID="open-documents" icon="file-text" title={t('documents.healthCardTitle')} subtitle={t('documents.healthCardBody')} onPress={() => router.push('/patient/documents')} />

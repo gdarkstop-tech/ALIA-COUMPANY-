@@ -1,8 +1,11 @@
 import {
+  PLAN_CODES,
   STORE_MANAGED_STATUSES,
   appleVerifyBody,
   googleVerifyBody,
+  planFeeBody,
   resolvePaymentRail,
+  tryPlanBody,
   type BillingPlan,
   type ClientPlatform,
   type Entitlement,
@@ -17,7 +20,7 @@ import { withContext, type Tx } from '../../db/client';
 import { billingPlanOffers, billingPlans, entitlements, userProfiles } from '../../db/schema';
 import type { Stores } from '../../integrations/billing';
 import { AppError, forbidden, unprocessable } from '../../lib/errors';
-import { getPrincipal, inContext, requirePrincipal, type Principal } from '../../lib/principal';
+import { getPrincipal, inContext, requirePermission, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 import { GOOGLE_NOTIFICATION_TYPES, normalizeApple, normalizeGoogle, type GoogleSubscriptionV2, type NormalizedStoreEvent } from './events';
@@ -34,6 +37,8 @@ const perAccount = (max: number) => ({ rateLimit: { max, timeWindow: '1 minute',
 async function loadPlans(tx: Tx): Promise<BillingPlan[]> {
   const plans = await tx.select().from(billingPlans).orderBy(asc(billingPlans.sortOrder));
   const offers = await tx.select().from(billingPlanOffers);
+  const quotas = (await tx.execute<{ plan_code: PlanCode; metric: string; weekly_limit: number }>(sql`select plan_code, metric, weekly_limit from app.ai_plan_quotas`)).rows;
+  const quota = (plan: PlanCode, metric: string) => quotas.find((q) => q.plan_code === plan && q.metric === metric)?.weekly_limit ?? 0;
   return plans.map((p) => ({
     code: p.code,
     nameEn: p.nameEn,
@@ -41,6 +46,17 @@ async function loadPlans(tx: Tx): Promise<BillingPlan[]> {
     paymentClass: p.paymentClass,
     benefits: p.benefits as BillingPlan['benefits'],
     familyProfileLimit: p.familyProfileLimit,
+    allowance: {
+      reminders: p.reminderLimit,
+      familyDay: p.familyDay,
+      weeklySummary: p.weeklySummary,
+      woundReport: p.woundReport,
+      serviceFeeBps: p.serviceFeeBps,
+      questionsPerWeek: quota(p.code, 'CHAT_MESSAGES'),
+      analysesPerWeek: quota(p.code, 'ANALYSES'),
+      voiceMinutesPerWeek: Math.round(quota(p.code, 'VOICE_SECONDS') / 60),
+      assistant: p.aiModelTier,
+    },
     active: p.active,
     offers: offers
       .filter((o) => o.planCode === p.code)
@@ -163,6 +179,30 @@ export async function billingRoutes(app: FastifyInstance) {
   app.get('/v1/billing/entitlements', async (request) => {
     const principal = await requirePrincipal(request);
     return inContext(request, principal, (tx) => entitlementState(tx, principal.userId));
+  });
+
+  /** Turns a plan on for the caller for 30 days without money. Only where demo data is shown; the database refuses it anywhere else. */
+  app.post('/v1/billing/demo-plan', { config: perAccount(30) }, async (request): Promise<EntitlementsResponse> => {
+    const principal = await requireRole(request, 'PATIENT');
+    const { plan } = parse(tryPlanBody, request.body);
+    if (!env.DEMO_MODE) throw forbidden('NOT_ALLOWED', 'Plans can be tried on the test version only');
+    return inContext(request, principal, async (tx) => {
+      await tx.execute(sql`select app.demo_try_plan(${plan}::app.plan_code)`);
+      return entitlementState(tx, principal.userId);
+    });
+  });
+
+  // ---------------------------------------------------------------- the app's fee on visits, per plan (console)
+  app.get('/v1/admin/finance/plans', async (request) => {
+    const principal = await requirePermission(request, 'finance.read');
+    return inContext(request, principal, async (tx) => (await loadPlans(tx)).map((p) => ({ code: p.code, nameEn: p.nameEn, nameAr: p.nameAr, serviceFeeBps: p.allowance.serviceFeeBps })));
+  });
+  app.put('/v1/admin/finance/plans/:code/fee', async (request) => {
+    const principal = await requirePermission(request, 'finance.manage');
+    const { code } = parse(z.object({ code: z.enum(PLAN_CODES) }), request.params);
+    const { serviceFeeBps } = parse(planFeeBody, request.body);
+    await inContext(request, principal, (tx) => tx.execute(sql`select app.plan_fee_set(${code}::app.plan_code, ${serviceFeeBps}::int)`));
+    return { ok: true };
   });
 
   app.post('/v1/billing/apple/verify', { config: perAccount(30) }, async (request) => {

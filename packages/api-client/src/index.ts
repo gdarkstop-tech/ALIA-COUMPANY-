@@ -36,6 +36,14 @@ import type {
   AvailabilityQuery,
   AvailabilityResponse,
   BookingCalendar,
+  CareDay,
+  CreateReminderBody,
+  FamilyDay,
+  PlanCode,
+  RemindersResponse,
+  TickReminderBody,
+  WeekSummary,
+  WoundReport,
   GrantShareBody,
   CoverageBody,
   CreateAppointmentBody,
@@ -321,10 +329,22 @@ export function createApiClient(options: ApiClientOptions) {
     billing: {
       plans: (platform: 'ios' | 'android' | 'web') => get<PlanForClient[]>('/v1/billing/plans', { platform }),
       entitlements: () => get<EntitlementsResponse>('/v1/billing/entitlements'),
+      /** Test version only: turns a plan on for a month without money. */
+      tryPlan: (plan: PlanCode) => post<EntitlementsResponse>('/v1/billing/demo-plan', { plan }),
       accountToken: () => get<{ appAccountToken: string }>('/v1/billing/account-token'),
       verifyApple: (body: { signedTransactionInfo: string }) => post<EntitlementsResponse>('/v1/billing/apple/verify', body),
       verifyGoogle: (body: { productId: string; purchaseToken: string }) => post<EntitlementsResponse>('/v1/billing/google/verify', body),
       restore: (body: { apple: string[]; google: { productId: string; purchaseToken: string }[] }) => post<EntitlementsResponse & { restoreErrors: string[] }>('/v1/billing/restore', body),
+    },
+    care: {
+      day: (patientId: string) => get<CareDay>(`/v1/patients/${patientId}/day`),
+      reminders: (patientId: string) => get<RemindersResponse>(`/v1/patients/${patientId}/reminders`),
+      addReminder: (patientId: string, body: CreateReminderBody) => post<RemindersResponse>(`/v1/patients/${patientId}/reminders`, body),
+      stopReminder: (id: string) => del<{ ok: true }>(`/v1/reminders/${id}`),
+      tickReminder: (id: string, body: TickReminderBody) => put<{ ok: true }>(`/v1/reminders/${id}/tick`, body),
+      familyDay: () => get<FamilyDay>('/v1/family/day'),
+      week: (patientId: string) => get<WeekSummary>(`/v1/patients/${patientId}/week`),
+      woundReport: (woundId: string) => get<WoundReport>(`/v1/wounds/${woundId}/report`),
     },
     patients: {
       list: () => get<PatientSummary[]>('/v1/patients'),
@@ -599,6 +619,8 @@ export function createApiClient(options: ApiClientOptions) {
     /** AI control centre: configuration only — provider keys never leave the backend. */
     finance: {
       overview: (days = 30) => get<AiFinanceOverview>('/v1/admin/finance/overview', { days }),
+      plans: () => get<{ code: PlanCode; nameEn: string; nameAr: string; serviceFeeBps: number | null }[]>('/v1/admin/finance/plans'),
+      setPlanFee: (code: PlanCode, body: { serviceFeeBps: number | null }) => put<{ ok: true }>(`/v1/admin/finance/plans/${code}/fee`, body),
       recordInvoice: (body: RecordProviderInvoiceBody) => post<{ id: string }>('/v1/admin/finance/provider-invoices', body),
     },
     aiAdmin: {

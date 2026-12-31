@@ -60,6 +60,13 @@ export function useEntitlements() {
   return useQuery({ queryKey: ['entitlements'], queryFn: () => api.billing.entitlements() });
 }
 
+/** What the person's plan opens, for showing the right page. The server decides again on every request. */
+export function useAllowance() {
+  const plans = usePlans();
+  const ent = useEntitlements();
+  return { isPending: plans.isPending || ent.isPending, allowance: plans.data?.find((p) => p.code === ent.data?.effectivePlan)?.allowance };
+}
+
 function productIdsFor(plans: PlanForClient[] | undefined): string[] {
   const ids = (plans ?? []).flatMap((p) => p.offers.map((o) => (platform === 'ios' ? o.appleProductId : o.googleProductId))).filter((x): x is string => Boolean(x));
   return [...new Set(ids)];

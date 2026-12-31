@@ -79,7 +79,7 @@ export function AppointmentScreen({ id }: { id: string }) {
         />
       ) : null}
       {payError ? <Notice tone="danger" body={payError} /> : null}
-      {a.can.pay ? <Button testID="appointment-pay" label={t('pay.payAmount', { amount: money(a.pricePiasters, locale) })} icon="credit-card" loading={card.busy} onPress={() => { setPayError(null); card.pay(); }} /> : null}
+      {a.can.pay ? <Button testID="appointment-pay" label={t('pay.payAmount', { amount: money(a.pricePiasters + a.serviceFeePiasters, locale) })} icon="credit-card" loading={card.busy} onPress={() => { setPayError(null); card.pay(); }} /> : null}
       {a.statusReason ? <Notice tone="info" title={t('booking.reason')} body={a.statusReason} /> : null}
       {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} /> : null}
       <VisitReview a={a} />

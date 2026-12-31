@@ -86,6 +86,7 @@ type Row = {
   clinic_address_ar: string | null;
   clinic_address_en: string | null;
   price_piasters: number;
+  service_fee_piasters: number;
   visit_governorate: string | null;
   visit_city: string | null;
   visit_district: string | null;
@@ -110,7 +111,7 @@ const SELECT = sql`
          a.patient_id, a.patient_display_name as patient_name, a.provider_name_ar, a.provider_name_en, a.offering_id,
          case when a.kind = 'NURSE_HOME_VISIT' then 'NURSE' else 'DOCTOR' end as provider_type, p.specialty, a.service_id,
          s.name_ar as service_name_ar, s.name_en as service_name_en,
-         o.clinic_address_ar, o.clinic_address_en, a.price_piasters, a.visit_governorate, a.visit_city, a.visit_district, a.visit_address,
+         o.clinic_address_ar, o.clinic_address_en, a.price_piasters, a.service_fee_piasters, a.visit_governorate, a.visit_city, a.visit_district, a.visit_address,
          a.contact_phone, a.patient_note, a.status_reason, a.failure_category, a.cancelled_by, a.reschedule_count, a.created_at::text,
          a.completed_at::text, a.payment_status, a.pay_by::text, a.paid_at::text, app.can_view_patient(a.patient_id) as can_view_patient,
          case when a.status = 'COMPLETED' then (select json_build_object('rating', m.rating, 'comment', m.comment, 'status', m.status, 'createdAt', m.created_at) from app.my_review(a.id) m) end as review
@@ -144,6 +145,7 @@ function toDto(r: Row, viewer: Principal): Appointment {
     clinicAddressAr: r.kind === 'DOCTOR_CLINIC' ? r.clinic_address_ar : null,
     clinicAddressEn: r.kind === 'DOCTOR_CLINIC' ? r.clinic_address_en : null,
     pricePiasters: r.price_piasters,
+    serviceFeePiasters: role === 'PROVIDER' ? 0 : r.service_fee_piasters,
     currency: 'EGP',
     payment: { method: 'CARD', status: r.payment_status, paid: PAID_STATUSES.includes(r.payment_status), payBy: iso(r.pay_by), paidAt: iso(r.paid_at) },
     visit:
@@ -238,13 +240,17 @@ export async function bookingOptions(tx: Tx, providerUserId: string, cards: bool
         join app.provider_profiles p on p.user_id = ps.provider_user_id and p.provider_type = 'NURSE'
         where ps.provider_user_id = ${providerUserId} and s.active order by s.sort_order`,
   );
+  const prices = [...new Set([...offerings.rows.map((o) => o.price_piasters), ...services.rows.map((s) => s.base_price_piasters)])];
+  const fees = new Map(
+    (await tx.execute<{ price: number; fee: number; standard: number }>(sql`select p as price, f.fee, f.standard from unnest(${`{${prices.join(',')}}`}::int[]) p, app.my_service_fee(p) f`)).rows.map((f) => [f.price, { serviceFeePiasters: f.fee, standardFeePiasters: f.standard }]),
+  );
   const out: BookingOption[] = offerings.rows.map((o) => {
     const b = blockedFor(o.kind, o.price_piasters);
-    return { kind: o.kind, offeringId: o.id, serviceId: null, nameAr: null, nameEn: null, durationMinutes: o.duration_minutes, pricePiasters: o.price_piasters, clinicAddressAr: o.clinic_address_ar, clinicAddressEn: o.clinic_address_en, requiresClinicalAuthorization: false, bookable: !b, blockedReason: b };
+    return { kind: o.kind, offeringId: o.id, serviceId: null, nameAr: null, nameEn: null, durationMinutes: o.duration_minutes, pricePiasters: o.price_piasters, ...fees.get(o.price_piasters)!, clinicAddressAr: o.clinic_address_ar, clinicAddressEn: o.clinic_address_en, requiresClinicalAuthorization: false, bookable: !b, blockedReason: b };
   });
   for (const s of services.rows) {
     const b = blockedFor('NURSE_HOME_VISIT', s.base_price_piasters);
-    out.push({ kind: 'NURSE_HOME_VISIT', offeringId: null, serviceId: s.id, nameAr: s.name_ar, nameEn: s.name_en, durationMinutes: s.duration_minutes, pricePiasters: s.base_price_piasters, clinicAddressAr: null, clinicAddressEn: null, requiresClinicalAuthorization: s.requires_clinical_authorization, bookable: !b, blockedReason: b });
+    out.push({ kind: 'NURSE_HOME_VISIT', offeringId: null, serviceId: s.id, nameAr: s.name_ar, nameEn: s.name_en, durationMinutes: s.duration_minutes, pricePiasters: s.base_price_piasters, ...fees.get(s.base_price_piasters)!, clinicAddressAr: null, clinicAddressEn: null, requiresClinicalAuthorization: s.requires_clinical_authorization, bookable: !b, blockedReason: b });
   }
   return out;
 }
@@ -401,7 +407,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
       reference: a.reference,
       // Never says what the visit is about.
       label: `Visit ${a.reference}`,
-      amountPiasters: a.pricePiasters,
+      amountPiasters: a.pricePiasters + a.serviceFeePiasters,
       payer: { name: principal.user.name, phone: a.visit?.contactPhone ?? 'NA', city: a.visit?.city ?? 'NA' },
       expiresAt: new Date(a.payment.payBy ?? a.startsAt),
       open: (how) => act(request, principal, async (tx) =>
