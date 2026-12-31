@@ -54,7 +54,7 @@ export function PatientActions() {
           <Pad width={pad} height={100} cut={16} foot={14}>
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 12 }}>
               <Icon name={a.icon} size={26} weight={1.5} color="text" alive />
-              <Text variant="footnote" weight="semibold" align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(a.label)}</Text>
+              <Text variant="footnote" weight="semibold" align="center" numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ maxWidth: pad - 12 }}>{t(a.label)}</Text>
             </View>
           </Pad>
         </PressableScale>
