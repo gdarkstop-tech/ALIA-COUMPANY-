@@ -1,10 +1,11 @@
 import { listSeparator } from '@ghayarly/i18n';
-import type { Appointment, HealthSeries, PatientDashboard, PatientSummary } from '@ghayarly/shared';
+import type { Appointment, CareDay, HealthSeries, PatientDashboard, PatientSummary } from '@ghayarly/shared';
 import { blocks, heroColors, spacing } from '@ghayarly/tokens';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { cairoClock, daysFromToday, useVisitTitle } from '@/features/booking/shared';
 import { useConsents } from '@/features/compliance/hooks';
+import { Today } from '@/features/home/Today';
 import { ProfileSwitcher, relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { useAnalytics } from '@/features/readings/hooks';
 import { pointValue } from '@/features/readings/TrendChart';
@@ -20,7 +21,7 @@ const FIRST: (HealthSeries['kind'] | null)[] = ['BLOOD_GLUCOSE', 'BLOOD_PRESSURE
  * The patient's own file, the first thing under the wall and always above any ad: whose file it is, the next visit, the
  * latest readings and what the file holds. Values are shown as they were recorded, without judging them.
  */
-export function PatientBoard({ d, next, patients, onSelect }: { d: PatientDashboard; next: Appointment | undefined; patients: PatientSummary[]; onSelect: (id: string) => void }) {
+export function PatientBoard({ d, day, next, patients, onSelect }: { d: PatientDashboard; day: CareDay | undefined; next: Appointment | undefined; patients: PatientSummary[]; onSelect: (id: string) => void }) {
   const { t } = useI18n();
   const router = useRouter();
   const p = d.activePatient;
@@ -39,7 +40,9 @@ export function PatientBoard({ d, next, patients, onSelect }: { d: PatientDashbo
         </PressableScale>
         <ProfileSwitcher patients={patients} activeId={p.id} onSelect={onSelect} />
       </View>
-      <NextVisit a={next} />
+      {day ? <Today day={day} patientId={p.id} /> : null}
+      {/* A visit of today is already in the day above. */}
+      {next && day?.items.some((i) => i.type === 'VISIT' && i.appointmentId === next.id) ? null : <NextVisit a={next} />}
       <LatestReadings patientId={p.id} />
       <Counts d={d} />
     </PadPanel>

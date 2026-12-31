@@ -145,6 +145,8 @@ const strip = <T extends { patientId: string }>({ patientId: _p, ...rest }: T): 
 async function mustView(tx: Tx, id: string): Promise<void> {
   if (!(await tx.execute<{ ok: boolean }>(sql`select app.can_view_patient(${id}::uuid) as ok`)).rows[0]?.ok) throw notFound('Profile');
 }
+const measuredLast = (sizes: Map<string, WoundGlance>): WoundGlance | null => [...sizes.values()].sort((a, b) => (b.measuredAt ?? '').localeCompare(a.measuredAt ?? ''))[0] ?? null;
+
 async function mustOpen(tx: Tx, part: 'family_day' | 'weekly_summary' | 'wound_report'): Promise<void> {
   if (!(await tx.execute<{ ok: boolean }>(sql`select app.plan_opens(${part}) as ok`)).rows[0]?.ok) throw new AppError(403, 'PLAN_REQUIRED', 'This is part of the Gold and Platinum plans', { part });
 }
@@ -169,7 +171,8 @@ export async function careRoutes(app: FastifyInstance) {
       const ahead = await visits(tx, [id], today, shift(today, 120));
       const items = [...ahead.filter((v) => localDate(v.at) === today), ...(await reminders(tx, [id], today, today))].sort((a, b) => a.at!.localeCompare(b.at!));
       const next = ahead.find(isNext);
-      return { patientId: id, date: today, items: [...photosDue(await openWounds(tx, [id]), today).map(strip), ...items.map(strip)] as CareDay['items'], nextVisit: next ? (strip(next) as DayVisit) : null };
+      const wounds = await openWounds(tx, [id]);
+      return { patientId: id, date: today, items: [...photosDue(wounds, today).map(strip), ...items.map(strip)] as CareDay['items'], nextVisit: next ? (strip(next) as DayVisit) : null, wound: measuredLast(await glances(tx, wounds)) };
     });
   });
 
@@ -248,14 +251,13 @@ export async function careRoutes(app: FastifyInstance) {
           const visit = by(ahead, patient.id).find(isNext);
           const photo = by(photos, patient.id)[0];
           const own = by(wounds, patient.id);
-          const wound = own.map((w) => sizes.get(w.id)!).sort((a, b) => (b.measuredAt ?? '').localeCompare(a.measuredAt ?? ''))[0];
           return {
             patient,
             today: { due: mine.length, done: mine.filter((r) => r.done).length, late: mine.filter((r) => !r.done && Date.parse(r.at) <= now - LATE_MS).length, next: next ? (strip(next) as DayReminder) : null },
             nextVisit: visit ? (strip(visit) as DayVisit) : null,
             photoDue: photo ? (strip(photo) as DayWoundPhoto) : null,
             readings: by(readings, patient.id).slice(0, 3).map(strip) as ReadingGlance[],
-            wound: wound ?? null,
+            wound: measuredLast(new Map(own.map((w) => [w.id, sizes.get(w.id)!]))),
           };
         }),
       };

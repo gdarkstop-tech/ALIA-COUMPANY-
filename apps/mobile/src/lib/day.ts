@@ -50,3 +50,8 @@ export function cairoInputToIso(v: string): string | null {
 
 /** "3 Nov" or "3 Nov – 17 Nov". */
 export const dayRange = (r: { from: Day; to: Day }, locale: Locale) => (r.from === r.to ? dayShort(r.from, locale) : `${dayShort(r.from, locale)} – ${dayShort(r.to, locale)}`);
+/** The minute of the day it is in Cairo, 0 to 1439. */
+export function minutesInCairo(iso: string): number {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)).split(':').map(Number);
+  return h! * 60 + m!;
+}

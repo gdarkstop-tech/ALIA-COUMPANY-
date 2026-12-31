@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg from 'react-native-svg';
 import { cairoClock } from '@/features/booking/shared';
+import { own } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Badge, DrawnPath, Icon, PressableScale, Rise, Text, type IconName } from '@/ui';
@@ -107,7 +108,7 @@ export function DayList({ items, patientId }: { items: DayItem[]; patientId: str
                 style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 34 }}
               >
                 <View style={{ flex: 1 }}>
-                  <Text variant="body" weight="medium">{visit ? t(`booking.kind_${i.kind}`) : t('day.photoDue', { label: i.label })}</Text>
+                  <Text variant="body" weight="medium">{visit ? t(`booking.kind_${i.kind}`) : t('day.photoDue', { label: own(i.label) })}</Text>
                   <Text variant="footnote" color="textTertiary">{visit ? pickL(i, 'providerName') : t('day.photoWhy')}</Text>
                 </View>
                 {visit && i.awaitsPayment ? <Badge label={t('booking.payToKeep')} tone="warning" /> : null}

@@ -12,7 +12,7 @@ import { useActivePatient } from '@/features/patient/hooks';
 import { ProfileSwitcher } from '@/features/patient/ProfileSwitcher';
 import { api, errorKey } from '@/lib/api';
 import { todayInCairo } from '@/lib/day';
-import { minutesToTime } from '@/lib/format';
+import { minutesToTime, own } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Text, useToast } from '@/ui';
 
@@ -64,7 +64,7 @@ export default function Reminders() {
       footer={canEdit ? <Button testID="reminder-add" label={t('day.add')} icon="plus" onPress={() => setAdding(true)} /> : undefined}
     >
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
-      <Section title={active.relationship === 'SELF' ? t('day.title') : t('day.titleOf', { name: active.displayName })}>
+      <Section title={active.relationship === 'SELF' ? t('day.title') : t('day.titleOf', { name: own(active.displayName) })}>
         {day.data.items.length ? <DayList items={day.data.items} patientId={active.id} /> : <Text variant="callout" color="textTertiary">{t('day.empty')}</Text>}
       </Section>
       <Section title={t('day.all')}>

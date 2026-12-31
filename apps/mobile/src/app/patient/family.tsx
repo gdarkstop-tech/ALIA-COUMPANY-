@@ -12,7 +12,7 @@ import { useActivePatient } from '@/features/patient/hooks';
 import { relationshipLabel } from '@/features/patient/ProfileSwitcher';
 import { useArea, useChange } from '@/features/wounds/scan/ScanShapes';
 import { api, errorKey } from '@/lib/api';
-import { ltr, minutesToTime } from '@/lib/format';
+import { ltr, minutesToTime, own } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { Avatar, Badge, Button, ErrorState, Header, Icon, Laid, ListRow, LoadingScreen, Notice, Portrait, Rows, Screen, Sheet, Text, useToast, type IconName } from '@/ui';
@@ -77,7 +77,7 @@ function MemberDay({ m }: { m: FamilyMemberDay }) {
             {late ? <Badge label={t('familyDay.lateCount', { count: late })} tone="warning" /> : null}
           </View>
           <Laid value={done / due} height={8} />
-          {next ? <Line icon="clock">{t('familyDay.nextReminder', { title: next.title, time: minutesToTime(next.minute, locale) })}</Line> : null}
+          {next ? <Line icon="clock">{t('familyDay.nextReminder', { title: own(next.title), time: minutesToTime(next.minute, locale) })}</Line> : null}
         </View>
       ) : (
         <Line icon="bell">{t('familyDay.noReminders')}</Line>

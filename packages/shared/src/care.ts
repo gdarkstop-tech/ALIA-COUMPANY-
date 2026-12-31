@@ -35,7 +35,8 @@ export type DayVisit = { type: 'VISIT'; at: string; appointmentId: string; kind:
 /** A follow-up photo that is due (its plan allows a day either side), without a time. */
 export type DayWoundPhoto = { type: 'WOUND_PHOTO'; at: null; woundId: string; label: string; date: string };
 export type DayItem = DayReminder | DayVisit | DayWoundPhoto;
-export type CareDay = { patientId: string; date: string; items: DayItem[]; nextVisit: DayVisit | null };
+/** `wound`: the open wound measured last. */
+export type CareDay = { patientId: string; date: string; items: DayItem[]; nextVisit: DayVisit | null; wound: WoundGlance | null };
 
 export type WoundGlance = { id: string; label: string; areaMm2: number | null; measuredAt: string | null; change: ScanChange | null };
 export type ReadingGlance = { kind: ObservationKind; value: number; value2: number | null; unit: string; at: string };

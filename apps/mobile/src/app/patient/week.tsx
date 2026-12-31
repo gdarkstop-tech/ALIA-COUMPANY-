@@ -11,7 +11,7 @@ import { ProfileSwitcher } from '@/features/patient/ProfileSwitcher';
 import { useArea, useChange } from '@/features/wounds/scan/ScanShapes';
 import { errorKey } from '@/lib/api';
 import { dayLong } from '@/lib/day';
-import { ltr } from '@/lib/format';
+import { ltr, own } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { ErrorState, Header, Laid, ListRow, LoadingScreen, Rows, Screen, Section, Text } from '@/ui';
 
@@ -65,7 +65,7 @@ function Week({ w }: { w: WeekSummary }) {
                 key={x.id}
                 testID="week-wound"
                 icon="bandage"
-                title={`${x.label}: ${x.areaMm2 === null ? t('week.notMeasured') : area(x.areaMm2)}`}
+                title={`${own(x.label)}: ${x.areaMm2 === null ? t('week.notMeasured') : area(x.areaMm2)}`}
                 subtitle={[x.change ? change(x.change) : null, x.photos ? t('week.photos', { count: x.photos }) : t('week.noPhotos')].filter(Boolean).join(' · ')}
                 onPress={() => router.push({ pathname: '/patient/wounds/[id]', params: { id: x.id } })}
               />
@@ -87,7 +87,7 @@ function Week({ w }: { w: WeekSummary }) {
               i.type === 'VISIT' ? (
                 <ListRow key={i.appointmentId} icon="calendar" title={t(`booking.kind_${i.kind}`)} subtitle={`${pickL(i, 'providerName')} · ${cairoDay(i.at, locale)} ${cairoTime(i.at, locale)}`} onPress={() => router.push({ pathname: '/patient/appointments/[id]', params: { id: i.appointmentId } })} />
               ) : (
-                <ListRow key={i.woundId} icon="camera" title={t('week.photoAhead', { label: i.label })} subtitle={dayLong(i.date, locale)} onPress={() => router.push({ pathname: '/patient/wounds/[id]', params: { id: i.woundId } })} />
+                <ListRow key={i.woundId} icon="camera" title={t('week.photoAhead', { label: own(i.label) })} subtitle={dayLong(i.date, locale)} onPress={() => router.push({ pathname: '/patient/wounds/[id]', params: { id: i.woundId } })} />
               ),
             )}
           </Rows>

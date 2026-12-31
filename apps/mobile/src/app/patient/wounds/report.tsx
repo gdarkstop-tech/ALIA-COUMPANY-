@@ -10,7 +10,7 @@ import { canPrint, printSheet } from '@/features/care/printReport';
 import { TrendChart } from '@/features/readings/TrendChart';
 import { useArea } from '@/features/wounds/scan/ScanShapes';
 import { errorKey } from '@/lib/api';
-import { formatDate, formatNumber } from '@/lib/format';
+import { formatDate, formatNumber, own } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Button, ErrorState, Header, LoadingScreen, Rows, Screen, Section, Text } from '@/ui';
 
@@ -30,7 +30,7 @@ function Report({ r }: { r: WoundReport }) {
     printSheet(
       {
         title: t('report.title'),
-        facts: [[t('report.patient'), `${r.patientName}، ${t('common.yearsOld', { count: r.ageYears })}`.replace('،', locale === 'ar' ? '،' : ',')], ['', t('report.made', { date: formatDate(r.madeAt, locale) })]].map(([k, v]) => [k!, v!] as [string, string]),
+        facts: [`${t('report.patient')}: ${own(r.patientName)}`, t('common.yearsOld', { count: r.ageYears }), t('report.made', { date: formatDate(r.madeAt, locale) })],
         lead,
         bars: { title: t('report.chart'), rows: alike.map((x) => ({ label: t('report.day', { day: x.day }), value: area(x.areaMm2), share: x.areaMm2 / max })) },
         tables: [
@@ -45,7 +45,7 @@ function Report({ r }: { r: WoundReport }) {
     <>
       <View style={{ gap: spacing.xs }}>
         <Text variant="title1" testID="report-lead">{lead}</Text>
-        <Text variant="callout" color="textSecondary">{`${r.patientName} · ${t('common.yearsOld', { count: r.ageYears })} · ${t('report.made', { date: formatDate(r.madeAt, locale) })}`}</Text>
+        <Text variant="callout" color="textSecondary">{`${own(r.patientName)} · ${t('common.yearsOld', { count: r.ageYears })} · ${t('report.made', { date: formatDate(r.madeAt, locale) })}`}</Text>
       </View>
       {points.length > 1 ? (
         <Section title={t('report.chart')}>

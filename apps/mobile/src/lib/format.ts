@@ -43,6 +43,11 @@ export function amount(piasters: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 2 }).format(piasters / 100);
 }
 
+/** A name or label written by a person, inside a sentence of either language: keeps its own direction and turns nothing around it. */
+export function own(value: string): string {
+  return `\u2068${value}\u2069`;
+}
+
 /** Wraps left-to-right tokens (blood types, phone numbers, codes) so they render correctly inside RTL text. */
 export function ltr(value: string): string {
   return `\u2066${value}\u2069`;

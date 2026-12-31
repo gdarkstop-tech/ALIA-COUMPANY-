@@ -1,11 +1,14 @@
 import { layout, radii, spacing, walls } from '@ghayarly/tokens';
 import { useRouter, type Href } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
+import { useDay } from '@/features/care/hooks';
+import { DayRing } from '@/features/home/DayRing';
+import { useActivePatient } from '@/features/patient/hooks';
 import { shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Button, DressedHand, Icon, Pad, Pop, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
+import { Button, Icon, Pad, Pop, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
 
 /** The patient's front door: one question beside the dressed hand, and the strip that answers it. */
 export function PatientWall() {
@@ -14,17 +17,17 @@ export function PatientWall() {
   const { width } = useWindowDimensions();
   const me = useMe();
   const router = useRouter();
-  const hand = Math.min(158, Math.min(width, layout.maxContentWidth) * 0.38);
+  const { active } = useActivePatient();
+  const day = useDay(active?.id);
+  const ring = Math.min(212, Math.min(width, layout.maxContentWidth) * 0.47);
   return (
     <View style={{ paddingTop: spacing.xs, paddingBottom: spacing.xxl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
-        <View style={{ flex: 1, paddingBottom: spacing.xl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg }}>
+        <View style={{ flex: 1 }}>
           <Text variant="callout" color="textSecondary" testID="home-greeting">{t('home.hello', { name: shortName(me.data?.profile.displayName ?? '') })}</Text>
           <Text variant="display" accessibilityRole="header">{t('home.woundTitle')}</Text>
         </View>
-        <View style={{ marginEnd: -spacing.sm }}>
-          <DressedHand size={hand} />
-        </View>
+        <DayRing size={ring} day={day.data} />
       </View>
       <Button testID="go-nurse" label={t('home.requestDressing')} onPress={() => router.push({ pathname: '/patient/care', params: { type: 'NURSE' } })} unroll edge={walls.patient[base].base} />
     </View>

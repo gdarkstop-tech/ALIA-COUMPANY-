@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { AdSlot } from '@/features/ads/AdSlot';
 import { useAssistantStatus, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
+import { useDay } from '@/features/care/hooks';
 import { PatientBoard } from '@/features/home/PatientBoard';
 import { FindField, PatientActions, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
 import { useActivePatient } from '@/features/patient/hooks';
@@ -17,6 +18,7 @@ export default function PatientHome() {
   const { data: patients, active, setActive } = useActivePatient();
   const dash = useQuery({ queryKey: ['dashboard', 'patient', active?.id], queryFn: () => api.dashboard.patient(active?.id), enabled: Boolean(active) });
   const upcoming = useQuery({ queryKey: ['appointments', 'upcoming', active?.id], queryFn: () => api.appointments.list({ scope: 'upcoming', patientId: active?.id }), enabled: Boolean(active) });
+  const day = useDay(active?.id);
   const assistant = useAssistantStatus();
   const voice = useVoiceStatus(voiceSupported());
   // undefined while loading; null = available. Opening is allowed whenever the server could serve it after consent.
@@ -29,6 +31,7 @@ export default function PatientHome() {
   const refresh = () => {
     void dash.refetch();
     void upcoming.refetch();
+    void day.refetch();
   };
 
   return (
@@ -41,7 +44,7 @@ export default function PatientHome() {
         <>
           <PatientActions />
           {/* The person's own file comes before anything that is not about them. No ad is ever placed above it. */}
-          <PatientBoard d={d} next={next} patients={patients ?? []} onSelect={setActive} />
+          <PatientBoard d={d} day={day.data} next={next} patients={patients ?? []} onSelect={setActive} />
           <AdSlot placement="PATIENT_HOME" />
 
           {d.suggestedProviders.length ? (
