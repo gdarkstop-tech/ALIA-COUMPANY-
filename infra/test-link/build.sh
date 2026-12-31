@@ -11,8 +11,10 @@ ADDRESS="${1:?the https:// address of the test link}"; OUT="${2:?output folder}"
 cd "$(dirname "$0")/../.."
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; rm -rf "$OUT/app" "$OUT/app.zip"; mkdir -p "$OUT/app"
 
+# --clear: Metro's cache does not notice a different address and would quietly reuse the one of an earlier build.
 (cd apps/mobile && CI=1 EXPO_NO_TELEMETRY=1 NODE_ENV=production APP_VARIANT=preview EXPO_PUBLIC_API_URL="$ADDRESS" \
-  npx expo export --platform web --output-dir "$OUT/app/site" >"$OUT/site.log" 2>&1) || { tail -30 "$OUT/site.log" >&2; exit 1; }
+  npx expo export --clear --platform web --output-dir "$OUT/app/site" >"$OUT/site.log" 2>&1) || { tail -30 "$OUT/site.log" >&2; exit 1; }
+grep -rqF --include='*.js' "\"$ADDRESS\"" "$OUT/app/site/_expo" || { echo "The app was not built for $ADDRESS: do not upload it." >&2; exit 1; }
 find "$OUT/app/site" -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' -o -name '*.json' -o -name '*.ttf' -o -name '*.svg' \) -exec gzip -9kn {} +
 
 # The admin console with everything it needs to run (Next.js standalone output). It has no pictures to resize, so sharp stays out.

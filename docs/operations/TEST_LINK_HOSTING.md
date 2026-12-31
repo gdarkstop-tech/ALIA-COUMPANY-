@@ -1,6 +1,6 @@
 # Temporary free test link
 
-**State on 2026-12-25: live, for trying the product only.** Synthetic data. It costs nothing and is not a replacement
+**State on 2026-12-31: live with the current version, for trying the product only.** Synthetic data. It costs nothing and is not a replacement
 for the staging server ([STAGING_DEPLOYMENT.md](STAGING_DEPLOYMENT.md)), which stays the prepared route.
 
 Neither the address nor the link is written in this repository: the owner has the link.
@@ -41,10 +41,14 @@ empty 404 for every address, API included. The rules are the same as on staging 
 Rehearsed on 2026-12-25 on a local copy at the old version: the steps above, then the packaged application behind HTTPS with
 the three demo accounts, without a failed request. The settings file needed no change.
 
-**2026-12-30: the next version is built and rehearsed the same way, but not live yet.** The live link still runs the version of
-2026-12-25, because the hosting connection has to be signed in again by the owner. Rehearsed: migration 0038, the owner account, the console
-behind its own link, an invite code, a new doctor's application with pictures up to the owner's list, and every refusal on the way. This update adds
-`TEST_LINK_CONSOLE_TOKEN` to the settings file. Run the migrations directly before the upload: after 0038 the old version can no longer take new doctors or nurses.
+**2026-12-31: updated and live.** Migrations 0036 to 0038 were rehearsed on a fresh copy of the live database first, then run on it. The settings file gained
+`TEST_LINK_CONSOLE_TOKEN`. Checked on the live address with an automated browser: 404 without the link; patient, doctor and nurse open without a failed request;
+the two waiting applicants see their status; the owner signs in with the second step and opens the papers; a patient cannot become a doctor without a code
+or with a wrong one, and gets 403 on the owner's data; the owner's password alone opens nothing. A whole new application with pictures was only done in the local rehearsal.
+No phone was used.
+
+**Fault during this update, about three minutes:** the first upload showed "could not connect". Metro had reused the address of an earlier rehearsal build
+from its cache. `build.sh` now clears that cache and refuses to make an archive whose app does not contain the address it was asked for.
 
 ## The console and the owner
 
