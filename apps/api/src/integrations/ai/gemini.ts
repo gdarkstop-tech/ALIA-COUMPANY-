@@ -1,5 +1,8 @@
-import { ApiError, FinishReason, GoogleGenAI } from '@google/genai';
-import { AiProviderError, fullSystem, notConfigured, type AiProvider, type AiResult } from './types';
+import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { AiProviderError, fullSystem, notConfigured, type AiProvider, type AiRequest, type AiResult } from './types';
+
+/** How long the model may think, by the effort the router chose. Its thinking counts as output, so the route's limit must leave room. */
+const THINKING: Record<AiRequest['effort'], ThinkingLevel> = { low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH, xhigh: ThinkingLevel.HIGH, max: ThinkingLevel.HIGH };
 
 const BLOCKED: readonly string[] = [FinishReason.SAFETY, FinishReason.PROHIBITED_CONTENT, FinishReason.BLOCKLIST, FinishReason.SPII, FinishReason.RECITATION];
 
@@ -40,6 +43,7 @@ export function createGeminiProvider(apiKey: string | undefined, timeoutMs: numb
           config: {
             systemInstruction: fullSystem(req),
             maxOutputTokens: req.maxOutputTokens,
+            thinkingConfig: { thinkingLevel: THINKING[req.effort] },
             ...(req.jsonSchema ? { responseMimeType: 'application/json', responseJsonSchema: req.jsonSchema.schema } : {}),
           },
         });

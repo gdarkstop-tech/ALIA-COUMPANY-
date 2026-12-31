@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { seedDemoLibrary } from './demo-library';
 import { loadEnv, resolveFileSecrets } from '../config/env';
 
 /**
@@ -12,7 +13,7 @@ import { loadEnv, resolveFileSecrets } from '../config/env';
  * What it may never open: a feature that would judge a wound or name a disease (`ai.wound_assessment`,
  * `clinical.diagnostic_suggestions`). Those need clinical validation, not a test link.
  */
-const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan'];
+const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan', 'assistant.library', 'ai.assistant'];
 
 /** Test delivery prices, one per governorate, by distance from Cairo. The owner sets the courier's real prices in the console. */
 const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: number][] = [
@@ -45,6 +46,42 @@ const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: num
   ['NORTH_SINAI', 145, 4, 7],
 ];
 const REASON = 'Private test link with made-up people only (DEMO_MODE). Not an approval for real patients.';
+
+/**
+ * The assistant's models on a demo: Google's free ones, stronger with a higher plan. They answer only once the owner puts a
+ * key of their own in the hosting settings (AI_GEMINI_API_KEY), and only for the made-up test accounts: a real person's
+ * account still needs the data-processing and clinical approvals. On the free tier Google may use what is sent to improve
+ * its products, one more reason for made-up data only. Usage counts here at the paid price, so the limit below holds either way.
+ * Prices and models: https://ai.google.dev/gemini-api/docs/pricing, read 31 December 2026.
+ */
+const MODELS = [
+  { id: 'gemini-4-hydrogen', name: 'Gemini Hydrogen', tiers: [['BASIC', 'low']] },
+  { id: 'gemini-helium', name: 'Gemini Helium', tiers: [['ADVANCED', 'medium'], ['PREMIUM', 'high']] },
+] as const;
+const MONTHLY_LIMIT_MICROS = 5_000_000;
+
+/** Never touches a model, a price or a limit somebody set in the console. */
+export async function openDemoAssistant(client: pg.ClientBase): Promise<number> {
+  let n = 0;
+  for (const m of MODELS) {
+    const r = await client.query<{ id: string }>(
+      `insert into app.ai_models (provider, model_id, display_name, input_price_micros, output_price_micros, cache_read_price_micros, price_source, price_verified_at, active, capabilities, notes)
+       values ('GEMINI', $1, $2, 1500000, 7500000, 75000, 'https://ai.google.dev/gemini-api/docs/pricing (2026-12-31)', now(), true, '{CHAT}', $3)
+       on conflict (provider, model_id) do nothing returning id`,
+      [m.id, m.name, REASON],
+    );
+    if (!r.rows[0]) continue;
+    n++;
+    for (const [tier, effort] of m.tiers) {
+      await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ('patient.chat', $1, $2, 5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort]);
+    }
+  }
+  if (n) {
+    await client.query(`update app.ai_routes set enabled = true, max_output_tokens = greatest(max_output_tokens, 8192) where key = 'patient.chat'`);
+    await client.query(`update app.ai_budget set monthly_limit_micros = $1 where monthly_limit_micros is null`, [MONTHLY_LIMIT_MICROS]);
+  }
+  return n;
+}
 
 export async function openDemoFeatures(client: pg.ClientBase): Promise<string[]> {
   const { rows } = await client.query<{ key: string }>(
@@ -80,6 +117,8 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     const zones = await openDemoDelivery(client);
     console.log(opened.length ? `✓ opened for the demo: ${opened.join(', ')}` : '✓ nothing to open');
     console.log(`✓ test delivery prices set: ${zones}`);
+    console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
+    console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);
   } finally {
     await client.end();
   }

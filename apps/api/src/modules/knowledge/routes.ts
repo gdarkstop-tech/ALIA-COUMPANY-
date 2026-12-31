@@ -56,7 +56,7 @@ export async function knowledgeRoutes(app: FastifyInstance) {
         .where(eq(knowledgeVersions.id, id));
       if (!v) throw notFound('Article');
       const x = v.v;
-      return { id: x.id, slug: v.slug ?? '', locale: x.locale as 'ar' | 'en', version: x.version, title: x.title, summary: x.summary, body: x.body, sourcePublisher: x.sourcePublisher, sourceTitle: x.sourceTitle, sourceUrl: x.sourceUrl, sourceDate: x.sourceDate, approvedAt: iso(x.approvedAt)! };
+      return { id: x.id, slug: v.slug ?? '', locale: x.locale as 'ar' | 'en', version: x.version, title: x.title, summary: x.summary, body: x.body, sourcePublisher: x.sourcePublisher, sourceTitle: x.sourceTitle, sourceUrl: x.sourceUrl, sourceDate: x.sourceDate, approvedAt: iso(x.approvedAt)!, reviewed: x.approvedByUserId !== null };
     });
   });
 
@@ -120,10 +120,13 @@ export type KnowledgePassage = {
   sourceDate: string | null;
 };
 
+/** «جرحاً» is «جرح» and «وأغطيه» is «أغطيه»: the search compares the beginnings of words, so endings and a joined «و» would hide them. */
+export const plainArabic = (text: string) => text.replace(/اً|ًا/g, '').replace(/(^|\s)و(?=[أإآ])/g, '$1');
+
 /** Approved passages relevant to a question (one per article, best first). */
 export async function retrieveKnowledge(tx: Tx, question: string, locale: 'ar' | 'en', limit = 3): Promise<KnowledgePassage[]> {
   const r = await tx.execute<{ version_id: string; title: string; content: string; locale: 'ar' | 'en'; version: number; source_publisher: string; source_title: string; source_url: string | null; source_date: string | null }>(
-    sql`select * from app.knowledge_search(${question}, ${locale}, ${limit + 2})`,
+    sql`select * from app.knowledge_search(${plainArabic(question)}, ${locale}, ${limit + 2})`,
   );
   const seen = new Set<string>();
   const out: KnowledgePassage[] = [];

@@ -29,7 +29,7 @@ export default function KnowledgeArticle() {
         <Text variant="footnote" weight="semibold">
           {t('assistant.sourceFrom', { publisher: a.sourcePublisher, title: a.sourceTitle, date: a.sourceDate ? ` (${formatDate(a.sourceDate, locale)})` : '' })}
         </Text>
-        <Text variant="caption" color="textTertiary">{t('assistant.sourceReviewed', { date: formatDate(a.approvedAt, locale), version: a.version })}</Text>
+        <Text variant="caption" color="textTertiary">{a.reviewed ? t('assistant.sourceReviewed', { date: formatDate(a.approvedAt, locale), version: a.version }) : t('assistant.sourceNotReviewed')}</Text>
         {a.sourceUrl ? <Button label={t('assistant.openSource')} variant="secondary" size="sm" fullWidth={false} icon="external-link" onPress={() => void WebBrowser.openBrowserAsync(a.sourceUrl!)} /> : null}
       </Card>
     </Screen>

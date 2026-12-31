@@ -19,6 +19,9 @@ async function choosePhoto(page: Page, hue: number) {
   const chooser = page.waitForEvent('filechooser');
   await byId(page, 'wound-choose-photo').click();
   await (await chooser).setFiles({ name: `synthetic-${hue}.jpg`, mimeType: 'image/jpeg', buffer: jpg });
+  // A new photo is offered for measuring at once (ADR 0037); it may be left for later.
+  await expect(byId(page, 'scan-step-AROUND')).toBeVisible();
+  await page.goBack();
 }
 
 /**
@@ -75,8 +78,9 @@ test.describe.serial('Flow G — Wound Scan with separate permissions (internal 
     await expect(byId(page, 'wound-photo-day-1')).toBeVisible();
     await choosePhoto(page, 200);
     await expect(page.getByTestId('wound-photo-day-1').filter({ visible: true })).toHaveCount(2);
-    // No AI result of any kind; the type is the person's report until a clinician confirms it.
-    await expect(byId(page, 'wound-ai-off')).toBeVisible();
+    // Measuring only, no judgement of any kind; the type is the person's report until a clinician confirms it.
+    await expect(byId(page, 'wound-scan-note')).toContainText('does not diagnose');
+    await expect(page.getByTestId('wound-scan-shapes')).toHaveCount(0);
     await expect(byId(page, 'wound-not-reviewed')).toBeVisible();
     await axe(page, 'wound case');
     await shot(page, 'G02-wound-case');

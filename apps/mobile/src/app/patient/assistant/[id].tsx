@@ -1,6 +1,6 @@
-import { AI_REPORT_REASONS, type AiChatMessage, type AiReportReason } from '@ghayarly/shared';
+import { AI_REPORT_REASONS, type AiChatMessage, type AiReportReason, type AssistantAction } from '@ghayarly/shared';
 import { radii, spacing, typography } from '@ghayarly/tokens';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { EMERGENCY_NUMBER, MAX_CHARS, useAssistantErrorText, useAssistantStatus, useConversation, useDeleteConversation, useReportAnswer, useSendMessage, useVoiceStatus } from '@/features/assistant/hooks';
@@ -11,6 +11,20 @@ import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Badge, BrandLoader, Button, Checkbox, Chip, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Screen, Sheet, Text, TextField } from '@/ui';
+
+const PAGES: Record<AssistantAction, Href> = {
+  BOOK_DOCTOR: '/patient/care?type=DOCTOR' as Href,
+  BOOK_NURSE: '/patient/care?type=NURSE' as Href,
+  APPOINTMENTS: '/patient/appointments' as Href,
+  READINGS: '/patient/readings' as Href,
+  RECORD: '/patient/health' as Href,
+  WOUNDS: '/patient/wounds' as Href,
+  STORE: '/patient/store' as Href,
+  ORDERS: '/patient/orders' as Href,
+  SHARES: '/patient/shares' as Href,
+  FAMILY: '/patient/family' as Href,
+  PLANS: '/settings/subscription' as Href,
+};
 
 function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
   const { t } = useI18n();
@@ -25,8 +39,8 @@ function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
       {m.kind !== 'MESSAGE' ? (
         <Badge
           tone={emergency ? 'danger' : m.kind === 'SIMULATED' ? 'demo' : 'neutral'}
-          icon={emergency ? 'ambulance' : undefined}
-          label={t(emergency ? 'assistant.emergencyLabel' : m.kind === 'SIMULATED' ? 'assistant.simulatedLabel' : 'assistant.refusalLabel')}
+          icon={emergency ? 'ambulance' : m.kind === 'LIBRARY' ? 'book' : undefined}
+          label={t(emergency ? 'assistant.emergencyLabel' : m.kind === 'SIMULATED' ? 'assistant.simulatedLabel' : m.kind === 'LIBRARY' ? 'assistant.libraryLabel' : 'assistant.refusalLabel')}
         />
       ) : null}
       <View style={{ backgroundColor: background, borderRadius: radii.lg, padding: spacing.md, borderWidth: mine ? 0 : 1, borderColor: emergency ? colors.danger : colors.border }}>
@@ -36,6 +50,13 @@ function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
       </View>
       {emergency ? (
         <Button testID="assistant-call-emergency" variant="danger" size="md" fullWidth={false} icon="phone" label={t('safety.callEmergency', { number: EMERGENCY_NUMBER })} onPress={() => void Linking.openURL(`tel:${EMERGENCY_NUMBER}`).catch(() => undefined)} />
+      ) : null}
+      {!mine && m.actions.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
+          {m.actions.map((a) => (
+            <Chip key={a} testID={`assistant-action-${a}`} label={t(`assistant.action_${a}`)} onPress={() => router.push(PAGES[a])} />
+          ))}
+        </View>
       ) : null}
       {!mine && m.citations.length ? (
         <View style={{ gap: 2 }} testID={`assistant-citations-${m.id}`}>
@@ -63,7 +84,7 @@ function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
 
 /** One conversation. The server runs the emergency check, quota and safety rules on every message. */
 export default function AssistantChat() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ask } = useLocalSearchParams<{ id: string; ask?: string }>();
   const { t, isRTL } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
@@ -92,28 +113,43 @@ export default function AssistantChat() {
   };
   const scroll = useRef<ScrollView>(null);
   const messages = conversation.data?.messages ?? [];
+  // An answer is read from its beginning: the list stops at the last question, not at its own end.
+  const question = useRef(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    const timer = setTimeout(() => (pending ? scroll.current?.scrollToEnd({ animated: true }) : scroll.current?.scrollTo({ y: question.current, animated: true })), 80);
     return () => clearTimeout(timer);
   }, [messages.length, pending]);
 
-  if (conversation.isPending) return <LoadingScreen shape="chat" />;
-  if (conversation.error) return <ErrorState message={t(errorKey(conversation.error))} onRetry={() => void conversation.refetch()} />;
-  const c = conversation.data;
-  const shared = c.patientId ? patients.data?.find((p) => p.id === c.patientId) : null;
-  const tooLong = [...draft].length > MAX_CHARS;
-  const canSend = draft.trim().length > 0 && !tooLong && !send.isPending && status.data?.unavailableReason === null;
-
-  const submit = () => {
-    const content = draft.trim();
-    if (!canSend) return;
+  const post = (content: string) => {
     setPending(content);
     setDraft('');
     send.mutate(content, {
       onSettled: () => setPending(null),
       onError: () => setDraft((d) => d || content),
     });
+  };
+  // A question picked on the page before is asked once, when the conversation is there and still empty.
+  const asked = useRef(false);
+  const fresh = Boolean(ask) && conversation.data?.messages.length === 0;
+  useEffect(() => {
+    if (!fresh || asked.current) return;
+    asked.current = true;
+    post(ask!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh]);
+
+  if (conversation.isPending) return <LoadingScreen shape="chat" />;
+  if (conversation.error) return <ErrorState message={t(errorKey(conversation.error))} onRetry={() => void conversation.refetch()} />;
+  const c = conversation.data;
+  const shared = c.patientId ? patients.data?.find((p) => p.id === c.patientId) : null;
+  const tooLong = [...draft].length > MAX_CHARS;
+  const open = status.data?.unavailableReason === null || status.data?.library === true;
+  const canSend = draft.trim().length > 0 && !tooLong && !send.isPending && open;
+
+  const submit = () => {
+    const content = draft.trim();
+    if (canSend) post(content);
   };
 
   return (
@@ -125,7 +161,7 @@ export default function AssistantChat() {
           back
           large={false}
           title={c.title}
-          subtitle={shared ? t('assistant.sharingProfile', { name: shared.relationship === 'SELF' ? t('family.me') : shared.displayName }) : t('assistant.subtitle')}
+          subtitle={shared && !status.data?.library ? t('assistant.sharingProfile', { name: shared.relationship === 'SELF' ? t('family.me') : shared.displayName }) : t('assistant.subtitle')}
           right={
             <View style={{ flexDirection: 'row' }}>
               {canTalk ? (
@@ -143,7 +179,7 @@ export default function AssistantChat() {
       footer={
         <View style={{ gap: spacing.sm }}>
           {send.error ? <Notice tone="danger" body={errorText(send.error, status.data?.allowance)} testID="assistant-send-error" /> : null}
-          {status.data?.unavailableReason ? <Notice tone="warning" body={t(`assistant.${status.data.unavailableReason}`)} /> : null}
+          {status.data?.unavailableReason && !status.data.library ? <Notice tone="warning" body={t(`assistant.${status.data.unavailableReason}`)} /> : null}
           {tooLong ? <Text variant="caption" color="danger">{t('assistant.tooLong', { max: MAX_CHARS })}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
             <TextInput
@@ -175,18 +211,25 @@ export default function AssistantChat() {
             <Button testID="assistant-send" label={t('assistant.send')} size="md" fullWidth={false} disabled={!canSend} loading={send.isPending} onPress={submit} />
           </View>
           <Text variant="micro" color="textTertiary" align="center">
-            {t('assistant.disclaimer', { number: EMERGENCY_NUMBER })}
+            {t(status.data?.library ? 'assistant.libraryOnly' : 'assistant.disclaimer', { number: EMERGENCY_NUMBER })}
           </Text>
         </View>
       }
     >
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md, paddingVertical: spacing.md }}>
         {messages.map((m) => (
-          <Bubble key={m.id} m={m} onReport={m.role === 'assistant' ? () => openReport(m.id) : undefined} />
+          <View
+            key={m.id}
+            onLayout={(e) => {
+              if (m.role === 'user') question.current = Math.max(question.current, e.nativeEvent.layout.y);
+            }}
+          >
+            <Bubble m={m} onReport={m.role === 'assistant' ? () => openReport(m.id) : undefined} />
+          </View>
         ))}
         {pending ? (
           <>
-            <Bubble m={{ id: 'pending', role: 'user', kind: 'MESSAGE', channel: 'TEXT', content: pending, createdAt: new Date().toISOString(), reported: false, citations: [], products: [] }} />
+            <Bubble m={{ id: 'pending', role: 'user', kind: 'MESSAGE', channel: 'TEXT', content: pending, createdAt: new Date().toISOString(), reported: false, citations: [], products: [], actions: [] }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} testID="assistant-thinking">
               <BrandLoader size={28} />
               <Text variant="footnote" color="textSecondary">{t('assistant.sending')}</Text>

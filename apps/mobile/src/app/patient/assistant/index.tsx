@@ -10,7 +10,9 @@ import { errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, EmptyState, ErrorState, Grow, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text } from '@/ui';
+import { Button, Card, Chip, EmptyState, ErrorState, Grow, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text } from '@/ui';
+
+const QUESTIONS = ['VISIT', 'CLEAN', 'SIZE', 'READING', 'FEET', 'ORDER'] as const;
 
 /** Patient health assistant: availability and weekly allowance come from the server, never the app. */
 export default function AssistantHome() {
@@ -18,7 +20,7 @@ export default function AssistantHome() {
   const { colors } = useTheme();
   const router = useRouter();
   const status = useAssistantStatus();
-  const available = status.data?.unavailableReason === null;
+  const available = status.data?.unavailableReason === null || status.data?.library === true;
   const conversations = useConversations(Boolean(status.data && status.data.unavailableReason !== 'FEATURE_DISABLED'));
   const create = useCreateConversation();
   const prefs = useAssistantPreferences();
@@ -31,7 +33,12 @@ export default function AssistantHome() {
 
   if (status.isPending) return <LoadingScreen shape="cards" />;
   if (status.error) return <ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} />;
-  const { unavailableReason, allowance } = status.data;
+  const { unavailableReason, allowance, library } = status.data;
+  // In the library nothing leaves the app, so the chosen profile is simply the one the answers are about.
+  const open = (question?: string) =>
+    create.mutate((share || library) && active ? active.id : null, {
+      onSuccess: (c) => router.push({ pathname: '/patient/assistant/[id]', params: { id: c.id, ...(question ? { ask: question } : {}) } }),
+    });
   const profileName = active ? (active.relationship === 'SELF' ? t('family.me') : active.displayName) : '';
 
   return (
@@ -51,7 +58,7 @@ export default function AssistantHome() {
       } refreshing={status.isRefetching} onRefresh={() => void Promise.all([status.refetch(), conversations.refetch()])}>
       <EmergencyNotice compact />
 
-      {unavailableReason ? (
+      {unavailableReason && !library ? (
         <Notice tone={unavailableReason === 'CONSENT_REQUIRED' ? 'info' : 'warning'} title={t('assistant.unavailableTitle')} body={t(`assistant.${unavailableReason}`)} testID={`assistant-unavailable-${unavailableReason}`}>
           {unavailableReason === 'CONSENT_REQUIRED' ? (
             <Button label={t('assistant.openPrivacy')} size="sm" fullWidth={false} onPress={() => router.push('/settings/privacy' as Href)} testID="assistant-open-privacy" />
@@ -77,7 +84,19 @@ export default function AssistantHome() {
 
       {available ? (
         <Card style={{ gap: spacing.md }}>
-          {active ? (
+          {library ? (
+            <View style={{ gap: spacing.xs }} testID="assistant-library">
+              <Text variant="title3">{t('assistant.libraryTitle')}</Text>
+              <Text variant="footnote" color="textSecondary">{t('assistant.libraryBody')}</Text>
+              {unavailableReason === 'CONSENT_REQUIRED' ? <Text variant="footnote" color="textSecondary">{t('assistant.libraryConsent')}</Text> : null}
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {QUESTIONS.map((q) => (
+              <Chip key={q} testID={`assistant-ask-${q}`} label={t(`assistant.ask_${q}`)} onPress={() => open(t(`assistant.ask_${q}`))} />
+            ))}
+          </View>
+          {active && !library ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="callout" weight="semibold">{t('assistant.shareProfile', { name: profileName })}</Text>
@@ -91,11 +110,7 @@ export default function AssistantHome() {
             label={t('assistant.newChat')}
             icon="message-circle"
             loading={create.isPending}
-            onPress={() =>
-              create.mutate(share && active ? active.id : null, {
-                onSuccess: (c) => router.push({ pathname: '/patient/assistant/[id]', params: { id: c.id } }),
-              })
-            }
+            onPress={() => open()}
           />
           {create.error ? <Notice tone="danger" body={errorText(create.error, allowance)} /> : null}
         </Card>
@@ -131,7 +146,7 @@ export default function AssistantHome() {
       ) : null}
 
       <Text variant="caption" color="textTertiary" align="center" testID="assistant-disclaimer">
-        {t('assistant.disclaimer', { number: EMERGENCY_NUMBER })}
+        {t(library ? 'assistant.libraryDisclaimer' : 'assistant.disclaimer', { number: EMERGENCY_NUMBER })}
       </Text>
     </Screen>
   );

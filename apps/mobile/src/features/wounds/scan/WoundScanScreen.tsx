@@ -56,7 +56,7 @@ function Scan({ wound, image }: { wound: WoundCaseDetail; image: WoundImage }) {
   const usual = before ?? wound.scans.at(-1);
 
   const [step, setStep] = useState<Step>(before ? 'EDGE' : 'AROUND');
-  const [circle, setCircle] = useState<ScanCircle>({ x: 0.5, y: 0.5, r: 0.24 });
+  const [circle, setCircle] = useState<ScanCircle>({ x: 0.5, y: 0.5, r: 0.3 });
   const [outline, setOutline] = useState<ScanPoint[] | null>(before?.outline ?? null);
   const [line, setLine] = useState<SaveScanBody['line']>(before?.line ?? 'SUGGESTED');
   const [weak, setWeak] = useState(false);

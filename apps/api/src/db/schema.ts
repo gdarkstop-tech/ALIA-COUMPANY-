@@ -820,6 +820,8 @@ export const aiMessages = appSchema.table('ai_messages', {
   /** VOICE = a transcript written by app.ai_voice_record() (migration 0018). */
   channel: text('channel').notNull().default('TEXT'),
   content: text('content').notNull(),
+  /** Pages offered under a LIBRARY answer (migration 0045). */
+  actions: text('actions').array().notNull().default(sql`'{}'`),
   createdAt: ts('created_at').notNull().default(sql`clock_timestamp()`),
 });
 
@@ -903,6 +905,7 @@ export const knowledgeVersions = appSchema.table('knowledge_versions', {
   title: text('title').notNull(),
   summary: text('summary').notNull(),
   body: text('body').notNull(),
+  topics: text('topics').array().notNull(),
   sourcePublisher: text('source_publisher').notNull(),
   sourceTitle: text('source_title').notNull(),
   sourceUrl: text('source_url'),

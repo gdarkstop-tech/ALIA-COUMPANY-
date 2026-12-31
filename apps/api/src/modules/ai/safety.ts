@@ -38,7 +38,7 @@ const EMERGENCY_PATTERNS: RegExp[] = [
 ];
 
 /** Typographic apostrophes, Arabic diacritics and tatweel must not defeat the patterns. */
-function normalise(text: string): string {
+export function normalise(text: string): string {
   return text.replace(/[\u2018\u2019\u02BC`´]/g, "'").replace(/[\u064B-\u065F\u0670\u0640]/g, '');
 }
 

@@ -111,6 +111,26 @@ function palette(m: Lab, pixels: number[], k: number): Colour[] {
   }
   return centres;
 }
+
+/**
+ * The skin's colours from the ring around the circle, without the wound's own. A circle drawn too tight leaves a little of
+ * the wound outside it: a colour few of the ring's pixels have, and nearer to the wound's colours than to the rest of the skin's.
+ */
+function skinOnly(m: Lab, ring: number[], around: Colour[], wound: Colour[]): Colour[] {
+  const share = around.map(() => 0);
+  for (const p of ring) {
+    let [best, at] = [Infinity, 0];
+    around.forEach((c, i) => {
+      const d = apart(m, p, c);
+      if (d < best) [best, at] = [d, i];
+    });
+    share[at]! += 1 / ring.length;
+  }
+  const between = (p: Colour, q: Colour) => ((p[0] - q[0]) * L_WEIGHT) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+  const main = around[share.indexOf(Math.max(...share))]!;
+  const kept = around.filter((c, i) => share[i]! > SPILL || wound.every((v) => between(c, v) > between(c, main)));
+  return kept.length ? kept : around;
+}
 const nearest = (m: Lab, i: number, cs: Colour[]) => {
   let best = Infinity;
   for (const c of cs) best = Math.min(best, apart(m, i, c));
@@ -314,6 +334,7 @@ function bestLevel(cost: Float32Array, w: number, h: number, starts: number[], b
 // Half-way (0.5) is where a pixel looks as much like the skin as like the wound; the edge is searched around it.
 const LEVEL_FROM = 0.3;
 const LEVEL_TO = 0.6;
+const SPILL = 0.25;
 
 /**
  * The wound inside the person's circle, as a mask at working size. The figures in here were chosen on 100 pictures of the
@@ -340,7 +361,7 @@ function region(m: Lab, circle: ScanCircle): Uint8Array | null {
   }
   if (inPixels.length < 9 || ring.length < 9) return null;
   let wound = palette(m, inPixels, 3);
-  let around = palette(m, ring, 4);
+  let around = skinOnly(m, ring, palette(m, ring, 4), wound);
   const cost = new Float32Array(n);
   let mask: Uint8Array = new Uint8Array(n);
   for (let round = 0; round < 3; round++) {
@@ -413,16 +434,63 @@ function edgeContrast(m: Lab, mask: Uint8Array): number {
   return Math.hypot(...[0, 1, 2].map((k) => sin[k]! / sin[3]! - sout[k]! / sout[3]!));
 }
 
-/** Only the circle and a little around it is looked at, so a small wound on a wide photo still gets the full working size. */
-export function suggestOutline(derived: Buffer, circle: ScanCircle, points = 18): ScanSuggestion {
-  const view = lookAt(decode(derived), circle, 1.5);
+/** Area of the shape as a share of the shape with its bays filled (its convex hull): 1 for an oval, low for scattered patches. */
+function solid(path: XY[], size: number): number {
+  const pts = [...path].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (list: XY[]) => {
+    const out: XY[] = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out[out.length - 2]!, out[out.length - 1]!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  const hull = [...half(pts), ...half(pts.reverse())];
+  const double = hull.reduce((s, p, i) => s + p[0] * hull[(i + 1) % hull.length]![1] - hull[(i + 1) % hull.length]![0] * p[1], 0);
+  return Math.min(1, size / Math.max(1, Math.abs(double) / 2));
+}
+
+/** One look: the shape inside the circle, and how far it can be believed. Only the circle and a little around it is read, so a small wound on a wide photo still gets the full working size. */
+function look(img: Pixels, circle: ScanCircle) {
+  const view = lookAt(img, circle, 1.5);
   const m = toLab(view.img);
   const mask = region(m, view.circle);
-  if (!mask) return { outline: null, reason: 'NOT_FOUND' };
-  const path = simplify(trace(mask, m.width, m.height), points);
-  if (path.length < 6) return { outline: null, reason: 'NOT_FOUND' };
+  if (!mask) return null;
+  const path = trace(mask, m.width, m.height);
+  const [cx, cy, r] = [view.circle.x * m.width, view.circle.y * m.height, view.circle.r * m.height];
+  // The share of its edge that is only the person's circle: the wound goes on past it.
+  const cut = path.filter(([x, y]) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > r * 0.98).length / path.length;
+  const size = count(mask);
+  return { view, m, mask, path, cut, solid: solid(path, size), fills: size / (Math.PI * r * r) };
+}
+
+// When to look again, with how much larger a circle, and how much better the new shape must be. Chosen like the levels above.
+const LOOKS = [1, 1.25, 1.5];
+const [CUT, SOLID, FILLS, GAIN] = [0.25, 0.72, 0.15, 0.25];
+
+/** A circle drawn smaller than the wound is a common slip: the look is repeated with a larger one, and the better shape is kept. */
+export function suggestOutline(derived: Buffer, circle: ScanCircle, points = 18): ScanSuggestion {
+  const img = decode(derived);
+  let best: (NonNullable<ReturnType<typeof look>> & { small: number; good: number }) | null = null;
+  for (const by of LOOKS) {
+    const now = look(img, { ...circle, r: circle.r * by });
+    if (!now) continue;
+    // Against the circle as drawn: a patch far smaller than it is a part of the wound, not the wound.
+    const small = Math.max(0, 1 - (now.fills * by * by) / FILLS);
+    const good = now.solid - now.cut - small;
+    if (!best || good > best.good + GAIN) best = { ...now, small, good };
+    if (best.cut < CUT && best.solid > SOLID && best.small === 0) break;
+  }
+  const path = best ? simplify(best.path, points) : [];
+  if (!best || path.length < 6) return { outline: null, reason: 'NOT_FOUND' };
+  const { m, view } = best;
   const outline = path.map(([x, y]) => view.back((x + 0.5) / m.width, (y + 0.5) / m.height));
-  return { outline, edge: edgeContrast(m, mask) >= 12 ? 'CLEAR' : 'WEAK' };
+  const sure = edgeContrast(m, best.mask) >= 12 && best.cut < CUT && best.solid > SOLID && best.small === 0;
+  return { outline, edge: sure ? 'CLEAR' : 'WEAK' };
 }
 
 /** Centre, half-axes and direction of a shape, read as a filled ellipse; `fills` is 1 when it really is one. */

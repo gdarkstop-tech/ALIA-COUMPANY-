@@ -36,7 +36,7 @@ async function article(locale: 'en' | 'ar', slug = `dressing-care-${stamp}`, bod
   const r = await editor.req({
     method: 'POST',
     url: '/v1/admin/knowledge/articles',
-    body: { slug, locale, title: locale === 'en' ? 'Looking after a simple dressing' : 'العناية بالضمادة البسيطة', body, topics: ['wound care'], sourcePublisher: 'DMW clinical team (test)', sourceTitle: 'Internal test source', sourceDate: '2026-10-01' },
+    body: { slug, locale, title: locale === 'en' ? 'Looking after a simple dressing' : 'العناية بالضمادة البسيطة', body, topics: ['wound care'], sourcePublisher: 'DMW clinical team (test)', sourceTitle: 'Internal test source', sourceUrl: 'https://example.org/a-source', sourceDate: '2026-10-01' },
   });
   expect(r.status, JSON.stringify(r.json)).toBe(201);
   return r.json.id as string;

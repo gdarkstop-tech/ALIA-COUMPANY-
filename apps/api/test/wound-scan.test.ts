@@ -72,6 +72,16 @@ describe('reading a photo', () => {
     // The same photo and the same circle always give the same answer.
     expect(suggestOutline(p.derived, truth.circle)).toEqual(edge);
   });
+  it('a circle drawn too tight or off centre still finds the whole wound, not one of its patches', () => {
+    const o: DrawnWound = { lengthMm: 46, widthMm: 31, yellow: 0.42 };
+    const p = processWoundImage(demoWoundPhoto(o));
+    const { circle, areaMm2 } = drawnSize(o);
+    for (const [r, dx, dy] of [[0.24, 0, 0], [0.23, 0.03, 0], [0.24, 0, -0.04], [0.207, 0, -0.05]] as const) {
+      const edge = suggestOutline(p.derived, { x: circle.x + dx, y: circle.y + dy, r });
+      const m = measureScan(edge.outline!, { kind: 'RULER', a: { x: 0, y: 0 }, b: { x: 0, y: 0.5 }, mm: 50 }, p.width / p.height)!;
+      expect(Math.abs(m.areaMm2 / areaMm2 - 1), `circle ${r} ${dx} ${dy}`).toBeLessThan(0.1);
+    }
+  });
   it('says so when there is nothing to find', () => {
     const plain = processWoundImage(testJpeg(800, 600, () => [200, 160, 130])).derived;
     expect(findCoin(plain, { x: 0.5, y: 0.5, r: 0.2 })).toEqual({ found: false });

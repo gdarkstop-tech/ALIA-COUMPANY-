@@ -6,6 +6,7 @@
  *      knowledge and — only from the person's current words, never their records — approved
  *      company-product information are retrieved (products never when signs need a clinician).
  *   3. Call the provider outside any database transaction (fallback model on provider failure).
+ *      Without a usable model the answer comes from the app's own library (./library.ts), if that is open.
  *   4. Check the answer's product mentions (unoffered products / unapproved claims → rejected,
  *      paid, not counted), then settle with the provider's reported usage — or release.
  */
@@ -25,6 +26,7 @@ import {
   type AiConversation,
   type AiConversationDetail,
   type AiReply,
+  type AssistantAction,
 } from '@ghayarly/shared';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -39,6 +41,7 @@ import { sessionKey } from '../../lib/rateLimitKey';
 import { parse } from '../../lib/validate';
 import { retrieveKnowledge, type KnowledgePassage } from '../knowledge/routes';
 import { discoverProducts, productCards, productNameTerms, type ProductOffer } from '../products/routes';
+import { answerFromLibrary } from './library';
 import {
   ASSISTANT_POLICY,
   citedLabels,
@@ -70,7 +73,7 @@ type Reservation = { reservation_id: string; candidates: Candidate[]; max_output
 export const providerArray = (codes: AiProviderCode[]) => sql`${`{${codes.join(',')}}`}::app.ai_provider[]`;
 
 function messageDto(m: typeof aiMessages.$inferSelect, reported = false, citations: AiCitation[] = [], products: AiProductCard[] = []): AiChatMessage {
-  return { id: m.id, role: m.role as 'user' | 'assistant', kind: m.kind as AiChatMessage['kind'], channel: m.channel as AiChatMessage['channel'], content: m.content, createdAt: iso(m.createdAt), reported, citations, products };
+  return { id: m.id, role: m.role as 'user' | 'assistant', kind: m.kind as AiChatMessage['kind'], channel: m.channel as AiChatMessage['channel'], content: m.content, createdAt: iso(m.createdAt), reported, citations, products, actions: m.actions as AssistantAction[] };
 }
 
 async function citationsFor(tx: Tx, messageIds: string[]): Promise<Map<string, AiCitation[]>> {
@@ -91,6 +94,11 @@ async function citationsFor(tx: Tx, messageIds: string[]): Promise<Map<string, A
   return out;
 }
 
+const attachProducts = (tx: Tx, messageId: string, shown: { productId: string; indicationVersionId: string | null; label: string }[]) =>
+  tx.execute(
+    sql`select app.ai_attach_products(${messageId}::uuid, ${`{${shown.map((o) => o.productId).join(',')}}`}::uuid[], ${`{${shown.map((o) => o.indicationVersionId ?? 'NULL').join(',')}}`}::uuid[], ${`{${shown.map((o) => o.label).join(',')}}`}::text[])`,
+  );
+
 export async function preferences(tx: Tx, userId: string): Promise<AiPreferences> {
   const [p] = await tx.select().from(aiPreferences).where(eq(aiPreferences.userId, userId));
   const [u] = await tx.select({ name: userProfiles.assistantName }).from(userProfiles).where(eq(userProfiles.userId, userId));
@@ -104,6 +112,8 @@ export async function allowance(tx: Tx, route = ROUTE): Promise<AiAllowance | nu
   const a = r.rows[0];
   return a ? { metric: a.metric, weeklyLimit: a.weekly_limit, used: a.used, remaining: Math.max(0, a.weekly_limit - a.used), resetsAt: iso(a.resets_at), tier: a.tier, plan: a.plan } : null;
 }
+
+const libraryOpen = async (tx: Tx) => (await tx.execute<{ enabled: boolean }>(sql`select enabled from app.feature_flags where key = 'assistant.library'`)).rows[0]?.enabled === true;
 
 export async function aiRoutes(app: FastifyInstance) {
   const { ai, env } = app.services;
@@ -122,7 +132,8 @@ export async function aiRoutes(app: FastifyInstance) {
         : s.eligible_free === 0 && !s.budget_ok ? 'PAUSED'
         : !s.consented ? 'CONSENT_REQUIRED'
         : null;
-      return { unavailableReason, allowance: unavailableReason === 'FEATURE_DISABLED' ? null : await allowance(tx) };
+      const library = unavailableReason !== null && (await libraryOpen(tx));
+      return { unavailableReason, library, allowance: unavailableReason === 'FEATURE_DISABLED' || library ? null : await allowance(tx) };
     });
   }
 
@@ -143,7 +154,7 @@ export async function aiRoutes(app: FastifyInstance) {
     const principal = await requirePrincipal(request);
     const body = parse(createConversationBody, request.body ?? {});
     const status = await assistantStatus(request, principal);
-    if (status.unavailableReason) throw new AppError(status.unavailableReason === 'CONSENT_REQUIRED' ? 403 : 409, status.unavailableReason === 'CONSENT_REQUIRED' ? 'AI_CONSENT_REQUIRED' : status.unavailableReason, 'The assistant is not available');
+    if (status.unavailableReason && !status.library) throw new AppError(status.unavailableReason === 'CONSENT_REQUIRED' ? 403 : 409, status.unavailableReason === 'CONSENT_REQUIRED' ? 'AI_CONSENT_REQUIRED' : status.unavailableReason, 'The assistant is not available');
     const created = await inContext(request, principal, async (tx) => {
       // RLS: a profile can be shared only if the person is authorized to view it.
       const [c] = await tx.insert(aiConversations).values({ userId: principal.userId, routeKey: ROUTE, patientId: body.patientId ?? null }).returning();
@@ -185,6 +196,7 @@ export async function aiRoutes(app: FastifyInstance) {
     const principal = await requirePrincipal(request);
     const { id } = parse(idParam, request.params);
     const { content } = parse(sendMessageBody, request.body);
+    const status = await assistantStatus(request, principal);
 
     // 1–2. Emergency check, then the reservation (both committed before any provider call).
     const prep = await inContext(request, principal, async (tx) => {
@@ -197,7 +209,17 @@ export async function aiRoutes(app: FastifyInstance) {
         await tx.insert(aiMessages).values({ conversationId: id, userId: principal.userId, role: 'user', content });
         const r = await tx.execute<{ id: string }>(sql`select app.ai_record_emergency(${id}::uuid, ${emergencyGuidance(locale)}) as id`);
         const [m] = await tx.select().from(aiMessages).where(eq(aiMessages.id, r.rows[0]!.id));
-        return { emergency: messageDto(m!), allowance: await allowance(tx) } as const;
+        return { ready: messageDto(m!), allowance: await allowance(tx) } as const;
+      }
+      if (status.library) {
+        const answer = await answerFromLibrary(tx, { userId: principal.userId, patientId: c.patientId, message: content, locale });
+        await tx.insert(aiMessages).values({ conversationId: id, userId: principal.userId, role: 'user', content });
+        if (!c.title) await tx.update(aiConversations).set({ title: content.slice(0, 60) }).where(eq(aiConversations.id, id));
+        const messageId = (await tx.execute<{ id: string }>(sql`select app.ai_record_library(${id}::uuid, ${answer.text}, ${`{${answer.actions.join(',')}}`}::text[]) as id`)).rows[0]!.id;
+        if (answer.citations.length) await tx.execute(sql`select app.ai_attach_citations(${messageId}::uuid, ${`{${answer.citations.map((x) => x.versionId).join(',')}}`}::uuid[], ${`{${answer.citations.map((x) => x.label).join(',')}}`}::text[])`);
+        if (answer.products.length) await attachProducts(tx, messageId, answer.products);
+        const [m] = await tx.select().from(aiMessages).where(eq(aiMessages.id, messageId));
+        return { ready: messageDto(m!, false, (await citationsFor(tx, [messageId])).get(messageId), (await productCards(tx, [messageId])).get(messageId)), allowance: null } as const;
       }
       const rejected = (await tx.execute<{ n: number }>(sql`select app.ai_rejections_today(${ROUTE}) as n`)).rows[0]!.n;
       if (rejected >= DAILY_REJECTIONS) throw new AppError(429, 'AI_ANSWER_LIMIT', 'Several answers today could not be shown. Please try again tomorrow.');
@@ -219,7 +241,7 @@ export async function aiRoutes(app: FastifyInstance) {
       const productTerms = await productNameTerms(tx);
       return { reservation, history, summary, locale, prefs, knowledge, offers, productTerms } as const;
     });
-    if ('emergency' in prep) return { message: prep.emergency!, allowance: prep.allowance ?? null };
+    if ('ready' in prep) return { message: prep.ready!, allowance: prep.allowance ?? null };
 
     const { reservation, history, summary, locale, prefs, knowledge, offers, productTerms } = prep;
     const turns: AiTurn[] = [];
@@ -284,11 +306,7 @@ export async function aiRoutes(app: FastifyInstance) {
         await tx.execute(sql`select app.ai_attach_citations(${messageId}::uuid, ${`{${versions.join(',')}}`}::uuid[], ${`{${labels.join(',')}}`}::text[])`);
       }
       const shown = offers.filter((o) => cited.includes(o.label));
-      if (shown.length) {
-        await tx.execute(
-          sql`select app.ai_attach_products(${messageId}::uuid, ${`{${shown.map((o) => o.productId).join(',')}}`}::uuid[], ${`{${shown.map((o) => o.indicationVersionId ?? 'NULL').join(',')}}`}::uuid[], ${`{${shown.map((o) => o.label).join(',')}}`}::text[])`,
-        );
-      }
+      if (shown.length) await attachProducts(tx, messageId, shown);
       const [m] = await tx.select().from(aiMessages).where(eq(aiMessages.id, messageId));
       return { message: messageDto(m!, false, (await citationsFor(tx, [messageId])).get(messageId), (await productCards(tx, [messageId])).get(messageId)), allowance: await allowance(tx) };
     });

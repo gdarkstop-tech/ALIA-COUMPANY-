@@ -29,8 +29,12 @@ were chosen on 100 training pictures and checked on 125 others, with a deliberat
 | --- | --- |
 | mean | 0.82 |
 | median | 0.88 |
-| when the app calls the edge clear | 0.89–0.90 |
-| when it asks for a careful look | 0.72–0.74 |
+| when the app calls the edge clear | 0.90–0.91 |
+| when it asks for a careful look | 0.73–0.77 |
+
+A circle drawn smaller than the wound (0.8 to 1 times its reach) is a common slip. Colours that spill out of it are no longer
+learned as skin, and a shape that is ragged, cut by the circle or far too small is looked for again with a larger circle: mean
+0.84 on the same 125 pictures.
 
 On drawings of a known size with a coin, the area is within 4 % and lengths within 3 %.
 

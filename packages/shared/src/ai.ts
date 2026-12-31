@@ -43,14 +43,21 @@ export type AiAssistantStatus = {
   /** Why the assistant cannot be used right now (null = available). */
   unavailableReason: 'FEATURE_DISABLED' | 'CONSENT_REQUIRED' | 'NOT_CONFIGURED' | 'PAUSED' | null;
   allowance: AiAllowance | null;
+  /** Without a model, the assistant answers from the app's own library (ADR 0038): used while unavailableReason is set. */
+  library: boolean;
 };
 
-export type AiMessageKind = 'MESSAGE' | 'EMERGENCY_GUIDANCE' | 'REFUSAL' | 'SIMULATED';
+/** Pages the assistant can offer under an answer. */
+export const ASSISTANT_ACTIONS = ['BOOK_DOCTOR', 'BOOK_NURSE', 'APPOINTMENTS', 'READINGS', 'RECORD', 'WOUNDS', 'STORE', 'ORDERS', 'SHARES', 'FAMILY', 'PLANS'] as const;
+export type AssistantAction = (typeof ASSISTANT_ACTIONS)[number];
+
+/** LIBRARY = put together by fixed rules from the person's record and approved texts; no model took part. */
+export type AiMessageKind = 'MESSAGE' | 'EMERGENCY_GUIDANCE' | 'REFUSAL' | 'SIMULATED' | 'LIBRARY';
 /** An approved knowledge version the answer cited (label matches the [K1] marker in the text). */
 export type AiCitation = { label: string; versionId: string; title: string; locale: 'ar' | 'en'; version: number; sourcePublisher: string; sourceTitle: string; sourceUrl: string | null; sourceDate: string | null };
 /** VOICE = a transcript of a realtime voice conversation (text only; audio is never stored). */
 /** `products`: approved company-product information the answer cited (shown apart from the answer). */
-export type AiChatMessage = { id: string; role: 'user' | 'assistant'; kind: AiMessageKind; channel: 'TEXT' | 'VOICE'; content: string; createdAt: string; reported: boolean; citations: AiCitation[]; products: AiProductCard[] };
+export type AiChatMessage = { id: string; role: 'user' | 'assistant'; kind: AiMessageKind; channel: 'TEXT' | 'VOICE'; content: string; createdAt: string; reported: boolean; citations: AiCitation[]; products: AiProductCard[]; actions: AssistantAction[] };
 export type AiConversation = { id: string; title: string; patientId: string | null; createdAt: string; updatedAt: string };
 export type AiConversationDetail = AiConversation & { messages: AiChatMessage[] };
 export type AiReply = { message: AiChatMessage; allowance: AiAllowance | null };
@@ -590,4 +597,6 @@ export type KnowledgeVersion = {
   sourceUrl: string | null;
   sourceDate: string | null;
   approvedAt: string;
+  /** A clinical reviewer approved it. False only on a demo installation, whose articles come straight from their source. */
+  reviewed: boolean;
 };
