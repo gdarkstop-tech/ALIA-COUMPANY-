@@ -151,13 +151,13 @@ export async function seedDemoYears(client: pg.ClientBase): Promise<{ members: n
 export async function payDemoVisits(client: pg.ClientBase): Promise<number> {
   const { rowCount } = await client.query(
     `with due as (
-       select a.id, a.price_piasters, coalesce(a.confirmed_at, a.requested_at) as at from app.appointments a
+       select a.id, a.price_piasters + a.service_fee_piasters as total, coalesce(a.confirmed_at, a.requested_at) as at from app.appointments a
        join app.provider_profiles p on p.user_id = a.provider_user_id and p.is_demo
        join auth."user" u on u.id = a.booked_by_user_id and u.email like '%@demo.ghayarly.test'
        where a.status in ('CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW') and a.payment_status = 'UNPAID' and a.pay_by is null and a.price_piasters > 0),
      cards as (
        insert into app.payments (appointment_id, provider, mode, status, amount_piasters, provider_order_id, transaction_id, last_verified_at, created_at)
-       select id, 'DEMO', 'TEST', 'PAID', price_piasters, 'demo-' || replace(id::text, '-', ''), 'demo-' || replace(id::text, '-', ''), at, at from due returning appointment_id)
+       select id, 'DEMO', 'TEST', 'PAID', total, 'demo-' || replace(id::text, '-', ''), 'demo-' || replace(id::text, '-', ''), at, at from due returning appointment_id)
      update app.appointments a set payment_status = 'PAID', paid_at = due.at from due join cards on cards.appointment_id = due.id where a.id = due.id`,
   );
   return rowCount ?? 0;

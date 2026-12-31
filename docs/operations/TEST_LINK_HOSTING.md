@@ -86,6 +86,10 @@ nurse for her (ADR 0041), and makes the three demo accounts one year and six day
 something to show. Numbers for colleagues are made up on a prefix no Egyptian network uses. `db:open-demo` adds the test gifts for a year with
 us once; the owner changes them in the console under Discounts.
 
+It also fills last month and this one with finished visits and reviews from made-up patients, so that achievements, the nurse's bonus and
+the titles of the month (ADR 0042) open on something. `db:open-demo` sets test figures for the bonus and the lower fee, then counts what
+those months earned; the owner changes the figures in the console under Rewards. A new month needs `db:demo-day` again, then `db:open-demo`.
+
 ## Remove it
 
 Delete the test website in the hosting panel and the `dress-my-wound-test-link*` projects in Neon. Nothing else depends on them.

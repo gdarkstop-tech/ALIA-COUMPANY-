@@ -71,6 +71,8 @@ export async function seedDemoRewards(client: pg.ClientBase): Promise<{ visits: 
         made.push({ who, id: await add(provider, who, free[Math.floor((i * free.length) / want)]!.at) });
       }
       visits += made.length;
+      // What the app got from each: the test fee of the first plan (open-demo), so that the owner's page has two sides to compare.
+      await client.query(`update app.appointments set service_fee_piasters = round(price_piasters * 500 / 1000000.0)::int * 100 where id = any($1)`, [made.map((v) => v.id)]);
       for (const [i, who] of readers.entries()) {
         const seen = made.find((v) => v.who === who);
         if (!seen) continue;

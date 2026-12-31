@@ -404,6 +404,7 @@ BEGIN
   IF app.current_user_id() IS NOT NULL THEN RAISE EXCEPTION 'SYSTEM_ONLY' USING ERRCODE = '42501'; END IF;
   PERFORM app.month_titles_decide();
   FOR v_user IN SELECT DISTINCT provider_user_id FROM app.counted_visits WHERE completed_at > now() - interval '3 days'
+                UNION SELECT provider_user_id FROM app.provider_reviews WHERE created_at > now() - interval '3 days'
                 UNION SELECT provider_user_id FROM app.month_titles WHERE decided_at > now() - interval '3 days' AND provider_user_id IS NOT NULL LOOP
     PERFORM app.nurse_bonus_give(v_user);
     PERFORM app.achievements_collect(v_user);

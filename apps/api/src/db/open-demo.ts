@@ -150,6 +150,14 @@ export async function openDemoRewards(client: pg.ClientBase): Promise<number> {
   return (together.rowCount ?? 0) + (bonus.rowCount ?? 0);
 }
 
+/** What the demo months already earned, both months: the hourly round looks only a few days back. */
+export async function giveDemoRewards(client: pg.ClientBase): Promise<number> {
+  const { rows } = await client.query<{ id: string }>(`select p.user_id as id from app.provider_profiles p where p.is_demo and p.verification_status = 'APPROVED'`);
+  for (const r of rows) await client.query(`select app.achievements_collect($1)`, [r.id]);
+  await client.query(`select app.rewards_round()`);
+  return rows.length;
+}
+
 if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
   const source = resolveFileSecrets(process.env);
   const env = loadEnv({ ...source, ...(source.NODE_ENV === 'production' ? { DATABASE_URL_OWNER: '' } : {}) });
@@ -166,6 +174,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(`✓ test fees on visits set: ${await openDemoFees(client)}`);
     console.log(`✓ test gifts for years with us: ${await openDemoYearGifts(client)}`);
     console.log(`✓ test steps for the rewards: ${await openDemoRewards(client)}`);
+    console.log(`✓ clinicians whose achievements were counted: ${await giveDemoRewards(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);

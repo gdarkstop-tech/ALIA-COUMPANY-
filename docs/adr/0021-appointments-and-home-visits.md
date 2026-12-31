@@ -76,3 +76,4 @@ availability, and no automatic assignment of unavailable nurses.
 - No automatic matching or dispatch, by design.
 - Nurse-specific price approval is not implemented: the catalogue price applies.
 - Reviews and ratings after visits are not part of this ADR.
+- Since ADR 0042 the address and phone of a home visit leave the clinician 24 hours after it closed.

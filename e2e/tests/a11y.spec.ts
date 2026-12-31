@@ -103,6 +103,9 @@ for (const width of [320, 360, 390]) {
       await byId(page, 'open-subscription').click();
       await expect(byId(page, 'subscription-screen')).toBeVisible();
       await audit(page, `subscription-${width}`);
+      await page.goto('/settings/achievements');
+      await expect(byId(page, 'why-inside')).toBeVisible();
+      await audit(page, `achievements-patient-${width}`);
     });
 
     test(`clinician screens @${width}`, async ({ page }) => {
@@ -118,6 +121,9 @@ for (const width of [320, 360, 390]) {
       await audit(page, `availability-${width}`);
       await byId(page, 'availability-tabs-STATUS').click();
       await audit(page, `availability-status-${width}`);
+      await page.goto('/settings/achievements');
+      await expect(byId(page, 'why-inside')).toBeVisible();
+      await audit(page, `achievements-nurse-${width}`);
     });
 
     test(`joining as a doctor @${width}`, async ({ page }) => {

@@ -230,6 +230,19 @@ describe('doctor and nurse of the month', () => {
     expect(JSON.stringify(page.badges)).not.toContain('value');
     await owner.query("update app.achievements set threshold = 10 where code = 'D_RETURNING_10'");
   });
+  it('a review that came long after the visit is counted by the next round, without the clinician looking', async () => {
+    await owner.query("update app.achievements set threshold = 2 where code = 'D_REVIEWS_10'");
+    const late = await clinician('DOCTOR', 'Late Reviews');
+    for (const name of ['Late One', 'Late Two']) {
+      const p = await newPatient(name);
+      const v = await visit(late, p, "now() - interval '9 days'");
+      await owner.query("insert into app.provider_reviews (appointment_id, provider_user_id, author_user_id, author_label, rating) values ($1, $2, $3, 'T', 5)", [v, late.userId, p.c.userId]);
+    }
+    await runRewards(app);
+    const page = (await patient.c.req({ method: 'GET', url: `/v1/providers/${late.userId}` })).json;
+    expect(page.badges).toEqual([expect.objectContaining({ code: 'D_REVIEWS_10' })]);
+    await owner.query("update app.achievements set threshold = 10 where code = 'D_REVIEWS_10'");
+  });
 });
 
 describe('the numbers in the visit', () => {

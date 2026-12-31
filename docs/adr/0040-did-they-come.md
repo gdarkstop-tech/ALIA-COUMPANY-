@@ -22,3 +22,4 @@ stayed unrecorded, and "did not come" carried no reason.
 
 ## Limits
 The app has to be open (any page). Ringing a closed phone needs push notifications, which come with the store apps.
+Since ADR 0042 a completed visit also writes its earning, and a corrected outcome takes it back.

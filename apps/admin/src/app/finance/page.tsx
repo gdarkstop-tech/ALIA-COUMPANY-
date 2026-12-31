@@ -1,6 +1,6 @@
 'use client';
 import { formatEgp, type AiFinanceOverview, type BudgetState, type PlanCode } from '@ghayarly/shared';
-import { formatNumber } from '@ghayarly/i18n';
+import { formatNumber, type TranslationKey } from '@ghayarly/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErrorNotice, useCan, useUsd } from '@/components/ai';
@@ -364,7 +364,7 @@ function Revenue({ o, usd, egp, num }: { o: AiFinanceOverview; usd: (m: number |
             <thead><tr><th scope="col">{t('finance.source')}</th><th scope="col">{t('finance.status')}</th><th scope="col">{t('finance.requests')}</th><th scope="col">{t('finance.cost')}</th></tr></thead>
             <tbody>
               {r.ledger.map((l, i) => (
-                <tr key={i}><td>{l.entryType}<div className="subtle">{l.isDemo ? t('finance.demoExcluded') : t('finance.real')}</div></td><td>{l.status}</td><td>{num(l.entries)}</td><td className="mono">{egp(l.amountPiasters)}</td></tr>
+                <tr key={i}><td>{t(`provider.entry_${l.entryType}` as TranslationKey)}<div className="subtle">{l.isDemo ? t('finance.demoExcluded') : t('finance.real')}</div></td><td>{l.status}</td><td>{num(l.entries)}</td><td className="mono">{egp(l.amountPiasters)}</td></tr>
               ))}
             </tbody>
           </table>
