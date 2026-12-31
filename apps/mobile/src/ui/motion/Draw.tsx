@@ -1,6 +1,6 @@
 import Animated from 'react-native-reanimated';
 import { Path, type PathProps } from 'react-native-svg';
-import { play, type Keyframes } from './motion';
+import { play, useMotionOn, type Keyframes } from './motion';
 
 export const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -15,8 +15,10 @@ function drawing(length: number): Keyframes {
   return made;
 }
 
-/** A line that draws itself. `length`: at least as long as its longest stroke, in the units of the drawing. */
+/** A line that draws itself, or simply stands there for someone who wants no motion. `length`: at least as long as its longest stroke, in the units of the drawing. */
 export function DrawnPath({ length, ms = 700, delay = 0, run = true, ease = 'inOut', ...path }: PathProps & { length: number; ms?: number; delay?: number; run?: boolean; ease?: 'inOut' | 'linear' | 'out' }) {
+  const on = useMotionOn();
+  if (!on) return <Path {...path} />;
   // The library types the keyframes of a drawing by its props; `play` is typed for views.
   return <AnimatedPath {...path} animatedProps={play(drawing(Math.ceil(length)), { ms, delay, run, ease }) as object} />;
 }

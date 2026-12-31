@@ -129,6 +129,17 @@ export async function openDemoFees(client: pg.ClientBase): Promise<number> {
   return rowCount ?? 0;
 }
 
+/** Test gifts for a year with us, and a larger one after two, for each kind of member. The owner sets the real ones in the console (Discounts); nothing is added once there is one. */
+export async function openDemoYearGifts(client: pg.ClientBase): Promise<number> {
+  const { rowCount } = await client.query(
+    `insert into app.discounts (name_ar, name_en, kind, value, scope, active, min_years, audience)
+     select case y when 1 then 'هدية السنة الأولى' else 'هدية السنة الثانية' end, case y when 1 then 'First year gift' else 'Second year gift' end, 'PERCENT', percent, 'ALL', true, y, who::app.member_kind
+     from (values (1, 'PATIENT', 10), (2, 'PATIENT', 15), (1, 'DOCTOR', 15), (2, 'DOCTOR', 20), (1, 'NURSE', 15), (2, 'NURSE', 20)) t(y, who, percent)
+     where not exists (select 1 from app.discounts where min_years is not null)`,
+  );
+  return rowCount ?? 0;
+}
+
 if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
   const source = resolveFileSecrets(process.env);
   const env = loadEnv({ ...source, ...(source.NODE_ENV === 'production' ? { DATABASE_URL_OWNER: '' } : {}) });
@@ -143,6 +154,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(opened.length ? `✓ opened for the demo: ${opened.join(', ')}` : '✓ nothing to open');
     console.log(`✓ test delivery prices set: ${zones}`);
     console.log(`✓ test fees on visits set: ${await openDemoFees(client)}`);
+    console.log(`✓ test gifts for years with us: ${await openDemoYearGifts(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);

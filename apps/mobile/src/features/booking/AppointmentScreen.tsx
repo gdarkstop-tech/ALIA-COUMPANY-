@@ -4,6 +4,7 @@ import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { ColleagueSection } from '@/features/care/CareTeam';
 import { useCardPayment } from '@/features/pay/CardPayment';
 import { VisitReview } from '@/features/reviews/VisitReview';
 import { api, errorKey } from '@/lib/api';
@@ -86,6 +87,7 @@ export function AppointmentScreen({ id }: { id: string }) {
       {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} /> : null}
       <VisitReview a={a} />
       <AppointmentFacts a={a} />
+      {a.viewerRole === 'PROVIDER' ? <ColleagueSection patientId={a.patient.id} enabled={['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(a.status)} /> : null}
       {a.note && a.viewerRole === 'PROVIDER' ? (
         <Section title={t('booking.note')}>
           <Text variant="callout">{a.note}</Text>

@@ -3,9 +3,11 @@ import { useRouter } from 'expo-router';
 import { AdSlot } from '@/features/ads/AdSlot';
 import { useAssistantStatus, useVoiceStatus } from '@/features/assistant/hooks';
 import { voiceSupported } from '@/features/assistant/voice/audio';
+import { RecommendedNurse } from '@/features/care/CareTeam';
 import { useDay } from '@/features/care/hooks';
 import { PatientBoard } from '@/features/home/PatientBoard';
 import { FindField, PatientActions, PatientWall, TetraSolRow } from '@/features/home/PatientHome';
+import { YearNews } from '@/features/membership/YearNews';
 import { useActivePatient } from '@/features/patient/hooks';
 import { ProviderRow } from '@/features/provider/ProviderCard';
 import { api, errorKey } from '@/lib/api';
@@ -43,6 +45,8 @@ export default function PatientHome() {
       ) : d ? (
         <>
           <PatientActions />
+          <YearNews />
+          <RecommendedNurse patientId={active?.id} />
           {/* The person's own file comes before anything that is not about them. No ad is ever placed above it. */}
           <PatientBoard d={d} day={day.data} next={next} patients={patients ?? []} onSelect={setActive} />
           <AdSlot placement="PATIENT_HOME" />

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { ColleagueSection } from '@/features/care/CareTeam';
 import { CLINICIAN_KEY, copilotErrorKey, useCopilotStatus, useSharedPatient } from '@/features/clinician/hooks';
 import { useConsents, useRecordConsents, consentErrorKey } from '@/features/compliance/hooks';
 import { SeriesCard } from '@/features/readings/SeriesCard';
@@ -147,6 +148,8 @@ export default function SharedPatient() {
           </View>
         ))}
       </Card>
+
+      <ColleagueSection patientId={p.patientId} />
 
       <Section title={t('copilot.drafts')} testID="clinician-drafts" action={p.aiAllowed && !reason ? <Button testID="draft-new" label={t('copilot.newDraft')} icon="message-circle-question-mark" variant="ghost" size="sm" fullWidth={false} onPress={() => setDrafting(true)} /> : undefined}>
         {reason === 'CLINICIAN_TERMS_REQUIRED' ? <TermsCard /> : null}

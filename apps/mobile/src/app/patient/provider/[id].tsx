@@ -49,6 +49,12 @@ function ProviderWall({ p }: { p: ProviderDetail }) {
           </Text>
           <Text variant="footnote" color="textSecondary">{cityName(p.city, locale)}{listSeparator(locale)}{t(`governorate.${p.governorate}`)}</Text>
           {p.rating ? <RatingLine average={p.rating.average} count={p.rating.count} /> : null}
+          {p.yearsWithUs > 0 ? (
+            <View testID="years-with-us" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="award" size={18} color="textSecondary" />
+              <Text variant="footnote">{t('membership.badgeText', { count: p.yearsWithUs })}</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: open ? colors.success : colors.warning }} />
             <Text variant="footnote">{t(`availability.${p.availabilityStatus as 'AWAY'}`)}</Text>

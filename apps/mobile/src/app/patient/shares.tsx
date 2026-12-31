@@ -2,6 +2,7 @@ import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { MyTeamSection } from '@/features/care/CareTeam';
 import { NoteView } from '@/features/clinician/NoteView';
 import { MedicalDisclaimer } from '@/features/compliance/Safety';
 import { useActivePatient } from '@/features/patient/hooks';
@@ -67,6 +68,8 @@ export default function Shares() {
           )}
         </Rows>
       </Section>
+
+      <MyTeamSection patientId={active.id} />
 
       {wounds.error ? <Notice tone="danger" body={t(woundErrorKey(wounds.error))} /> : null}
       <Section title={t('shares.notesTitle')} testID="clinical-notes">

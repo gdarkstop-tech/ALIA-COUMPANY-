@@ -1,5 +1,5 @@
 'use client';
-import { DISCOUNT_KINDS, DISCOUNT_SCOPES, type Discount } from '@ghayarly/shared';
+import { DISCOUNT_KINDS, DISCOUNT_SCOPES, MEMBER_KINDS, type Discount } from '@ghayarly/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CatalogTabs, egpToPiasters, useCatalogError, useMoney } from '@/components/catalog';
@@ -18,7 +18,7 @@ export default function Discounts() {
   const products = useQuery({ queryKey: ['catalog-products', 'ALL', ''], queryFn: () => api.catalog.products({ status: 'ALL' }) });
   const categories = useQuery({ queryKey: ['catalog-categories'], queryFn: () => api.catalog.categories() });
   const bundles = useQuery({ queryKey: ['catalog-bundles'], queryFn: () => api.catalog.bundles() });
-  const [f, setF] = useState({ nameEn: '', nameAr: '', code: '', kind: 'PERCENT' as Discount['kind'], value: '', scope: 'ALL' as Discount['scope'], targetId: '', minSubtotal: '0', endsAt: '' });
+  const [f, setF] = useState({ nameEn: '', nameAr: '', code: '', kind: 'PERCENT' as Discount['kind'], value: '', scope: 'ALL' as Discount['scope'], targetId: '', minSubtotal: '0', endsAt: '', minYears: '', audience: '' });
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const value = f.kind === 'PERCENT' ? (/^\d{1,2}$/.test(f.value) ? Number(f.value) : null) : egpToPiasters(f.value);
   const create = useMutation({
@@ -33,6 +33,8 @@ export default function Discounts() {
         targetId: f.scope === 'ALL' ? null : f.targetId || null,
         minSubtotalPiasters: egpToPiasters(f.minSubtotal) ?? 0,
         endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
+        minYears: f.minYears ? Number(f.minYears) : null,
+        audience: (f.audience || null) as Discount['audience'],
         active: false,
       }),
     onSuccess: async () => {
@@ -90,6 +92,14 @@ export default function Discounts() {
           ) : null}
           <div className="field"><label htmlFor="d-min">{t('catalog.minSubtotal')}</label><input id="d-min" className="input" inputMode="decimal" value={f.minSubtotal} onChange={(e) => set('minSubtotal', e.target.value)} /></div>
           <div className="field"><label htmlFor="d-ends">{t('catalog.ends')}</label><input id="d-ends" type="datetime-local" className="input" value={f.endsAt} onChange={(e) => set('endsAt', e.target.value)} /></div>
+          <div className="field">
+            <label htmlFor="d-audience">{t('catalog.audience')}</label>
+            <select id="d-audience" className="input" value={f.audience} onChange={(e) => set('audience', e.target.value)}>
+              <option value="">{t('catalog.audience_ALL')}</option>
+              {MEMBER_KINDS.map((k) => <option key={k} value={k}>{t(`catalog.audience_${k}`)}</option>)}
+            </select>
+          </div>
+          <div className="field"><label htmlFor="d-years">{t('catalog.minYears')}</label><input id="d-years" type="number" min={1} max={20} className="input" value={f.minYears} onChange={(e) => set('minYears', e.target.value)} placeholder={t('catalog.minYearsNone')} /></div>
         </div>
         {create.error ? <div className="notice danger">{errorText(create.error)}</div> : null}
         <div className="row"><button className="btn btn-primary" type="submit" disabled={create.isPending || value === null || (f.kind === 'PERCENT' && (value ?? 0) > 90)} data-testid="discount-create">{t('catalog.createDiscount')}</button></div>
@@ -97,7 +107,7 @@ export default function Discounts() {
 
       <div className="card tight" style={{ marginTop: 16 }}>
         <table className="table" data-testid="discounts-table">
-          <thead><tr><th>{t('catalog.discountName')}</th><th>{t('catalog.code')}</th><th>{t('catalog.value')}</th><th>{t('catalog.scope')}</th><th>{t('catalog.ends')}</th><th /></tr></thead>
+          <thead><tr><th>{t('catalog.discountName')}</th><th>{t('catalog.code')}</th><th>{t('catalog.value')}</th><th>{t('catalog.scope')}</th><th>{t('catalog.audience')}</th><th>{t('catalog.ends')}</th><th /></tr></thead>
           <tbody>
             {(list.data ?? []).map((d) => (
               <tr key={d.id}>
@@ -105,6 +115,7 @@ export default function Discounts() {
                 <td className="mono">{d.code ?? '—'}</td>
                 <td>{d.kind === 'PERCENT' ? `${d.value}%` : money(d.value)}{d.minSubtotalPiasters ? <div className="subtle">≥ {money(d.minSubtotalPiasters)}</div> : null}</td>
                 <td>{t(`catalog.scope_${d.scope}`)}</td>
+                <td>{t(`catalog.audience_${d.audience ?? 'ALL'}`)}{d.minYears ? <div className="subtle">{t('catalog.afterYears', { count: d.minYears })}</div> : null}</td>
                 <td className="subtle">{formatDateTime(d.endsAt, locale)}</td>
                 <td><button className={`btn btn-sm ${d.active ? 'btn-secondary' : 'btn-primary'}`} onClick={() => toggle.mutate(d)}>{d.active ? t('catalog.deactivate') : t('catalog.activate')}</button></td>
               </tr>

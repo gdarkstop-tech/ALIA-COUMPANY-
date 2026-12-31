@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
+import { ColleaguePhoneSection } from '@/features/provider/ColleaguePhone';
 import { api, errorKey } from '@/lib/api';
 import { cairoInputToIso, todayInCairo } from '@/lib/day';
 import { useI18n } from '@/providers/i18n';
@@ -162,6 +163,8 @@ export default function BookingSettings() {
         />
         <Button testID="coverage-save" label={t('common.save')} loading={saveCoverage.isPending} onPress={() => saveCoverage.mutate()} />
       </Section>
+
+      <ColleaguePhoneSection />
 
       <Section title={t('booking.timeOffTitle')}>
         <Text variant="footnote" color="textSecondary">{t('booking.timeOffHint')}</Text>

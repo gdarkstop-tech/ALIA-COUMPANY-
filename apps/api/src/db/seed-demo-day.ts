@@ -93,6 +93,18 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
     visits += await book(id, who, STREETS[1], `select date_trunc('hour', now()) + floor(extract(minute from now()) / 5) * interval '5 minutes' - interval '40 minutes' as at`);
   }
 
+  // The demo patient's mother goes to the demo doctor and has no nurse yet: the doctor's recommendation waits on her page (ADR 0041).
+  const doctor = await provider('doctor.demo');
+  const nurse = await provider('nurse.demo');
+  const mother = salma && (await client.query<{ id: string; display_name: string }>(
+    `select p.id, p.display_name from app.patients p join app.patient_access a on a.patient_id = p.id and a.status = 'ACTIVE' where a.user_id = $1 and a.relationship = 'MOTHER' and p.is_demo order by p.created_at limit 1`, [salma.user_id])).rows[0];
+  if (doctor && nurse && mother && !(await client.query(`select 1 from app.appointments where provider_user_id = $1 and patient_id = $2 and starts_at > now()`, [doctor, mother.id])).rowCount) {
+    visits += await book(doctor, { ...mother, user_id: salma.user_id }, STREETS[0], `select (date_trunc('day', now() at time zone 'Africa/Cairo') + interval '7 days 12 hours') at time zone 'Africa/Cairo' as at`);
+    await client.query(
+      `insert into app.nurse_recommendations (patient_id, doctor_user_id, nurse_user_id, note) select $1, $2, $3, 'تأتي إلى البيت، ومعتادة على غيار القدم السكري.'
+       where not exists (select 1 from app.nurse_recommendations where patient_id = $1 and doctor_user_id = $2)`, [mother.id, doctor, nurse]);
+  }
+
   // One day each on which every time is taken, so that the calendar has a red day to show.
   for (const [key, ahead] of [['doctor.demo', 5], ['nurse.demo', 3]] as const) {
     const id = await provider(key);
@@ -115,6 +127,23 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
     }
   }
   return { visits, readings, paid: await payDemoVisits(client) };
+}
+
+const JOINED = "now() - interval '1 year 6 days'";
+/**
+ * The three demo accounts have just completed a year with us, so that the year page has something to show; and every demo
+ * clinician has a number for colleagues. The numbers are made up, on a prefix no Egyptian network uses: they ring nowhere.
+ */
+export async function seedDemoYears(client: pg.ClientBase): Promise<{ members: number; phones: number }> {
+  const demo = ['patient.demo', 'doctor.demo', 'nurse.demo'].map((k) => `${k}@demo.ghayarly.test`);
+  const members = await client.query(`update auth."user" set "createdAt" = ${JOINED} where email = any($1) and "createdAt" > ${JOINED}`, [demo]);
+  await client.query(
+    `update app.provider_profiles p set created_at = least(p.created_at, ${JOINED}), experience_set_on = least(p.experience_set_on, (${JOINED})::date)
+     from auth."user" u where u.id = p.user_id and u.email = any($1) and p.is_demo and p.experience_set_on > (${JOINED})::date`, [demo]);
+  const phones = await client.query(
+    `insert into app.provider_colleague_phones (provider_user_id, phone)
+     select user_id, '+2019' || lpad(row_number() over (order by user_id)::text, 8, '0') from app.provider_profiles where is_demo and verification_status = 'APPROVED' on conflict do nothing`);
+  return { members: members.rowCount ?? 0, phones: phones.rowCount ?? 0 };
 }
 
 /** Visits are paid by card (ADR 0036): the made-up visits between made-up people get their test payment, always in test mode. */
@@ -145,8 +174,10 @@ if (/(^|[\\/])seed-demo-day\.ts$/.test(process.argv[1] ?? '')) {
     await client.query('begin');
     const done = await seedDemoDay(client);
     const family = await seedDemoFamily(client);
+    const years = await seedDemoYears(client);
     await client.query('commit');
     console.log(`✓ demo day: ${done.visits} visits, ${done.readings} readings, ${done.paid} visits paid with the test card`);
+    console.log(`✓ demo years: ${years.members} members a year with us, ${years.phones} numbers for colleagues`);
     console.log(`✓ demo family: ${family.reminders} reminders, ${family.readings} readings`);
   } catch (e) {
     await client.query('rollback').catch(() => undefined);

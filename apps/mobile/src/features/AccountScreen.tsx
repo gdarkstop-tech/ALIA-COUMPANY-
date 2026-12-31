@@ -49,6 +49,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
           {patient ? <ListRow icon="users" title={t('family.title')} subtitle={t('family.subtitle')} onPress={() => router.push('/patient/family')} testID="open-family" /> : null}
           <ListRow icon="shopping-bag" title={t('orders.myOrders')} subtitle={t('me.ordersHint')} onPress={() => router.push('/patient/orders')} testID="my-orders-row" />
           {patient ? <ListRow icon="crown" title={t('billing.title')} subtitle={t('billing.subtitle')} onPress={() => router.push('/settings/subscription')} testID="open-subscription" /> : null}
+          <ListRow icon="award" title={t('membership.title')} subtitle={t('membership.rowHint')} onPress={() => router.push('/settings/membership')} testID="open-membership" />
         </Rows>
       </Section>
 
