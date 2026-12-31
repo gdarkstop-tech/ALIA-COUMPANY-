@@ -23,7 +23,7 @@ export const OFF_BY_DEFAULT_FEATURE_CLAIMS: { flag: string; pattern: RegExp }[] 
 ];
 
 /** Placeholders that must be gone before submission (English and Arabic drafting conventions). */
-export const PLACEHOLDER_PATTERN = /<[A-Z_]+_TO_CONFIRM>|to be confirmed|\[to confirm|TO CONFIRM|يُؤكَّد لاحق[اًا]|يؤكد لاحق[اًا]|يحدد(ه|ها)? الفريق القانوني|يُحدَّد لاحق[اًا]|\[[^\]]*—[^\]]*\]/i;
+export const PLACEHOLDER_PATTERN = /<[A-Z_]+_TO_CONFIRM>|to be confirmed|\[to confirm|TO CONFIRM|يُؤكَّد لاحق(?:ا|ً)|يؤكد لاحق(?:ا|ً)|يحدد(ه|ها)? الفريق القانوني|يُحدَّد لاحق(?:ا|ً)|\[[^\]]*—[^\]]*\]/i;
 
 /** Consumer mail providers: a real person's address (developer logins, staff) never belongs in the repo. */
 export const PERSONAL_EMAIL_PATTERN = /[\w.+-]+@(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|icloud|me|mac|aol|proton|protonmail|pm|gmx|yandex|zoho|mail|inbox|tutanota|fastmail)\.(com|me|ch|net|org|de|ru|eg|co\.uk|fr|it|es)\b/i;
