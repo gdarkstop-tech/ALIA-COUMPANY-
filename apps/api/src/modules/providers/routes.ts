@@ -40,7 +40,7 @@ import { forbidden, notFound, unprocessable } from '../../lib/errors';
 import { inContext, requireApprovedClinician, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
 import { normalizePhone } from '../../notifications/phone';
-import { experienceNow, yearsSince } from '../../lib/years';
+import { cairoDate, experienceNow, yearsSince } from '../../lib/years';
 import { serviceToDto } from '../services/routes';
 import { bookingOptions } from '../appointments/routes';
 import { canTakeCards } from '../payments/service';
@@ -438,7 +438,7 @@ export async function providerRoutes(app: FastifyInstance) {
       if (status && !availabilityOptionsFor(p.t as ProviderType).includes(status)) {
         throw unprocessable('INVALID_AVAILABILITY_STATUS', `${status} is not valid for ${p.t}`);
       }
-      if (status === 'AWAY' && body.awayUntil && body.awayUntil < new Date().toISOString().slice(0, 10)) {
+      if (status === 'AWAY' && body.awayUntil && body.awayUntil < cairoDate()) {
         throw unprocessable('INVALID_DATE', 'awayUntil must be in the future');
       }
       await tx

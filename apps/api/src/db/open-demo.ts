@@ -13,7 +13,8 @@ import { loadEnv, resolveFileSecrets } from '../config/env';
  * What it may never open: a feature that would judge a wound or name a disease (`ai.wound_assessment`,
  * `clinical.diagnostic_suggestions`). Those need clinical validation, not a test link.
  */
-const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan', 'assistant.library', 'ai.assistant', 'rewards.program', 'rewards.nurse_bonus', 'rewards.month_titles'];
+// Not opened: rewards.nurse_bonus. What is given for an achievement, and how much, is the owner's decision (ADR 0042); no test figure stands in for it.
+const OPEN = ['care.clinic_booking', 'care.home_visit_booking', 'commerce.checkout', 'wound.registry', 'wound.scan', 'assistant.library', 'ai.assistant', 'rewards.program', 'rewards.month_titles'];
 
 /** Test delivery prices, one per governorate, by distance from Cairo. The owner sets the courier's real prices in the console. */
 const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: number][] = [
@@ -129,27 +130,6 @@ export async function openDemoFees(client: pg.ClientBase): Promise<number> {
   return rowCount ?? 0;
 }
 
-/** Test gifts for a year with us, and a larger one after two, for each kind of member. The owner sets the real ones in the console (Discounts); nothing is added once there is one. */
-export async function openDemoYearGifts(client: pg.ClientBase): Promise<number> {
-  const { rowCount } = await client.query(
-    `insert into app.discounts (name_ar, name_en, kind, value, scope, active, min_years, audience)
-     select case y when 1 then 'هدية السنة الأولى' else 'هدية السنة الثانية' end, case y when 1 then 'First year gift' else 'Second year gift' end, 'PERCENT', percent, 'ALL', true, y, who::app.member_kind
-     from (values (1, 'PATIENT', 10), (2, 'PATIENT', 15), (1, 'DOCTOR', 15), (2, 'DOCTOR', 20), (1, 'NURSE', 15), (2, 'NURSE', 20)) t(y, who, percent)
-     where not exists (select 1 from app.discounts where min_years is not null)`,
-  );
-  return rowCount ?? 0;
-}
-
-/**
- * Test figures for staying in the app (ADR 0042): what the fee loses with the same clinician, and the nurse's bonus of a month.
- * The owner sets the real ones in the console (Rewards), against what the app earns; nothing is added where there is a step.
- */
-export async function openDemoRewards(client: pg.ClientBase): Promise<number> {
-  const together = await client.query(`insert into app.together_steps (after_visits, fee_off_percent) select * from (values (3, 25), (6, 50)) t(a, b) where not exists (select 1 from app.together_steps)`);
-  const bonus = await client.query(`insert into app.nurse_bonus_steps (visits, bonus_piasters) select * from (values (10, 4000), (20, 6000), (40, 14000)) t(a, b) where not exists (select 1 from app.nurse_bonus_steps)`);
-  return (together.rowCount ?? 0) + (bonus.rowCount ?? 0);
-}
-
 /** What the demo months already earned, both months: the hourly round looks only a few days back. */
 export async function giveDemoRewards(client: pg.ClientBase): Promise<number> {
   const { rows } = await client.query<{ id: string }>(`select p.user_id as id from app.provider_profiles p where p.is_demo and p.verification_status = 'APPROVED'`);
@@ -172,8 +152,6 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(opened.length ? `✓ opened for the demo: ${opened.join(', ')}` : '✓ nothing to open');
     console.log(`✓ test delivery prices set: ${zones}`);
     console.log(`✓ test fees on visits set: ${await openDemoFees(client)}`);
-    console.log(`✓ test gifts for years with us: ${await openDemoYearGifts(client)}`);
-    console.log(`✓ test steps for the rewards: ${await openDemoRewards(client)}`);
     console.log(`✓ clinicians whose achievements were counted: ${await giveDemoRewards(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);

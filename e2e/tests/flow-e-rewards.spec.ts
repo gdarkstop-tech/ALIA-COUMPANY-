@@ -27,6 +27,10 @@ test.describe('Flow E — rewards', () => {
       await expect.poll(async () => (await (await api.get('/v1/admin/rewards')).json()).nurseBonus).toEqual([{ visits: 10, value: 4000 }, { visits: 20, value: 6000 }]);
       // Health records and reviews are a badge only: there is no field for a gift.
       await expect(page.getByTestId('gift-P_HEALED')).toHaveCount(0);
+      if (before.achievements.find((x: { code: string }) => x.code === 'P_VISITS_10').giftPercent === null) {
+        await expect(page.getByTestId('undecided-P_VISITS_10')).toBeVisible();
+        await page.getByTestId('decide-P_VISITS_10').click();
+      }
       await page.getByTestId('gift-P_VISITS_10').fill('12');
       await page.getByTestId('save-P_VISITS_10').click();
       await expect.poll(async () => (await (await api.get('/v1/admin/rewards')).json()).achievements.find((a: { code: string }) => a.code === 'P_VISITS_10').giftPercent).toBe(12);

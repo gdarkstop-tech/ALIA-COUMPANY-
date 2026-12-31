@@ -68,7 +68,7 @@ test.describe.serial('Flow E-W — wound registry console (internal test data on
     expect(share.ok(), await share.text()).toBeTruthy();
     expect((await tester.post(`/v1/care-shares/${(await share.json()).id}/wounds`, { data: { allowed: true } })).ok()).toBeTruthy();
     expect((await clinician.post(`/v1/wounds/${caseId}/clinical`, { data: { category: 'DIABETIC_FOOT', diabetes: 'YES' } })).ok()).toBeTruthy();
-    expect((await clinician.post(`/v1/wounds/${caseId}/outcome`, { data: { outcome: 'IMPROVING', on: new Date().toISOString().slice(0, 10) } })).ok()).toBeTruthy();
+    expect((await clinician.post(`/v1/wounds/${caseId}/outcome`, { data: { outcome: 'IMPROVING', on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()) } })).ok()).toBeTruthy();
   });
 
   test.afterAll(async () => {

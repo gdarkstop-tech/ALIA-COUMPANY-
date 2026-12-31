@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { runningYear, useMembership } from '@/features/membership/hooks';
 import { YearRing } from '@/features/membership/YearRing';
+import { useRewardsOn } from '@/features/rewards/hooks';
 import { SessionRoleTheme } from '@/features/RoleLayout';
 import { errorKey } from '@/lib/api';
 import { dayShort } from '@/lib/day';
 import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { BackButton, Badge, Button, ErrorState, Header, Icon, LoadingScreen, Rows, Screen, Section, Text } from '@/ui';
+import { BackButton, Badge, Button, ErrorState, Header, Icon, ListRow, LoadingScreen, Rows, Screen, Section, Text } from '@/ui';
 
 /** The years somebody has been with us, and what they get for them. */
 export default function MembershipRoute() {
@@ -24,6 +25,7 @@ function MembershipPage() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const q = useMembership();
+  const rewards = useRewardsOn();
   if (q.isPending) return <Screen header={<Header back title={t('membership.title')} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error) return <Screen header={<Header back title={t('membership.title')} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const m = q.data;
@@ -53,6 +55,7 @@ function MembershipPage() {
           <Text variant="footnote" color="textSecondary">{t(m.years > 0 ? 'membership.badgeOn' : 'membership.badgeLater', { date: formatDate(`${m.nextOn}T10:00:00Z`, locale) })}</Text>
         </Section>
       ) : null}
+      {rewards ? <Rows><ListRow testID="to-achievements" icon="star" title={t('rewards.title')} subtitle={t('rewards.rowHint')} onPress={() => router.push('/settings/achievements')} /></Rows> : null}
     </Screen>
   );
 }

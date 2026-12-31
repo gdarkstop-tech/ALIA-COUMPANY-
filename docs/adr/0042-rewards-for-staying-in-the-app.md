@@ -32,8 +32,21 @@ more than leaving, for both.
 11. **The owner's page** (console, Rewards) changes every number, writes each change in the audit log, and puts what was given next to
     the fees of the same month.
 
+## Changed on 1 January 2027: what is given is the owner's decision
+The first version put figures on the test link: store discounts, a nurse's bonus in pounds, a lower fee. The owner took them out: a
+discount in the store every time is not something the business can live on, and what each reward is will be decided when it is time.
+- **Achievements stay. Nothing is given for them.** No achievement has a gift by default (migration 0052), the bonus is closed and has no
+  steps, the fee has no steps, and `db:open-demo` sets none. The app promises nothing: no page speaks of gifts until there is one.
+- **Staying is an achievement too:** a month and half a year with us, and three months in which visits went through the app (for a
+  clinician: at least four visits in each). They are 37 now.
+- **What exists and waits for a figure:** a store discount per achievement, steps for the nurse's bonus, steps for the lower fee. The
+  console says "Not decided" next to each achievement.
+- **Named by the owner, not built:** money off a doctor or nurse visit, and a week of Gold or Platinum. To weigh then: the app's income
+  from a visit is only the patient's fee, so money off a visit is paid by the app; a free week costs little, but on the phones a
+  subscription is bought through Apple and Google, so it has to be granted by us without touching a store subscription.
+
 ## Limits
-- The figures on the test link are test figures. The app's only income from a visit is the patient's fee, so real ones must be set against
+- The app's only income from a visit is the patient's fee, so whatever is given must be set against
   it. What the payment company takes is not in the sums.
 - A bonus is written in the earnings. No payout is connected yet, for bonuses or for visits.
 - "Doctor of the month" is a statement in public about a doctor. Check it against the syndicates' rules on advertising before launch.

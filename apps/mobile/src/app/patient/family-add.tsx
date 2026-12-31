@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { FAMILY_CONSENT_VERSION } from '@/lib/config';
+import { todayInCairo } from '@/lib/day';
 import { isValidIsoDate, maskDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
@@ -33,7 +34,7 @@ export default function AddFamilyMember() {
   const [attested, setAttested] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const validDob = isValidIsoDate(dob) && dob <= new Date().toISOString().slice(0, 10);
+  const validDob = isValidIsoDate(dob) && dob <= todayInCairo();
   const minor = validDob ? ageInYears(dob) < 18 : null;
   const basis: ConsentBasis | null = minor === null ? null : minor ? 'GUARDIAN_OF_MINOR' : legalAuthority ? 'LEGAL_AUTHORITY_ATTESTED' : 'ADULT_CONSENT_ATTESTED';
   const statement = minor ? t('family.consentMinor') : legalAuthority ? t('family.consentLegalAuthority') : t('family.consentAdult', { name: name.trim() || '…' });

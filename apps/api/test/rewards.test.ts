@@ -65,6 +65,7 @@ afterAll(async () => {
   await owner.query('delete from app.together_steps');
   await owner.query('delete from app.nurse_bonus_steps');
   await owner.query('delete from app.month_titles');
+  await owner.query('update app.achievements set gift_percent = null');
   await owner.query('update app.billing_plans set service_fee_bps = null');
   await app.close();
   await owner.end();
@@ -101,6 +102,9 @@ describe('what a visit earned', () => {
 
 describe('achievements and gifts', () => {
   it('are earned once, by what was done here, and told as news until looked at', async () => {
+    // Nothing is given for any of them until the owner says so.
+    expect((await one('select count(gift_percent)::int as n from app.achievements')).n).toBe(0);
+    expect((await staff.req({ method: 'PUT', url: '/v1/admin/rewards/achievements/P_FIRST_VISIT', body: { threshold: 1, giftPercent: 5, active: true } })).status).toBe(200);
     await flag(true);
     const first = await mine(patient.c);
     // One visit done and paid; the refunded and the unpaid one do not count.
@@ -118,6 +122,23 @@ describe('achievements and gifts', () => {
     expect(r.achievements.map((a: any) => a.code)).toContain('N_VISITS_25');
     expect(r.achievements.some((a: any) => a.code.startsWith('P_'))).toBe(false);
     expect(codes(r)).toEqual(['N_FIRST_VISIT']);
+  });
+  it('time counts too: months with us, and months in which visits went through the app; without a gift', async () => {
+    const p = await newPatient('Staying Patient');
+    const n = await clinician('NURSE', 'Staying Nurse');
+    expect(codes(await mine(p.c))).toEqual([]);
+    await owner.query(`update auth."user" set "createdAt" = now() - interval '7 months' where id = $1`, [p.c.userId]);
+    await owner.query("update app.provider_profiles set created_at = now() - interval '40 days' where user_id = $1", [n.userId]);
+    for (const month of [1, 2, 3]) for (const day of [1, 2, 3, 4]) await visit(n, p, `${lastMonth(day)} - interval '${31 * (month - 1)} days'`);
+    const mineNow = await mine(p.c);
+    expect(codes(mineNow)).toEqual(expect.arrayContaining(['P_MONTH_1', 'P_MONTHS_6', 'P_VISIT_MONTHS_3']));
+    expect(mineNow.gifts.map((g: any) => g.nameEn)).toEqual(['Gift: First visit']);
+    const hers = await mine(n);
+    expect(codes(hers)).toEqual(expect.arrayContaining(['N_MONTH_1', 'N_BUSY_MONTHS_3']));
+    expect(codes(hers)).not.toContain('N_MONTHS_6');
+    expect(hers.gifts).toEqual([]);
+    // Her page speaks of the work; how long she has been here is said there already.
+    expect((await p.c.req({ method: 'GET', url: `/v1/providers/${n.userId}` })).json.badges.map((b: any) => b.metric)).toEqual(expect.not.arrayContaining(['months']));
   });
   it('health records and reviews can never carry a gift, whoever asks', async () => {
     for (const code of ['P_PHOTOS_7', 'P_READINGS_14', 'P_HEALED', 'P_REVIEWS_3', 'N_REVIEWS_10', 'D_TRUSTED_25']) await expect(owner.query('update app.achievements set gift_percent = 10 where code = $1', [code])).rejects.toThrow(/no_gift_for_health_or_reviews/);
@@ -265,15 +286,18 @@ describe('the owner’s figures', () => {
     }
     const view = (await staff.req({ method: 'GET', url: '/v1/admin/rewards' })).json;
     expect(view.money).toHaveLength(3);
-    expect(view.money[1]).toMatchObject({ bonusPiasters: 4000 });
+    // Near the start of a month the visits of a few days ago belong to the last one too, so the sum is asked for, not assumed.
+    const given = (await one('select sum(amount_piasters)::int as n from app.nurse_bonuses where month = $1', [view.money[1].month])).n;
+    expect(given).toBeGreaterThanOrEqual(4000);
+    expect(view.money[1]).toMatchObject({ bonusPiasters: given });
     expect(view.achievements.find((a: any) => a.code === 'P_FIRST_VISIT').earned).toBeGreaterThanOrEqual(1);
     expect((await staff.req({ method: 'PUT', url: '/v1/admin/rewards/achievements/P_VISITS_10', body: { threshold: 12, giftPercent: 15, active: true } })).json.achievements.find((a: any) => a.code === 'P_VISITS_10')).toMatchObject({ threshold: 12, giftPercent: 15 });
     expect((await staff.req({ method: 'PUT', url: '/v1/admin/rewards/steps/together', body: { steps: [{ visits: 3, value: 25 }, { visits: 3, value: 50 }] } })).status).toBe(422);
     expect((await staff.req({ method: 'PUT', url: '/v1/admin/rewards/steps/together', body: { steps: [{ visits: 3, value: 250 }] } })).status).toBe(422);
     expect((await staff.req({ method: 'PUT', url: '/v1/admin/rewards/settings', body: { giftDays: 45, titleMinReviews: 6, titleMinAverage: 4.4 } })).json.settings).toEqual({ giftDays: 45, titleMinReviews: 6, titleMinAverage: 4.4 });
     await staff.req({ method: 'PUT', url: '/v1/admin/rewards/settings', body: { giftDays: 60, titleMinReviews: 5, titleMinAverage: 4.5 } });
-    expect((await one("select count(*)::int as n from app.audit_log where action in ('rewards.achievement.changed', 'rewards.steps.changed', 'rewards.settings.changed', 'rewards.title.withdrawn')")).n).toBe(6);
-    await owner.query("update app.achievements set threshold = 10, gift_percent = 10 where code = 'P_VISITS_10'");
+    expect((await one("select count(*)::int as n from app.audit_log where action in ('rewards.achievement.changed', 'rewards.steps.changed', 'rewards.settings.changed', 'rewards.title.withdrawn')")).n).toBe(7);
+    await owner.query("update app.achievements set threshold = 10, gift_percent = null where code = 'P_VISITS_10'");
   });
   it('the tables themselves say nothing to anyone else', async () => {
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL_APP });

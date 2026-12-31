@@ -5,8 +5,24 @@ import { apiSession, axe, byId, DEMO_PASSWORD, shot, signInMobile } from './help
 const PATIENT = 'patient.demo@demo.ghayarly.test';
 const NURSE = 'nurse.demo@demo.ghayarly.test';
 const DOCTOR = 'doctor.demo@demo.ghayarly.test';
-type Achievement = { code: string; earnedAt: string | null; isNew: boolean; value: number; threshold: number };
+type Achievement = { code: string; earnedAt: string | null; isNew: boolean; giftPercent: number | null; value: number; threshold: number };
 type Rewards = { achievements: Achievement[]; gifts: { percent: number }[]; together: { userId: string; visits: number; feeOffPercent: number }[]; bonus: { done: number; steps: unknown[] } | null; month: { reviews: number } | null };
+const ADMIN = 'admin.demo@demo.ghayarly.test';
+/** What is given is the owner's choice and starts as nothing: these tests choose a figure, look, and take it back. */
+async function chosen(ladder: 'together' | 'nurse_bonus', steps: { visits: number; value: number }[], look: () => Promise<void>) {
+  const admin = await apiSession(ADMIN, DEMO_PASSWORD);
+  const before = (await (await admin.get('/v1/admin/rewards')).json()) as { flags: { program: boolean; nurseBonus: boolean }; together: unknown[]; nurseBonus: unknown[] };
+  const flag = (enabled: boolean) => admin.patch('/v1/admin/features/rewards.nurse_bonus', { data: { enabled, evidenceRef: 'E2E-REWARDS' } });
+  test.skip(!before.flags.program, 'the rewards are switched off here');
+  try {
+    expect((await admin.put(`/v1/admin/rewards/steps/${ladder}`, { data: { steps } })).ok()).toBe(true);
+    if (ladder === 'nurse_bonus') expect((await flag(true)).ok()).toBe(true);
+    await look();
+  } finally {
+    await admin.put(`/v1/admin/rewards/steps/${ladder}`, { data: { steps: ladder === 'together' ? before.together : before.nurseBonus } });
+    if (ladder === 'nurse_bonus') await flag(before.flags.nurseBonus);
+  }
+}
 const rewards = async (email: string) => {
   const api = await apiSession(email, DEMO_PASSWORD);
   return { api, r: (await (await api.get('/v1/me/rewards')).json()) as Rewards };
@@ -34,39 +50,52 @@ test.describe('Flow Q — staying in the app', () => {
     await expect(byId(page, 'reward-news')).toHaveCount(0);
     await page.goto('/settings/achievements');
     await expect(byId(page, 'why-inside')).toBeVisible();
+    // What is given is not decided yet, so the page promises nothing.
+    if (r.achievements.every((x) => x.giftPercent === null)) await expect(byId(page, 'achievements')).not.toContainText(/gift|% off/i);
     await shot(page, 'Q01-achievements-patient');
     await axe(page, 'achievements');
   });
 
-  test('Q2 — booking the same nurse again keeps the address and lowers the fee', async ({ page }) => {
+  test('Q2 — booking the same person again keeps the address; a lower fee shows only once the owner has chosen one', async ({ page }) => {
     const { api, r } = await rewards(PATIENT);
-    const nurse = r.together.find((t) => t.feeOffPercent > 0);
-    test.skip(!nurse, 'needs the demo months');
+    test.skip(!r.achievements.length, 'the rewards are switched off here');
     const past = (await (await api.get('/v1/appointments?scope=past')).json()) as { id: string; status: string; provider: { userId: string }; visit: { address: string } | null }[];
-    const last = past.find((a) => a.status === 'COMPLETED' && a.provider.userId === nurse!.userId && a.visit?.address)!;
+    const last = past.find((a) => a.status === 'COMPLETED' && a.visit?.address);
+    test.skip(!last, 'needs the demo months');
     await signInMobile(page, PATIENT);
-    await page.goto(`/patient/appointments/${last.id}`);
-    await byId(page, 'book-again').click();
-    await expect(byId(page, 'booking-street')).toHaveValue(last.visit!.address);
-    // The demo's numbers ring nowhere, so the person types one that does.
-    // The visit's made-up number cannot be booked with, so the one on the profile stays.
-    await expect(byId(page, 'booking-phone')).toHaveValue(/^201[0125]\d{8}$/);
-    await expect(byId(page, 'price-saved')).toContainText('staying with the same person');
-    await shot(page, 'Q02-book-again');
+    const again = async () => {
+      await page.goto(`/patient/appointments/${last!.id}`);
+      await byId(page, 'book-again').click();
+      await expect(byId(page, 'booking-street')).toHaveValue(last!.visit!.address);
+      // The visit's made-up number cannot be booked with, so the one on the profile stays.
+      await expect(byId(page, 'booking-phone')).toHaveValue(/^201[0125]\d{8}$/);
+    };
+    await again();
+    await expect(page.getByText('staying with the same person')).toHaveCount(0);
+    await chosen('together', [{ visits: 2, value: 50 }], async () => {
+      await page.goto('/patient');
+      await again();
+      await expect(byId(page, 'price-saved')).toContainText('staying with the same person');
+      await shot(page, 'Q02-book-again');
+    });
   });
 
-  test('Q3 — a nurse sees the bonus of the month, and what was given is in the earnings', async ({ page }) => {
-    const { r } = await rewards(NURSE);
-    test.skip(!r.bonus, 'needs the demo steps');
+  test('Q3 — a nurse has achievements; a bonus of the month shows only once the owner has chosen one', async ({ page }) => {
+    const { api, r } = await rewards(NURSE);
+    test.skip(!r.achievements.length, 'the rewards are switched off here');
     await signInMobile(page, NURSE);
-    await expect(byId(page, 'home-bonus')).toBeVisible();
-    await byId(page, 'home-bonus').click();
-    await expect(byId(page, 'nurse-bonus')).toBeVisible();
-    await expect(byId(page, 'bonus-done')).toContainText(r.bonus!.done ? new RegExp(`${r.bonus!.done === 1 ? 'One' : r.bonus!.done} visits? this month`) : 'A new month begins');
-    await shot(page, 'Q03-bonus');
-    await axe(page, 'nurse-bonus');
-    await page.goto('/clinician/earnings');
-    await expect(page.getByText('Monthly visits bonus').first()).toBeVisible();
+    await expect(byId(page, 'clinician-dashboard')).toBeVisible();
+    await expect(byId(page, 'home-bonus')).toHaveCount(0);
+    // Out of reach for the demo, so nothing is written in its earnings.
+    await chosen('nurse_bonus', [{ visits: 400, value: 100 }], async () => {
+      const bonus = ((await (await api.get('/v1/me/rewards')).json()) as Rewards).bonus!;
+      await page.goto('/clinician');
+      await byId(page, 'home-bonus').click();
+      await expect(byId(page, 'nurse-bonus')).toBeVisible();
+      await expect(byId(page, 'bonus-done')).toContainText(bonus.done ? new RegExp(`${bonus.done === 1 ? 'One' : bonus.done} visits? this month`) : 'A new month begins');
+      await shot(page, 'Q03-bonus');
+      await axe(page, 'nurse-bonus');
+    });
   });
 
   test('Q4 — doctor and nurse of the month show on the patient’s home and on their own pages', async ({ page }) => {

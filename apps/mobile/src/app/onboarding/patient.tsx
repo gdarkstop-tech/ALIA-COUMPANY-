@@ -9,6 +9,7 @@ import { EG_PHONE_RE, normalizeEgyptPhone } from '@/features/auth/authErrors';
 import { useConsents, useRecordConsents } from '@/features/compliance/hooks';
 import { api, errorKey } from '@/lib/api';
 import { FAMILY_CONSENT_VERSION } from '@/lib/config';
+import { todayInCairo } from '@/lib/day';
 import { isValidIsoDate, maskDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
@@ -91,7 +92,7 @@ export default function PatientOnboarding() {
   }, [me.data]);
 
   const saveStep1 = async () => {
-    if (!isValidIsoDate(dob) || dob > new Date().toISOString().slice(0, 10)) return setError(t('errors.invalidDate'));
+    if (!isValidIsoDate(dob) || dob > todayInCairo()) return setError(t('errors.invalidDate'));
     // Governorate, city / area and mobile number are required (also enforced by the server).
     if (!contactComplete) return setError(t('onboarding.contactRequired'));
     if (!EG_PHONE_RE.test(normalizeEgyptPhone(phone))) return setError(t('errors.invalidPhone'));

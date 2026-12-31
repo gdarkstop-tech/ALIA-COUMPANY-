@@ -17,12 +17,13 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/lib/api';
+import { todayInCairo } from '@/lib/day';
 import { isValidIsoDate, maskDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Button, Chip, Notice, Segmented, Select, Sheet, Text, TextField, useToast } from '@/ui';
 import { useInvalidateWounds, woundErrorKey } from './hooks';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayInCairo;
 const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 const FOLLOW_UP_CHOICES = [3, 7, 14, 21, 28];
 

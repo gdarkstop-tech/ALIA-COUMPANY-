@@ -24,6 +24,7 @@ export function useMonthTitles() {
 const ICONS: Record<RewardMetric, IconName> = {
   visits: 'house-heart', same_clinician: 'heart-handshake', orders: 'shopping-bag', family: 'users', reviews_written: 'message-circle', photo_days: 'camera', reading_days: 'heart-pulse', reminders: 'clock', healed: 'bandage',
   returning: 'repeat', on_time: 'clock', fast_answers: 'send', same_day: 'calendar', reviews: 'message-circle', good_reviews: 'star', month_titles: 'crown',
+  months: 'heart', visit_months: 'calendar-days', busy_months: 'calendar-days',
 };
 /** Steps of the same ladder each have a picture of their own. */
 const OWN: Record<string, IconName> = { P_VISITS_10: 'route', N_VISITS_25: 'bandage', N_VISITS_100: 'house', D_FIRST_VISIT: 'stethoscope', D_VISITS_50: 'hospital', D_VISITS_250: 'award' };
@@ -33,6 +34,7 @@ export const badgeIcon = (b: ClinicianBadge): IconName => OWN[b.code] ?? ICONS[b
 const PLACES: Partial<Record<RewardMetric, { to: Href; label: TranslationKey }>> = {
   visits: { to: '/patient/care', label: 'rewards.go_care' },
   same_clinician: { to: '/patient/appointments', label: 'rewards.go_visits' },
+  visit_months: { to: '/patient/care', label: 'rewards.go_care' },
   orders: { to: '/patient/store', label: 'rewards.go_store' },
   family: { to: '/patient/family-add', label: 'rewards.go_family' },
   reviews_written: { to: '/patient/appointments', label: 'rewards.go_visits' },
@@ -40,11 +42,11 @@ const PLACES: Partial<Record<RewardMetric, { to: Href; label: TranslationKey }>>
   reading_days: { to: '/patient/readings', label: 'rewards.go_readings' },
   reminders: { to: '/patient/reminders', label: 'rewards.go_reminders' },
 };
-export const badgePlace = (b: ClinicianBadge) => (b.code.startsWith('P_') ? PLACES[b.metric] : b.metric === 'visits' || b.metric === 'same_day' ? { to: '/clinician/availability' as Href, label: 'rewards.go_hours' as TranslationKey } : undefined);
+export const badgePlace = (b: ClinicianBadge) => (b.code.startsWith('P_') ? PLACES[b.metric] : b.metric === 'visits' || b.metric === 'same_day' || b.metric === 'busy_months' ? { to: '/clinician/availability' as Href, label: 'rewards.go_hours' as TranslationKey } : undefined);
 
 export const share = (a: Achievement) => (a.earnedAt ? 1 : Math.min(1, a.value / a.threshold));
-/** The one that needs the least more. A title is not worked towards: it is given. */
-export const nextUp = (list: Achievement[]) => list.filter((a) => !a.earnedAt && a.metric !== 'month_titles').sort((a, b) => share(b) - share(a) || a.threshold - b.threshold)[0];
+/** The one that needs the least more. A title is not worked towards, and time passes by itself. */
+export const nextUp = (list: Achievement[]) => list.filter((a) => !a.earnedAt && a.metric !== 'month_titles' && a.metric !== 'months').sort((a, b) => share(b) - share(a) || a.threshold - b.threshold)[0];
 
 /** "Doctor of December": the title in the words that fit the person. */
 export function useTitleText() {

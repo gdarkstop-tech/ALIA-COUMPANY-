@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env';
 import { LocalEncryptedStore, type ObjectStore } from '../src/integrations/storage';
 import { buildServer } from '../src/server';
+import { cairoDate } from '../src/lib/years';
 import { runWoundMaintenance } from '../src/modules/wounds/routes';
 import { grantRole, ownerPool, PASSWORD, signUp, type Client } from './helpers';
 import { exifBlock, testJpeg, withSegments } from './wound-fixtures';
@@ -100,7 +101,7 @@ async function consentingCase(nurse: Client, opts: { research?: string[] | null;
   if (opts.confirm !== false) {
     await shareWounds(p.c, p.patientId, nurse.userId);
     expect((await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.json.id}/clinical`, body: { category: 'DIABETIC_FOOT', diabetes: 'YES' } })).status).toBe(200);
-    if (opts.outcome) expect((await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.json.id}/outcome`, body: { outcome: opts.outcome, on: new Date().toISOString().slice(0, 10) } })).status).toBe(200);
+    if (opts.outcome) expect((await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.json.id}/outcome`, body: { outcome: opts.outcome, on: cairoDate() } })).status).toBe(200);
   }
   return { ...p, caseId: cs.json.id as string };
 }
@@ -345,12 +346,12 @@ describe('the vault: photos, family, clinicians, strangers and administrators', 
     const confirmed = await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.id}/clinical`, body: { category: 'PRESSURE_ULCER', diabetes: 'NO' } });
     expect(confirmed.json.clinical).toMatchObject({ category: 'PRESSURE_ULCER', diabetes: 'NO' });
     expect(confirmed.json.reportedCategory).toBe('DIABETIC_FOOT');
-    const obs = await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.id}/observations`, body: { observedOn: new Date().toISOString().slice(0, 10), lengthMm: 30, widthMm: 20, exudate: 'LOW' } });
+    const obs = await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.id}/observations`, body: { observedOn: cairoDate(), lengthMm: 30, widthMm: 20, exudate: 'LOW' } });
     expect(obs.json.observations.at(-1)).toMatchObject({ authorRole: 'CLINICIAN', provenance: 'PROFESSIONALLY_VERIFIED' });
     expect(obs.json.measurements.at(-1)).toMatchObject({ areaMm2: 600, provenance: 'PROFESSIONALLY_VERIFIED' });
-    const mine = await c.req({ method: 'POST', url: `/v1/wounds/${cs.id}/observations`, body: { observedOn: new Date().toISOString().slice(0, 10), painScore: 4, signs: ['REDNESS'] } });
+    const mine = await c.req({ method: 'POST', url: `/v1/wounds/${cs.id}/observations`, body: { observedOn: cairoDate(), painScore: 4, signs: ['REDNESS'] } });
     expect(mine.json.observations.at(-1)).toMatchObject({ authorRole: 'PATIENT', provenance: 'PATIENT_REPORTED' });
-    const outcome = await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.id}/outcome`, body: { outcome: 'IMPROVING', on: new Date().toISOString().slice(0, 10) } });
+    const outcome = await nurse.req({ method: 'POST', url: `/v1/wounds/${cs.id}/outcome`, body: { outcome: 'IMPROVING', on: cairoDate() } });
     expect(outcome.json.outcome.outcome).toBe('IMPROVING');
 
     const link = (await nurse.req({ method: 'POST', url: `/v1/wound-images/${seen.json.images[0].id}/link`, body: {} })).json.url;
@@ -585,7 +586,7 @@ describe('similar cases and product-outcome analytics', () => {
       expect(tr.status, JSON.stringify(tr.json)).toBe(201);
     }
     const lone = await consentingCase(nurse);
-    await lone.c.req({ method: 'POST', url: `/v1/wounds/${lone.caseId}/treatments`, body: { kind: 'DRESSING', description: 'Gauze', startedOn: new Date().toISOString().slice(0, 10) } });
+    await lone.c.req({ method: 'POST', url: `/v1/wounds/${lone.caseId}/treatments`, body: { kind: 'DRESSING', description: 'Gauze', startedOn: cairoDate() } });
     const researcher = await staff('WOUND_RESEARCHER');
     expect((await researcher.req({ method: 'GET', url: '/v1/admin/wounds/product-outcomes' })).json.error.code).toBe('FEATURE_DISABLED');
     await flag('wound.research', true);
@@ -786,7 +787,7 @@ describe('consent enforcement and unauthorized access (regression)', () => {
     expect(perms.consents.map((x: { purpose: string; active: boolean }) => [x.purpose, x.active])).toEqual([['SCAN', true], ['RESEARCH', false], ['PRESENTATION', false]]);
     // Scan, timeline, notes, own photos: all available.
     expect((await upload(p.c, p.caseId)).status).toBe(201);
-    expect((await p.c.req({ method: 'POST', url: `/v1/wounds/${p.caseId}/observations`, body: { observedOn: new Date().toISOString().slice(0, 10), painScore: 2, note: 'Less pain today' } })).status).toBe(201);
+    expect((await p.c.req({ method: 'POST', url: `/v1/wounds/${p.caseId}/observations`, body: { observedOn: cairoDate(), painScore: 2, note: 'Less pain today' } })).status).toBe(201);
     const detail = (await p.c.req({ method: 'GET', url: `/v1/wounds/${p.caseId}` })).json;
     expect(detail.images).toHaveLength(3);
     expect(detail.ai).toEqual({ status: 'DISABLED', reason: 'NOT_VALIDATED' });

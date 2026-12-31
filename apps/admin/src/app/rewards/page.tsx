@@ -239,6 +239,7 @@ function AchievementRow({ a, canManage }: { a: AchievementAdmin; canManage: bool
   const [threshold, setThreshold] = useState(String(a.threshold));
   const [gift, setGift] = useState(a.giftPercent === null ? '' : String(a.giftPercent));
   const [active, setActive] = useState(a.active);
+  const [open, setOpen] = useState(a.giftPercent !== null);
   const badgeOnly = METRICS_WITHOUT_GIFT.includes(a.metric);
   const name = locale === 'ar' ? a.nameAr : a.nameEn;
   const next = { threshold: Number(threshold), giftPercent: gift === '' ? null : Number(gift), active };
@@ -248,7 +249,13 @@ function AchievementRow({ a, canManage }: { a: AchievementAdmin; canManage: bool
     <tr data-testid={`achievement-${a.code}`}>
       <td>{name}<div className="subtle" style={{ maxWidth: 380 }}>{t(`rewards.how_${a.metric}`, { count: a.threshold })}</div>{change.error ? <ErrorNotice error={change.error} /> : null}</td>
       <td><input className="input mono" style={{ maxWidth: 90 }} inputMode="numeric" disabled={!canManage} aria-label={`${t('rewardsAdmin.threshold')} — ${name}`} value={threshold} onChange={(e) => setThreshold(digits(e.target.value))} data-testid={`threshold-${a.code}`} /></td>
-      <td>{badgeOnly ? <span className="subtle">{t('rewardsAdmin.badgeOnly')}</span> : <input className="input mono" style={{ maxWidth: 90 }} inputMode="numeric" disabled={!canManage} aria-label={`${t('rewardsAdmin.gift')} — ${name}`} value={gift} onChange={(e) => setGift(digits(e.target.value))} data-testid={`gift-${a.code}`} />}</td>
+      <td>{badgeOnly ? <span className="subtle">{t('rewardsAdmin.badgeOnly')}</span> : open ? (
+        <label className="stack" style={{ gap: 4, maxWidth: 120 }}><span className="subtle">{t('rewardsAdmin.giftLabel')}</span>
+          <input className="input mono" inputMode="numeric" disabled={!canManage} aria-label={`${t('rewardsAdmin.giftLabel')} — ${name}`} value={gift} onChange={(e) => setGift(digits(e.target.value))} data-testid={`gift-${a.code}`} />
+        </label>
+      ) : (
+        <div className="row" style={{ gap: 8 }}><span className="badge tone-neutral" data-testid={`undecided-${a.code}`}>{t('rewardsAdmin.notDecided')}</span>{canManage ? <button className="btn btn-sm btn-ghost" aria-label={`${t('rewardsAdmin.decide')} — ${name}`} onClick={() => setOpen(true)} data-testid={`decide-${a.code}`}>{t('rewardsAdmin.decide')}</button> : null}</div>
+      )}</td>
       <td><input type="checkbox" style={{ width: 20, height: 20 }} disabled={!canManage} aria-label={`${t('rewardsAdmin.active')} — ${name}`} checked={active} onChange={(e) => setActive(e.target.checked)} /></td>
       <td>{formatNumber(a.earned, locale)}</td>
       {canManage ? <td><button className="btn btn-sm btn-secondary" disabled={same || !valid || change.isPending} onClick={() => change.mutate(() => api.rewards.setAchievement(a.code, next))} data-testid={`save-${a.code}`}>{t('opsAdmin.save')}</button></td> : null}

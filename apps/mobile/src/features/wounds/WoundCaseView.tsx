@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { MedicalDisclaimer } from '@/features/compliance/Safety';
 import { api } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
+import { todayInCairo } from '@/lib/day';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
@@ -253,7 +254,7 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
       router.back();
     },
   });
-  const endTreatment = useMutation({ mutationFn: (id: string) => api.wounds.updateTreatment(id, { endedOn: new Date().toISOString().slice(0, 10) }), onSuccess: () => invalidate() });
+  const endTreatment = useMutation({ mutationFn: (id: string) => api.wounds.updateTreatment(id, { endedOn: todayInCairo() }), onSuccess: () => invalidate() });
   const removeObservation = useMutation({ mutationFn: (id: string) => api.wounds.removeObservation(id), onSuccess: () => invalidate() });
   // Adding needs the scanning permission (A) active now; viewing and deleting never do.
   const canAdd = wound.access.canAdd && wound.status === 'OPEN';

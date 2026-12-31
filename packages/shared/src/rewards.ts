@@ -4,8 +4,8 @@ import type { PROVIDER_TYPES } from './enums';
 
 // Staying inside the app is worth something (ADR 0042). The database counts and gives; nothing here decides.
 export type RewardMetric =
-  | 'visits' | 'same_clinician' | 'orders' | 'family' | 'reviews_written' | 'photo_days' | 'reading_days' | 'reminders' | 'healed'
-  | 'returning' | 'on_time' | 'fast_answers' | 'same_day' | 'reviews' | 'good_reviews' | 'month_titles';
+  | 'visits' | 'same_clinician' | 'orders' | 'family' | 'reviews_written' | 'photo_days' | 'reading_days' | 'reminders' | 'healed' | 'visit_months'
+  | 'returning' | 'on_time' | 'fast_answers' | 'same_day' | 'reviews' | 'good_reviews' | 'month_titles' | 'busy_months' | 'months';
 /** Health records and reviews earn a badge, never a gift. The database refuses it too. */
 export const METRICS_WITHOUT_GIFT: readonly RewardMetric[] = ['photo_days', 'reading_days', 'reminders', 'healed', 'reviews_written', 'reviews', 'good_reviews'];
 
@@ -13,7 +13,7 @@ type BadgeBase = { code: string; metric: RewardMetric; threshold: number; nameAr
 /** On a clinician's page: only what was earned. */
 export type ClinicianBadge = BadgeBase;
 export type Achievement = BadgeBase & {
-  /** A discount of their own in the store, used once. Null: a badge only. */
+  /** What the owner chose to give: today that can only be a store discount, used once. Null, as it starts: a badge. */
   giftPercent: number | null;
   value: number;
   earnedAt: string | null;
