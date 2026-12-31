@@ -59,6 +59,10 @@ const MODELS = [
   { id: 'gemini-helium', name: 'Gemini Helium', tiers: [['ADVANCED', 'medium'], ['PREMIUM', 'high']] },
 ] as const;
 const MONTHLY_LIMIT_MICROS = 5_000_000;
+/** The parts of the app that write with a model: the assistant, the weekly summary, and the clinicians' note helper. */
+const ROUTES: Record<string, number> = { 'patient.chat': 8192, 'patient.health_summary': 6000, 'clinician.documentation': 8192 };
+/** Made-up people. As internal test accounts they may use what waits for approvals; real accounts still may not. */
+const TEST_PEOPLE = ['patient.demo@demo.ghayarly.test', 'doctor.demo@demo.ghayarly.test', 'nurse.demo@demo.ghayarly.test'];
 
 /** Never touches a model, a price or a limit somebody set in the console. */
 export async function openDemoAssistant(client: pg.ClientBase): Promise<number> {
@@ -73,14 +77,26 @@ export async function openDemoAssistant(client: pg.ClientBase): Promise<number> 
     if (!r.rows[0]) continue;
     n++;
     for (const [tier, effort] of m.tiers) {
-      await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ('patient.chat', $1, $2, 5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort]);
+      for (const route of Object.keys(ROUTES)) {
+        await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ($4, $1, $2, 5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort, route]);
+      }
     }
   }
   if (n) {
-    await client.query(`update app.ai_routes set enabled = true, max_output_tokens = greatest(max_output_tokens, 8192) where key = 'patient.chat'`);
+    for (const [route, tokens] of Object.entries(ROUTES)) {
+      await client.query(`update app.ai_routes set enabled = true, max_output_tokens = greatest(max_output_tokens, $2) where key = $1`, [route, tokens]);
+    }
     await client.query(`update app.ai_budget set monthly_limit_micros = $1 where monthly_limit_micros is null`, [MONTHLY_LIMIT_MICROS]);
   }
   return n;
+}
+
+export async function markTestPeople(client: pg.ClientBase): Promise<number> {
+  const r = await client.query(
+    `update app.user_profiles set account_kind = 'INTERNAL_TEST' where account_kind = 'STANDARD' and user_id in (select id from auth."user" where email = any($1))`,
+    [TEST_PEOPLE],
+  );
+  return r.rowCount ?? 0;
 }
 
 export async function openDemoFeatures(client: pg.ClientBase): Promise<string[]> {
@@ -118,6 +134,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(opened.length ? `✓ opened for the demo: ${opened.join(', ')}` : '✓ nothing to open');
     console.log(`✓ test delivery prices set: ${zones}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
+    console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);
   } finally {
     await client.end();
