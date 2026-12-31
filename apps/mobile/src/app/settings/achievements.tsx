@@ -11,7 +11,7 @@ import { SessionRoleTheme } from '@/features/RoleLayout';
 import { api, errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Avatar, BackButton, Button, ErrorState, Header, Icon, Laid, ListRow, LoadingScreen, PressableScale, Rows, Screen, Section, Sheet, Text, type IconName } from '@/ui';
+import { Avatar, BackButton, Button, EmptyState, ErrorState, Header, Icon, Laid, ListRow, LoadingScreen, PressableScale, Rows, Screen, Section, Sheet, Text, type IconName } from '@/ui';
 
 /** What somebody has reached in the app, what is close, and what it brings them (ADR 0042). */
 export default function AchievementsRoute() {
@@ -26,7 +26,7 @@ function AchievementsPage() {
   const { t } = useI18n();
   const router = useRouter();
   const qc = useQueryClient();
-  const q = useRewards();
+  const q = useRewards(true);
   const [open, setOpen] = useState<Achievement | null>(null);
   // What was new when the page opened stays new until it is left.
   const [fresh, setFresh] = useState<string[]>([]);
@@ -40,6 +40,13 @@ function AchievementsPage() {
   if (q.isPending) return <Screen header={<Header back title={t('rewards.title')} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error) return <Screen header={<Header back title={t('rewards.title')} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const r = q.data;
+  if (!r.achievements.length) {
+    return (
+      <Screen testID="rewards-closed" header={<Header back title={t('rewards.title')} />}>
+        <EmptyState icon="gift" title={t('rewards.closed')} body={t('rewards.closedHint')} actionLabel={t('membership.title')} onAction={() => router.replace('/settings/membership')} />
+      </Screen>
+    );
+  }
   const clinician = r.kind !== 'PATIENT';
   const earned = r.achievements.filter((a) => a.earnedAt).sort((a, b) => b.earnedAt!.localeCompare(a.earnedAt!));
   const ahead = r.achievements.filter((a) => !a.earnedAt).sort((a, b) => share(b) - share(a));

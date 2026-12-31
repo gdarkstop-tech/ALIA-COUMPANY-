@@ -104,7 +104,8 @@ for (const width of [320, 360, 390]) {
       await expect(byId(page, 'subscription-screen')).toBeVisible();
       await audit(page, `subscription-${width}`);
       await page.goto('/settings/achievements');
-      await expect(byId(page, 'why-inside')).toBeVisible();
+      // Open or closed by the owner's switch: both are pages somebody can land on.
+      await expect(page.getByTestId('why-inside').or(page.getByTestId('rewards-closed')).first()).toBeVisible();
       await audit(page, `achievements-patient-${width}`);
     });
 
@@ -122,7 +123,8 @@ for (const width of [320, 360, 390]) {
       await byId(page, 'availability-tabs-STATUS').click();
       await audit(page, `availability-status-${width}`);
       await page.goto('/settings/achievements');
-      await expect(byId(page, 'why-inside')).toBeVisible();
+      // Open or closed by the owner's switch: both are pages somebody can land on.
+      await expect(page.getByTestId('why-inside').or(page.getByTestId('rewards-closed')).first()).toBeVisible();
       await audit(page, `achievements-nurse-${width}`);
     });
 

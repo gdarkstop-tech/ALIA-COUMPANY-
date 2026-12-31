@@ -1666,6 +1666,8 @@ export const en = {
     nurse_FEMALE: 'Nurse',
     bestOf: 'Best rated in {month}',
     bestHow: 'From patient ratings after finished visits. Nobody can pay for it.',
+    closed: 'Achievements are not open now',
+    closedHint: 'What you did here is kept, and counts once they open.',
     onPage: 'Earned with patients of the app',
     page_visits: '{count:One finished visit|# or more finished visits}',
     page_returning: '{count:One patient|# or more patients} came back',

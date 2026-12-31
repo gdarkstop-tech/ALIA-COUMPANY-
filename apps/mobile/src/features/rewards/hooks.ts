@@ -11,8 +11,9 @@ import type { IconName } from '@/ui';
 export const REWARDS_KEY = ['rewards'];
 /** Whether the program runs at all; without it no screen speaks of it. */
 export const useRewardsOn = () => useFeatures()['rewards.program'];
-export function useRewards() {
-  const on = useRewardsOn();
+/** `ask` for the page itself: the server says whether there is anything, also when the program is off. */
+export function useRewards(ask = false) {
+  const on = useRewardsOn() || ask;
   return useQuery({ queryKey: REWARDS_KEY, queryFn: () => api.rewards.mine(), enabled: on, staleTime: 5 * 60_000 });
 }
 export function useMonthTitles() {
