@@ -60,7 +60,7 @@ the database owner's address in `DATABASE_URL_OWNER`:
 
     DEPLOYMENT_ENVIRONMENT=staging pnpm --filter @ghayarly/api owner:set <e-mail> --address-confirmed
 
-The app and the console share one login per browser: use a second browser or a private window to be a patient and the owner at the same time.
+The app and the console keep separate sign-ins, so one browser can be a patient in the app and the owner in the console at the same time.
 
 ## Change the link
 

@@ -41,7 +41,7 @@ console, so it runs in the same process at `/console`:
   As on staging, that link hides the door; the login, the second step and the permissions behind it are the lock.
 - The owner is set as in decision 5, with one difference: without mail no address can be confirmed, so the operator confirms it with
   `owner:set --address-confirmed`. This is refused outside staging and written to the audit log. The second step stays required.
-- The app and the console share one address and therefore one login per browser.
+- The app and the console share one address. Until 2026-12-30 they also shared one login per browser; the console now keeps its own cookie, so signing in to one does not sign the other out or in.
 
 ## Consequences
 - Real health information must not be typed into staging. A notice asks for this; nothing can enforce it.

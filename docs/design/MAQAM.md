@@ -37,7 +37,7 @@ Our working version of the owner's MAQAM design language, reduced to what this p
 - The product is "غير لي". No letter-spacing on Arabic, no capitals for emphasis.
 
 ## Motion
-120–180 ms for a press, 180–350 ms for things that appear, the opening once per start. With "reduce motion" on, things appear without moving.
+120–180 ms for a press, 180–350 ms for things that appear, the opening once per start. With "reduce motion" on, or the switch in the app off, things appear without moving. Rules for movement, page shapes and the tornado: [ADR 0032](../adr/0032-movement-and-waiting.md).
 
 ## Not used
 Arches, stars, domes, crescents, lattice; gradients, glass, glow, floating shadows, pill buttons, emoji as icons, photos of invented patients or clinicians, ratings or offers that are not real.
