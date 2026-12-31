@@ -62,7 +62,7 @@ test.describe('Flow Q — staying in the app', () => {
     await expect(byId(page, 'home-bonus')).toBeVisible();
     await byId(page, 'home-bonus').click();
     await expect(byId(page, 'nurse-bonus')).toBeVisible();
-    await expect(byId(page, 'bonus-done')).toContainText(new RegExp(`${r.bonus!.done === 1 ? 'One' : r.bonus!.done} visits? this month`));
+    await expect(byId(page, 'bonus-done')).toContainText(r.bonus!.done ? new RegExp(`${r.bonus!.done === 1 ? 'One' : r.bonus!.done} visits? this month`) : 'A new month begins');
     await shot(page, 'Q03-bonus');
     await axe(page, 'nurse-bonus');
     await page.goto('/clinician/earnings');

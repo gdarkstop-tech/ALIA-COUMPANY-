@@ -27,7 +27,7 @@ export function BonusTrack({ bonus }: { bonus: NurseBonus }) {
   return (
     <Section title={t('rewards.bonus', { month: monthOnly(bonus.month.slice(0, 7), locale) })} testID="nurse-bonus">
       <View>
-        <Text variant="title1" testID="bonus-done">{t('rewards.bonusDone', { count: bonus.done })}</Text>
+        <Text variant="title1" testID="bonus-done">{bonus.done ? t('rewards.bonusDone', { count: bonus.done }) : t('rewards.bonusNone')}</Text>
         <Text variant="callout" color="textSecondary" testID="bonus-line">{line(bonus)}</Text>
       </View>
       <View style={{ flexDirection: 'row', paddingTop: spacing.sm }}>

@@ -1634,6 +1634,7 @@ export const en = {
     giftUntil: 'Until {date}',
     giftsHow: 'A gift is for one order and applies by itself at checkout. If you have more than one discount, the best one applies.',
     bonus: '{month} bonus',
+    bonusNone: 'A new month begins',
     bonusDone: '{count:One visit|# visits} this month',
     bonusLeft: '{count:One more visit|# more visits} to {amount}',
     bonusAll: 'Every bonus of this month is yours.',
