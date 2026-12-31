@@ -73,7 +73,7 @@ cookies stop working. `TEST_LINK_CONSOLE_TOKEN` is changed the same way.
   object storage. This is for the made-up accounts only; real photos need the S3 storage of the staging kit.
 - `db:open-demo` turns on `wound.registry`, `wound.scan`, `ai.assistant` and `assistant.library`. It can never turn on the
   switches for diagnosis or AI wound assessment.
-- `DEMO_API=<link> DEMO_PASSWORD=… pnpm --filter @ghayarly/api db:demo-wound` adds one followed wound made of drawings, and
+- `DEMO_API=<address> DEMO_LINK=<private link> DEMO_PASSWORD=… pnpm --filter @ghayarly/api db:demo-wound` adds one followed wound made of drawings, and
   shares it with the demo doctor and nurse. It adds nothing that is already there.
 - The assistant answers from the library (ADR 0038) until `AI_GEMINI_API_KEY` is set in the hosting panel's environment
   variables. The key is never written in chat, in this repository or in the database.

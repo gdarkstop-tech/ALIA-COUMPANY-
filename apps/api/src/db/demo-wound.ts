@@ -7,6 +7,7 @@ import { demoWoundPhoto, drawnSize, type DrawnWound } from '../lib/demo-wound-ph
  *
  *     DEMO_API=http://localhost:4000 DEMO_ORIGIN=http://localhost:8081 DEMO_PASSWORD=… pnpm db:demo-wound
  *
+ * DEMO_LINK is the private link to open first, on an installation that asks for one (docs/operations/TEST_LINK_HOSTING.md).
  * DEMO_ORIGIN is the address the app is opened at, when it is not the API's own.
  *
  * The demo doctor and nurse get a share that includes wounds, so the same wound can be followed from their side.
@@ -27,13 +28,14 @@ async function session(base: string, origin: string, email: string, password: st
   if (!email.endsWith('@demo.ghayarly.test')) throw new Error('Demo accounts only');
   let cookie = '';
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const res = await fetch(`${base}${path}`, { method, headers: { origin, ...(cookie ? { cookie } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(path.startsWith('http') ? path : `${base}${path}`, { method, redirect: 'manual', headers: { origin, ...(cookie ? { cookie } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const set = res.headers.getSetCookie().map((c) => c.split(';')[0]!);
     if (set.length) cookie = [cookie, ...set].filter(Boolean).join('; ');
     const text = await res.text();
-    if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${text.slice(0, 200)}`);
-    return JSON.parse(text) as T;
+    if (res.status >= 400) throw new Error(`${method} ${path} → ${res.status} ${text.slice(0, 200)}`);
+    return (res.status < 300 ? JSON.parse(text) : null) as T;
   };
+  if (process.env.DEMO_LINK) await call('GET', process.env.DEMO_LINK);
   await call('POST', '/api/auth/sign-in/email', { email, password });
   return call;
 }
