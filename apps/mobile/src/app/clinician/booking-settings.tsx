@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Button, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, Rows, Screen, Section, Select, Switch, Text, TextField, useToast } from '@/ui';
+import { Button, Chip, ErrorState, Header, ListRow, LoadingScreen, Notice, RollEnd, Rows, Screen, Section, Select, SlotStrip, Switch, Text, TextField, useToast } from '@/ui';
 
 type Draft = { kind: DoctorOfferingKind; on: boolean; duration: number; price: string; addrAr: string; addrEn: string };
 const DURATIONS = [15, 20, 30, 45, 60, 90] as const;
@@ -119,6 +119,10 @@ export default function BookingSettings() {
                           <Chip key={m} label={t('common.minutes', { count: m })} selected={d.duration === m} onPress={() => setDrafts((x) => x.map((y, j) => (j === i ? { ...y, duration: m } : y)))} />
                         ))}
                       </View>
+                      <View style={{ gap: 6 }}>
+                        <SlotStrip minutes={d.duration} />
+                        <Text variant="caption" color="textTertiary">{t('booking.slotsIn3Hours', { count: Math.floor(180 / d.duration) })}</Text>
+                      </View>
                       <TextField
                         testID={`offering-price-${d.kind}`}
                         label={t('booking.priceEgp')}
@@ -193,6 +197,7 @@ export default function BookingSettings() {
           onPress={() => (cairoInputToIso(from) && cairoInputToIso(to) ? addOff.mutate() : setError(t('errors.invalidDate')))}
         />
       </Section>
+      <RollEnd />
     </Screen>
   );
 }

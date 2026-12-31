@@ -600,6 +600,7 @@ export const en = {
     settingsTitle: 'Booking settings',
     offeringsTitle: 'Consultation types and prices',
     offeringsHint: 'Patients can request only the types you switch on, at the price shown here.',
+    slotsIn3Hours: 'In every 3 hours: {count:# booking|# bookings}',
     duration: 'Duration (minutes)',
     priceEgp: 'Price (EGP)',
     clinicAddressAr: 'Clinic address (Arabic)',

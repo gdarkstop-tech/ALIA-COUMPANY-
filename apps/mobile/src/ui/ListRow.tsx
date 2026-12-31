@@ -3,6 +3,7 @@ import { Children, isValidElement, useMemo, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useTheme } from '@/providers/theme';
+import { RollEnd } from './brand/Details';
 import { Icon, type IconName } from './Icon';
 import { Grow, Moment, play, useInView, useMotionOn, useTurn, type Keyframes } from './motion';
 import { PressableScale } from './Pressable';
@@ -70,8 +71,8 @@ function Row({ children, first, run }: { children: ReactNode; first: boolean; ru
   );
 }
 
-/** A list drawn straight on the page: hairlines between the rows, no box around them. */
-export function Rows({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+/** A list drawn straight on the page: hairlines between the rows, no box around them. `end`: a roll of gauze closes a list that is the whole page. */
+export function Rows({ children, style, testID, end }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string; end?: boolean }) {
   const rows = Children.toArray(children);
   const { ref, onLayout, seen } = useInView();
   return (
@@ -81,6 +82,7 @@ export function Rows({ children, style, testID }: { children: ReactNode; style?:
           {row}
         </Row>
       ))}
+      {end ? <RollEnd /> : null}
     </View>
   );
 }

@@ -22,7 +22,7 @@ export default function MyAppointments() {
       ) : !q.data.length ? (
         <EmptyState icon="calendar" title={t('booking.none')} body={t('booking.noneBody')} actionLabel={t('care.title')} onAction={() => router.push('/patient/care')} testID="appointments-empty" />
       ) : (
-        <Rows>
+        <Rows end>
           {q.data.map((a, i) => (
             <AppointmentRow key={a.id} a={a} testID={`appointment-row-${i}`} onPress={() => router.push({ pathname: '/patient/appointments/[id]', params: { id: a.id } })} />
           ))}

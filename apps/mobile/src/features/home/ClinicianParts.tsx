@@ -8,26 +8,28 @@ import { amount, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Icon, ListRow, PressableScale, Rows, Section, Star, Stars, Text, type Tone } from '@/ui';
+import { Badge, Button, Icon, ListRow, Pop, PressableScale, Rows, Section, Star, Stars, Text, type Tone } from '@/ui';
 
 export type ClinicianHomeProps = { d: ClinicianDashboard; upcoming: Appointment[]; requests: number; rating: RatingSummary | undefined; reviews: ProviderReview[] };
 
 export const todayLabel = (locale: string) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
 /** Date on one side, whether patients can book on the other (opens the working hours). */
-export function WallTop({ status }: { status: string }) {
+export function WallTop({ status }: { status: string | undefined }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
   const open = status !== 'AWAY' && status !== 'FULLY_BOOKED';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+    <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
       <Text variant="footnote" color="textSecondary">{todayLabel(locale)}</Text>
+      {status ? (
       <PressableScale testID="open-availability" accessibilityRole="button" accessibilityLabel={`${t('availability.status')}: ${t(`availability.${status as 'AWAY'}`)}`} onPress={() => router.push('/clinician/availability')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: open ? colors.success : colors.warning }} />
+        <Pop delay={360}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: open ? colors.success : colors.warning }} /></Pop>
         <Text variant="footnote" weight="medium" testID="dashboard-availability" style={{ flexShrink: 1 }}>{t(`availability.${status as 'AWAY'}`)}</Text>
         <Icon name="chevron-right" size={16} color="textSecondary" />
       </PressableScale>
+      ) : null}
     </View>
   );
 }
@@ -40,7 +42,7 @@ export function RequestsRow({ requests }: { requests: number }) {
   if (!requests) return null;
   return (
     <PressableScale testID="open-requests" accessibilityRole="button" onPress={() => router.push({ pathname: '/clinician/appointments', params: { scope: 'requests' } })} scaleTo={0.99} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, backgroundColor: colors.primarySoft, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
-      <Icon name="bell" size={22} color="primary" />
+      <Icon name="bell" size={22} color="primary" alive />
       <Text variant="callout" weight="semibold" style={{ flex: 1 }}>{t('provider.newRequests', { count: requests })}</Text>
       <Text variant="callout" weight="semibold" color="accentText">{t('provider.answerRequests')}</Text>
     </PressableScale>
@@ -80,7 +82,7 @@ export function LatestReview({ reviews }: { reviews: ProviderReview[] }) {
       <PressableScale testID="latest-review" accessibilityRole="button" onPress={open} scaleTo={0.99} style={{ gap: spacing.sm }}>
         <Text variant="body" numberOfLines={3}>{r.comment}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Stars value={r.rating} size={13} />
+          <Stars value={r.rating} size={13} alive />
           <Text variant="footnote" color="textSecondary">{r.authorName}</Text>
           {r.isDemo ? <Badge label={t('reviews.demo')} tone="demo" /> : null}
         </View>
@@ -102,7 +104,7 @@ export function RatingAndEarnings({ d, rating, period }: { d: ClinicianDashboard
           {rating?.count ? (
             <>
               <Text variant="title1" weight="regular" tabular>{formatNumber(rating.average ?? 0, locale)}</Text>
-              <Star size={18} />
+              <Pop delay={480} ms={520}><Star size={18} /></Pop>
             </>
           ) : (
             <Text variant="title3" color="textTertiary" style={{ lineHeight: 41 }}>{t('provider.noRating')}</Text>

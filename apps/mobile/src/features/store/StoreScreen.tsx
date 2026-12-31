@@ -9,7 +9,7 @@ import { api, errorKey } from '@/lib/api';
 import { formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { RoleTheme, useTheme } from '@/providers/theme';
-import { Badge, Button, EmptyState, ErrorState, Icon, LoadingScreen, Nuqta, PressableScale, Rows, Screen, Section, StemClip, TetraSolLogo, Text, useToast } from '@/ui';
+import { Badge, Button, EmptyState, ErrorState, Icon, LoadingScreen, Nuqta, Pop, PressableScale, Rise, Rows, Screen, Section, StemClip, TetraSolLogo, Text, useToast } from '@/ui';
 import { stockTone, useCart } from './hooks';
 import { ProductVisual } from './ProductVisual';
 
@@ -64,9 +64,9 @@ function StoreWall() {
         <PressableScale testID="open-cart" accessibilityRole="button" accessibilityLabel={count ? `${t('store.cart')}: ${formatNumber(count, locale)}` : t('store.cart')} onPress={() => router.push('/patient/cart')} style={{ width: 48, height: 48, borderRadius: radii.md, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="shopping-bag" size={21} />
           {count > 0 ? (
-            <View style={{ position: 'absolute', top: -7, end: -7, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
+            <Pop key={count} style={{ position: 'absolute', top: -7, end: -7, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
               <Text variant="micro" weight="bold" color="textOnPrimary" maxFontSizeMultiplier={1} testID="cart-count">{formatNumber(count, locale)}</Text>
-            </View>
+            </Pop>
           ) : null}
         </PressableScale>
       </View>
@@ -96,7 +96,8 @@ function Shelves({ products }: { products: ProductCard[] }) {
     <View testID="product-grid" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: spacing['3xl'] }}>
       {width
         ? products.map((p) => (
-            <PressableScale key={p.id} testID={`product-${p.slug}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/patient/product/[slug]', params: { slug: p.slug } })} scaleTo={0.98} style={{ width: w, gap: spacing.md }}>
+            <Rise key={p.id}>
+            <PressableScale testID={`product-${p.slug}`} accessibilityRole="button" onPress={() => router.push({ pathname: '/patient/product/[slug]', params: { slug: p.slug } })} scaleTo={0.98} style={{ width: w, gap: spacing.md }}>
               <StemClip width={w} height={w * 1.02} cut={18} foot={18} back={padColors[base].edge}>
                 {/* One point of the darker cloth shows round the picture: the cut edge. */}
                 <StemClip width={w - 2} height={w * 1.02 - 2} cut={18} foot={17}>
@@ -109,6 +110,7 @@ function Shelves({ products }: { products: ProductCard[] }) {
                 <Badge label={t(`store.stock_${p.stockStatus}`)} tone={stockTone(p.stockStatus)} />
               </View>
             </PressableScale>
+            </Rise>
           ))
         : null}
     </View>

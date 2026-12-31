@@ -183,6 +183,23 @@ export type SkeletonShape = keyof typeof SHAPES;
 const LONG = 1200;
 const VERY_LONG = 7000;
 
+/** 0: just started. 1: it takes long. 2: the connection is slow. */
+function useWait(): number {
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    const timers = [LONG, VERY_LONG].map((ms, i) => setTimeout(() => setWait(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return wait;
+}
+
+const Title = () => (
+  <View style={{ gap: spacing.md, paddingTop: spacing.lg }}>
+    <Block width="52%" height={28} />
+    <Block width="76%" />
+  </View>
+);
+
 /**
  * A page that is loading: its own shape, waiting, with a light going there and back over it. When it takes longer the
  * tornado joins it, and on a bad connection it says so. `title`: this page also has its title still to come.
@@ -191,22 +208,13 @@ export function LoadingScreen({ shape = 'rows', title }: { shape?: SkeletonShape
   const { t } = useI18n();
   const { colors } = useTheme();
   const inside = useContext(InsideScreen);
-  const [wait, setWait] = useState(0);
-  useEffect(() => {
-    const timers = [LONG, VERY_LONG].map((ms, i) => setTimeout(() => setWait(i + 1), ms));
-    return () => timers.forEach(clearTimeout);
-  }, []);
+  const wait = useWait();
   const small = shape === 'times';
   const page = (
     <View testID="loading-screen" accessible accessibilityRole="progressbar" accessibilityLabel={t(wait > 1 ? 'common.loadingSlow' : 'common.loading')}>
       <View {...DECORATIVE}>
         <Shine style={{ gap: spacing.xxl }}>
-          {title || !inside ? (
-            <View style={{ gap: spacing.md, paddingTop: spacing.lg }}>
-              <Block width="52%" height={28} />
-              <Block width="76%" />
-            </View>
-          ) : null}
+          {title || !inside ? <Title /> : null}
           {SHAPES[shape]()}
         </Shine>
         {wait && !small ? (
@@ -227,12 +235,33 @@ export function LoadingScreen({ shape = 'rows', title }: { shape?: SkeletonShape
   );
 }
 
-/** On the way from one part of the app to another: the tornado alone, in the middle. */
+/**
+ * On the way from one part of the app to another: the tornado alone, in the middle. On a slow connection the shape of a
+ * page comes in behind it, so it does not turn in an empty space.
+ */
 export function PassingScreen() {
+  const { t } = useI18n();
   const { colors } = useTheme();
+  const wait = useWait();
   return (
-    <View testID="passing-screen" style={{ flex: 1, minHeight: 320, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-      <BrandLoader size={132} />
+    <View testID="passing-screen" style={{ flex: 1, minHeight: 320, backgroundColor: colors.background, overflow: 'hidden' }}>
+      {wait ? (
+        <Pop ms={600} style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+          <View {...DECORATIVE}>
+            <SafeAreaView edges={['top']} style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding }}>
+              <Shine style={{ gap: spacing.xxl }}>
+                <Title />
+                {SHAPES.home()}
+              </Shine>
+            </SafeAreaView>
+          </View>
+        </Pop>
+      ) : null}
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ alignItems: 'center', padding: spacing.lg, borderRadius: radii.xxl, backgroundColor: colors.background }}>
+          <BrandLoader size={132} showLabel={wait > 1} label={t(wait > 1 ? 'common.loadingSlow' : 'common.loading')} />
+        </View>
+      </View>
     </View>
   );
 }

@@ -10,7 +10,7 @@ import { api, errorKey } from '@/lib/api';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Badge, Button, Card, Checkbox, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Text, type Tone } from '@/ui';
+import { Badge, Button, Card, Checkbox, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, SewnPads, Text, type Tone } from '@/ui';
 import { woundErrorKey } from '@/features/wounds/hooks';
 
 const STATUS_TONE: Record<string, Tone> = { ACTIVE: 'success', REVOKED: 'neutral', EXPIRED: 'neutral' };
@@ -31,6 +31,7 @@ export default function Shares() {
     <Screen testID="shares" header={<Header back title={t('shares.title')} subtitle={t('shares.subtitle')} />} refreshing={shares.isRefetching} onRefresh={() => void Promise.all([shares.refetch(), notes.refetch()])}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
       <Section title={t('shares.activeTitle')} action={<Button label={t('shares.findClinician')} variant="ghost" size="sm" fullWidth={false} icon="search" onPress={() => router.push('/patient/care')} />}>
+        {shares.data?.length ? <SewnPads /> : null}
         {shares.error ? <ErrorState message={t(errorKey(shares.error))} onRetry={() => void shares.refetch()} /> : null}
         <Rows>
           {shares.data?.length ? (

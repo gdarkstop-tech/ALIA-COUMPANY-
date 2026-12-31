@@ -21,14 +21,15 @@ export default function ClinicianToday() {
   const refresh = () => {
     for (const q of [dash, upcoming, requests, reviews]) void q.refetch();
   };
-  const status = d?.availabilityStatus ?? 'AWAY';
   // A visit of an earlier day that nobody closed stays in the list of visits; it is not what comes next.
   const today = cairoDayKey(new Date().toISOString());
   const visits = (upcoming.data ?? []).filter((v) => v.status === 'IN_PROGRESS' || cairoDayKey(v.startsAt) >= today);
+  // Until they are known the wall says neither "no visits today" nor "away".
+  const wall = { upcoming: upcoming.data ? visits : undefined, status: d?.availabilityStatus };
   const props = d ? { d, upcoming: visits, requests: requests.data?.length ?? 0, rating: reviews.data?.summary, reviews: reviews.data?.reviews ?? [] } : null;
 
   return (
-    <Screen testID="clinician-dashboard" refreshing={dash.isRefetching} onRefresh={refresh} wall={isNurse ? <NurseWall upcoming={visits} status={status} /> : <DoctorWall upcoming={visits} status={status} />}>
+    <Screen testID="clinician-dashboard" refreshing={dash.isRefetching} onRefresh={refresh} wall={isNurse ? <NurseWall {...wall} /> : <DoctorWall {...wall} />}>
       {error ? (
         <ErrorState message={t(errorKey(error))} onRetry={refresh} />
       ) : !props || upcoming.isPending ? (

@@ -4,7 +4,7 @@ import { useMyProvider, useSetMyProvider } from '@/features/provider/hooks';
 import { ProviderProfileForm } from '@/features/provider/ProviderProfileForm';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
-import { Header, LoadingScreen, Notice, Screen, useToast } from '@/ui';
+import { Header, LoadingScreen, Notice, RollEnd, Screen, useToast } from '@/ui';
 
 export default function ProfileEdit() {
   const { t } = useI18n();
@@ -26,6 +26,7 @@ export default function ProfileEdit() {
       {save.error ? <Notice tone="danger" body={t(errorKey(save.error))} /> : null}
       {p?.verificationStatus === 'APPROVED' ? <Notice tone="warning" body={t('provider.editRereview')} /> : null}
       {!p ? <LoadingScreen shape="form" /> : <ProviderProfileForm providerType={p.providerType} initial={p} busy={save.isPending} submitLabel={t('provider.saveProfile')} onSubmit={(b) => save.mutate(b)} />}
+      {p ? <RollEnd /> : null}
     </Screen>
   );
 }

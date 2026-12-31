@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { formatDate, ltr } from "@/lib/format";
 import { useI18n } from "@/providers/i18n";
 import { useTheme } from "@/providers/theme";
-import { Text } from "@/ui";
+import { Text, Wipe } from "@/ui";
 
 const HEIGHT = 140;
 const PAD = { top: 10, bottom: 10, start: 40, end: 14 };
@@ -168,6 +168,16 @@ export function TrendChart({
                   strokeWidth={1}
                 />
               ) : null}
+            </Svg>
+            {/* The recorded line and its points are uncovered along time; none of them is ever drawn at another value. */}
+            <Wipe
+              key={series.key}
+              from={isRTL ? "right" : "left"}
+              ms={900}
+              delay={160}
+              style={{ position: "absolute", top: 0, left: 0, width, height: HEIGHT }}
+            >
+              <Svg width={width} height={HEIGHT}>
               <Path
                 d={path((p) => p.value)}
                 stroke={colors.chart1}
@@ -212,7 +222,8 @@ export function TrendChart({
                     ),
                   )
                 : null}
-            </Svg>
+              </Svg>
+            </Wipe>
           </View>
         ) : null}
         {/* Axis labels are text (tokens), never coloured like the data. */}

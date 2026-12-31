@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Star, Stars, Text } from '@/ui';
+import { Badge, Grow, Star, Stars, Text } from '@/ui';
 
 /** The average beside how many people gave each number of stars. */
 export function ReviewSummary({ summary }: { summary: RatingSummary }) {
@@ -15,7 +15,7 @@ export function ReviewSummary({ summary }: { summary: RatingSummary }) {
     <View testID="review-summary" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxl, paddingVertical: spacing.sm }}>
       <View style={{ gap: spacing.xs }}>
         <Text variant="hero" tabular testID="review-average">{formatNumber(summary.average ?? 0, locale)}</Text>
-        <Stars value={summary.average ?? 0} size={15} />
+        <Stars value={summary.average ?? 0} size={15} alive />
         <Text variant="footnote" color="textTertiary">{t('reviews.from', { count: summary.count })}</Text>
       </View>
       <View style={{ flex: 1, gap: spacing.sm }}>
@@ -26,7 +26,7 @@ export function ReviewSummary({ summary }: { summary: RatingSummary }) {
               <Text variant="footnote" color="textSecondary" tabular style={{ width: 12 }} align="center">{formatNumber(n, locale)}</Text>
               <Star size={12} />
               <View style={{ flex: 1, height: 6, backgroundColor: colors.surfaceSunken }}>
-                <View style={{ height: 6, width: `${(count / summary.count) * 100}%`, backgroundColor: colors.accent }} />
+                <Grow delay={160 + (5 - n) * 80} style={{ height: 6, width: `${(count / summary.count) * 100}%`, backgroundColor: colors.accent }} />
               </View>
               <Text variant="footnote" color="textTertiary" tabular style={{ width: 26 }}>{formatNumber(count, locale)}</Text>
             </View>
@@ -47,7 +47,7 @@ export function ReviewItem({ review: r, footer }: { review: ProviderReview; foot
           <Text variant="callout" weight="semibold">{r.authorName}</Text>
           <Text variant="caption" color="textTertiary">{date}</Text>
         </View>
-        <Stars value={r.rating} size={14} />
+        <Stars value={r.rating} size={14} alive />
       </View>
       <Text variant="body" color={r.comment ? 'text' : 'textTertiary'}>{r.comment ?? t('reviews.noComment')}</Text>
       {r.isDemo || footer ? (

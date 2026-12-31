@@ -602,6 +602,7 @@ export const ar: Dictionary = {
     settingsTitle: 'إعدادات الحجز',
     offeringsTitle: 'أنواع الكشف والأسعار',
     offeringsHint: 'يستطيع المرضى طلب الأنواع التي تفعّلها فقط، وبالسعر الظاهر هنا.',
+    slotsIn3Hours: 'في كل ٣ ساعات: {count:حجز واحد|حجزان|# حجوزات|# حجزًا|# حجز}',
     duration: 'المدة (بالدقائق)',
     priceEgp: 'السعر (جنيه)',
     clinicAddressAr: 'عنوان العيادة (بالعربية)',

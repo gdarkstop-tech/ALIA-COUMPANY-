@@ -11,7 +11,7 @@ import { pointValue } from '@/features/readings/TrendChart';
 import { formatNumber, ltr } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Icon, PadPanel, PressableScale, StemClip, Text } from '@/ui';
+import { Drop, Icon, Laid, PadPanel, PressableScale, Rise, StemClip, Text } from '@/ui';
 
 const TZ = 'Africa/Cairo';
 const FIRST: (HealthSeries['kind'] | null)[] = ['BLOOD_GLUCOSE', 'BLOOD_PRESSURE', 'PAIN_SCORE'];
@@ -67,12 +67,14 @@ function NextVisit({ a }: { a: Appointment | undefined }) {
   const days = daysFromToday(a.startsAt);
   return (
     <PressableScale testID="home-next-appointment" accessibilityRole="button" onPress={() => router.push({ pathname: '/patient/appointments/[id]', params: { id: a.id } })} scaleTo={0.99} style={row}>
+      <Drop delay={260}>
       <StemClip width={58} height={76} cut={11} foot={9} back={blocks[base]}>
         <View style={{ alignItems: 'center', paddingTop: 12 }}>
           <Text variant="title2" weight="semibold" tabular maxFontSizeMultiplier={1} style={{ color: heroColors.text, lineHeight: 30 }}>{part({ day: 'numeric' })}</Text>
           <Text variant="micro" maxFontSizeMultiplier={1} style={{ color: heroColors.textSecondary }}>{part({ month: 'short' })}</Text>
         </View>
       </StemClip>
+      </Drop>
       <View style={{ flex: 1 }}>
         <Text variant="title3">{days > 0 ? t('home.nextInDays', { count: days }) : t('home.nextToday')}</Text>
         <Text variant="footnote" color="textSecondary">{`${days > 1 ? `${part({ weekday: 'long' })}${listSeparator(locale)}` : ''}${clock} ${period}`}</Text>
@@ -104,12 +106,12 @@ function LatestReadings({ patientId }: { patientId: string }) {
       {shown.length ? (
         <View style={{ flexDirection: 'row' }}>
           {shown.map((s, i) => (
-            <View key={s.key} style={{ flex: 1, paddingStart: i ? spacing.md : 0, borderStartWidth: i ? 1 : 0, borderStartColor: colors.divider }}>
+            <Rise key={s.key} style={{ flex: 1, paddingStart: i ? spacing.md : 0, borderStartWidth: i ? 1 : 0, borderStartColor: colors.divider }}>
               <Text variant="caption" color="textSecondary" numberOfLines={1}>{s.kind === 'PAIN_SCORE' ? t('home.pain') : t(`readings.kind_${s.kind!}`)}</Text>
               <Text variant="title2" weight="medium" tabular numberOfLines={1} maxFontSizeMultiplier={1.2}>{ltr(`${pointValue(s.stats!.latest)}${s.kind === 'PAIN_SCORE' ? '/10' : ''}`)}</Text>
               {s.kind === 'PAIN_SCORE' ? null : <Text variant="micro" color="textTertiary" numberOfLines={1}>{ltr(s.unit)}</Text>}
               <Text variant="micro" color="textTertiary" numberOfLines={1}>{day.format(new Date(s.stats!.latest.at))}</Text>
-            </View>
+            </Rise>
           ))}
         </View>
       ) : null}
@@ -135,7 +137,12 @@ function Counts({ d }: { d: PatientDashboard }) {
         </View>
       ))}
       </View>
-      {h.profileCompleteness < 100 ? <Text variant="footnote" weight="medium" color="accentText" style={{ marginTop: spacing.xs }}>{t('home.profileComplete', { percent: formatNumber(h.profileCompleteness, locale) })}</Text> : null}
+      {h.profileCompleteness < 100 ? (
+        <View style={{ marginTop: spacing.xs, gap: 6 }}>
+          <Text variant="footnote" weight="medium" color="accentText">{t('home.profileComplete', { percent: formatNumber(h.profileCompleteness, locale) })}</Text>
+          <Laid value={h.profileCompleteness / 100} />
+        </View>
+      ) : null}
     </PressableScale>
   );
 }

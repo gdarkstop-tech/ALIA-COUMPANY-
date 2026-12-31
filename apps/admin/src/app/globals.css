@@ -134,3 +134,18 @@ textarea.input { min-height: 88px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .brand-loader img { animation: pulse 0.9s ease-in-out infinite alternate; } }
 @keyframes pulse { from { opacity: .55 } to { opacity: 1 } }
 .toast { position: fixed; inset-block-start: 20px; inset-inline-end: 20px; background: var(--color-surface-inverse); color: var(--color-text-inverse); padding: 12px 18px; border-radius: 10px; z-index: 50; }
+
+/* Small movements of the console: only when the person has not asked their computer for less. Nothing fades, so text is readable from the first moment. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .tab, .input, .paper-open, .table tr.clickable td { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .paper-open:hover { transform: translateY(-2px); }
+  .main .card, .login-card { animation: rise 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .main .card:nth-child(2) { animation-delay: 45ms; }
+  .main .card:nth-child(3) { animation-delay: 90ms; }
+  .main .card:nth-child(n + 4) { animation-delay: 135ms; }
+  .paper-dialog[open] { animation: open 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes rise { from { transform: translateY(10px); } }
+@keyframes open { from { transform: scale(0.97); } }

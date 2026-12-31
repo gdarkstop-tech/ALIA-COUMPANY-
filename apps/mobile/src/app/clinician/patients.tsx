@@ -5,7 +5,7 @@ import { useSharedPatients } from '@/features/clinician/hooks';
 import { errorKey } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
-import { Avatar, Badge, EmptyState, ErrorState, Header, Icon, LoadingScreen, PressableScale, Rows, Screen, Text } from '@/ui';
+import { Avatar, Badge, EmptyState, ErrorState, Header, Icon, LoadingScreen, PressableScale, Rows, Screen, SewnPads, Text } from '@/ui';
 
 /** Records patients shared with this clinician (read-only, for as long as they choose). */
 export default function SharedPatients() {
@@ -21,7 +21,9 @@ export default function SharedPatients() {
       ) : !q.data.length ? (
         <EmptyState icon="users" title={t('copilot.patientsNone')} body={t('copilot.patientsEmpty')} />
       ) : (
-        <Rows>
+        <>
+        <SewnPads />
+        <Rows end>
           {q.data.map((p) => (
             <PressableScale key={p.patientId} testID={`clinician-patient-${p.displayName}`} accessibilityRole="button" accessibilityLabel={p.displayName} onPress={() => router.push(`/clinician/patient/${p.patientId}` as Href)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md, minHeight: 72 }}>
               <Avatar name={p.displayName} size={44} />
@@ -34,6 +36,7 @@ export default function SharedPatients() {
             </PressableScale>
           ))}
         </Rows>
+        </>
       )}
     </Screen>
   );

@@ -41,7 +41,7 @@ export function VisitReview({ a }: { a: Appointment }) {
         <Text variant="title2" accessibilityRole="header">{t(a.review ? 'reviews.yours' : 'reviews.writeTitle')}</Text>
         {a.review ? (
           <>
-            <Stars value={a.review.rating} size={20} />
+            <Stars value={a.review.rating} size={20} alive />
             {a.review.comment ? <Text variant="body">{a.review.comment}</Text> : null}
             {a.review.status === 'HIDDEN' ? <Notice tone="warning" body={t('reviews.hidden')} /> : null}
             {a.can.review ? (

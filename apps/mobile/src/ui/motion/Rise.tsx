@@ -26,3 +26,11 @@ export function Grow({ children, style, delay = 0, ms = 620, run = true }: { chi
   const { isRTL } = useI18n();
   return <Animated.View style={[style, { transformOrigin: isRTL ? '100% 50%' : '0% 50%' }, on ? play(GROW, { ms, delay, run }) : null]}>{children}</Animated.View>;
 }
+
+const DROP: Keyframes = { '0%': { opacity: 0, transform: [{ translateY: -26 }, { rotate: '-7deg' }] }, '45%': { opacity: 1, transform: [{ translateY: 2 }, { rotate: '3deg' }] }, '72%': { opacity: 1, transform: [{ translateY: 0 }, { rotate: '-1.5deg' }] }, '100%': { opacity: 1, transform: [{ translateY: 0 }, { rotate: '0deg' }] } };
+
+/** A leaf hung from above: it falls into place and swings to rest. */
+export function Drop({ children, style, delay = 0, ms = 760 }: { children: ReactNode; style?: StyleProp<ViewStyle>; delay?: number; ms?: number }) {
+  const on = useMotionOn();
+  return <Animated.View style={[style, { transformOrigin: '50% 0%' }, on ? play(DROP, { ms, delay, ease: 'inOut' }) : null]}>{children}</Animated.View>;
+}

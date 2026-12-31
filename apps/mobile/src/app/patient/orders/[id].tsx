@@ -11,7 +11,7 @@ import { api, errorKey } from '@/lib/api';
 import { formatNumber, ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Sheet, Text, useToast } from '@/ui';
+import { Button, ErrorState, Header, LoadingScreen, Notice, Rows, Screen, Section, Sheet, Steps, Text, useToast } from '@/ui';
 
 const CHECK_WINDOW_MS = 3 * 60_000;
 
@@ -143,14 +143,14 @@ export default function OrderDetail() {
 
       {o.events?.length ? (
         <Section title={t('orders.history')}>
-            <View style={{ gap: spacing.md }}>
+            <Steps>
               {o.events.map((e, i) => (
                 <View key={`${e.at}-${i}`} style={{ gap: 2 }}>
                   <Text variant="footnote" weight="semibold">{eventLabel(t, e)}</Text>
                   <Text variant="caption" color="textTertiary">{`${cairoDay(e.at, locale)} ${cairoTime(e.at, locale)}`}</Text>
                 </View>
               ))}
-            </View>
+            </Steps>
         </Section>
       ) : null}
 

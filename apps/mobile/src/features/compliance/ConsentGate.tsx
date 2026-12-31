@@ -16,7 +16,8 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   const consents = useConsents();
   // A suspended / blocked account sees only why, and how to appeal (the API enforces the same).
   if (me.data && me.data.account.status !== 'ACTIVE') return <Redirect href="/account-restricted" />;
-  if (consents.isPending) return <PassingScreen />;
+  // Who is here decides the home, the colours and the name: nothing is drawn for a guessed role.
+  if (me.isPending || consents.isPending) return <PassingScreen />;
   if (consents.data?.missingRequired.length) return <Redirect href="/consent" />;
   return <>{children}</>;
 }

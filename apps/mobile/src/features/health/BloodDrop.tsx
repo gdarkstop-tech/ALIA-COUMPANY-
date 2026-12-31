@@ -70,7 +70,7 @@ export function BloodDrop({ type, width = 76, back }: { type: BloodType; width?:
               </View>
               <Svg width={width} height={height} viewBox="0 0 100 120" style={{ position: 'absolute', top: 0, left: 0 }} aria-hidden>
                 <Path d="M93 86A44 40 0 0 1 7 86Q50 116 93 86Z" fill={blood.deep} opacity={0.5} />
-                <Path d="M20 78Q21 62 34 46" stroke={blood.light} strokeWidth={5} strokeLinecap="round" fill="none" />
+                <Path d="M15 73Q17 59 29 42" stroke={blood.light} strokeWidth={5} strokeLinecap="round" fill="none" />
                 <Path d={AROUND} fill={back} fillRule="evenodd" />
               </Svg>
             </View>

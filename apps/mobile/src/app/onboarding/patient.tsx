@@ -14,7 +14,8 @@ import { useI18n } from '@/providers/i18n';
 import { usePreferences } from '@/providers/preferences';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Checkbox, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
+import { BloodDrop } from '@/features/health/BloodDrop';
+import { Badge, Button, Checkbox, Grow, Header, Icon, Notice, PressableScale, Screen, Segmented, Select, Text, TextField } from '@/ui';
 
 const QUICK_ADD: Record<HealthEntryKind, 'onboarding.quickAddAllergy' | 'onboarding.quickAddCondition' | 'onboarding.quickAddMedication' | 'onboarding.quickAddSurgery'> = {
   ALLERGY: 'onboarding.quickAddAllergy',
@@ -28,7 +29,9 @@ function Progress({ step }: { step: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: spacing.xs }} accessibilityLabel={`${step + 1} / 3`}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.border }} />
+        <View key={i} style={{ flex: 1, height: 5, backgroundColor: colors.border }}>
+          {i <= step ? <Grow key="done" style={{ height: 5, backgroundColor: colors.accent }} /> : null}
+        </View>
       ))}
     </View>
   );
@@ -243,6 +246,7 @@ export default function PatientOnboarding() {
               onChange={setBlood}
               options={BLOOD_TYPES.map((b) => ({ value: b, label: b === 'UNKNOWN' ? t('onboarding.bloodTypeUnknown') : b }))}
             />
+            <View style={{ alignItems: 'center' }}><BloodDrop type={blood} back={colors.background} /></View>
             <Notice tone="info" icon="droplet" body={t('onboarding.bloodTypeNotice')} />
           </View>
           {HEALTH_ENTRY_KINDS.map((kind) => (

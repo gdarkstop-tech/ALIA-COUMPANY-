@@ -13,17 +13,18 @@ const MOVES: Record<From, [Keyframes, Keyframes]> = {
   bottom: [slide('translateY', '100%'), slide('translateY', '-100%')],
 };
 
-type Props = { from: From; ms?: number; delay?: number; run?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; };
+/** `fill`: the content is as high as the window, for a window whose own style gives its height. */
+type Props = { from: From; ms?: number; delay?: number; run?: boolean; fill?: boolean; children: ReactNode; style?: StyleProp<ViewStyle> };
 
 /** Uncovers its content from one side, the way a strip of gauze is laid. Without movement it adds nothing. */
-export function Wipe({ from, ms = 520, delay = 0, run = true, children, style }: Props) {
+export function Wipe({ from, ms = 520, delay = 0, run = true, fill, children, style }: Props) {
   const on = useMotionOn();
   if (!on) return <View style={style}>{children}</View>;
   const [window, content] = MOVES[from];
   const timing = { ms, delay, run, ease: 'inOut' } as const;
   return (
     <Animated.View style={[{ overflow: 'hidden' }, style, play(window, timing)]}>
-      <Animated.View style={play(content, timing)}>{children}</Animated.View>
+      <Animated.View style={[fill ? { flex: 1 } : null, play(content, timing)]}>{children}</Animated.View>
     </Animated.View>
   );
 }

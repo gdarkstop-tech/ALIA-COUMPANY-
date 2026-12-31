@@ -59,7 +59,7 @@ export default function Family() {
       ) : error ? (
         <ErrorState message={t(errorKey(error))} onRetry={() => void refetch()} />
       ) : (
-        <Rows>
+        <Rows end>
           {data.map((p) => (
             <View key={p.id} testID={`family-member-${p.relationship}`} style={{ flexDirection: 'row', gap: spacing.xl, paddingVertical: spacing.lg, paddingStart: 4 }}>
               <Portrait name={p.displayName} width={66} height={84} wrap={p.id === active?.id} />

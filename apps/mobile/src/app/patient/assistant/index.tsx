@@ -10,7 +10,7 @@ import { errorKey } from '@/lib/api';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, Card, EmptyState, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text } from '@/ui';
+import { Button, Card, EmptyState, ErrorState, Grow, Header, Icon, ListRow, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text } from '@/ui';
 
 /** Patient health assistant: availability and weekly allowance come from the server, never the app. */
 export default function AssistantHome() {
@@ -66,7 +66,7 @@ export default function AssistantHome() {
               {t('assistant.allowance', { remaining: formatNumber(allowance.remaining, locale), limit: formatNumber(allowance.weeklyLimit, locale) })}
             </Text>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceSunken, overflow: 'hidden' }}>
-              <View style={{ width: `${allowance.weeklyLimit ? Math.min(100, (allowance.used / allowance.weeklyLimit) * 100) : 100}%`, height: 6, backgroundColor: colors.primary }} />
+              <Grow delay={200} style={{ width: `${allowance.weeklyLimit ? Math.min(100, (allowance.used / allowance.weeklyLimit) * 100) : 100}%`, height: 6, backgroundColor: colors.primary }} />
             </View>
             <Text variant="caption" color="textTertiary">
               {t('assistant.resets', { date: formatDate(allowance.resetsAt, locale) })}

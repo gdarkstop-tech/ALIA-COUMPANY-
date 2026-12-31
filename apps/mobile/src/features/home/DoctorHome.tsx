@@ -7,16 +7,16 @@ import { formatNumber, greetingKey, shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { HeroTheme, useTheme } from '@/providers/theme';
-import { Button, EmptyState, Nuqta, Portrait, PressableScale, Rows, Section, Text } from '@/ui';
+import { Button, EmptyState, Nuqta, Pop, Portrait, PressableScale, Rows, Section, Text } from '@/ui';
 import { AllAppointments, LatestReview, ManageWork, RatingAndEarnings, RequestsRow, WallTop, type ClinicianHomeProps } from './ClinicianParts';
 
 /** The doctor's desk: their portrait stands on the edge of the wall, in front of one sweep of gauze. */
-export function DoctorWall({ upcoming, status }: { upcoming: ClinicianHomeProps['upcoming']; status: string }) {
+export function DoctorWall({ upcoming, status }: { upcoming: Appointment[] | undefined; status: string | undefined }) {
   const { t } = useI18n();
   const { width } = useWindowDimensions();
   const me = useMe();
   const name = me.data?.profile.displayName ?? '';
-  const today = upcoming.filter((a) => isTodayInCairo(a.startsAt)).length;
+  const today = upcoming?.filter((a) => isTodayInCairo(a.startsAt)).length;
   const portrait = Math.min(134, Math.min(width, layout.maxContentWidth) * 0.335);
   return (
     <View style={{ minHeight: 268 }}>
@@ -24,7 +24,7 @@ export function DoctorWall({ upcoming, status }: { upcoming: ClinicianHomeProps[
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xl, flex: 1 }}>
         <View style={{ flex: 1, paddingTop: spacing.sm, paddingBottom: spacing.xxl }}>
           <Text variant="display" testID="clinician-greeting">{t(greetingKey(), { name: shortName(name) })}</Text>
-          <Text variant="callout" color="textSecondary" style={{ marginTop: spacing.xs }}>{today ? t('provider.patientsToday', { count: today }) : t('provider.quietDay')}</Text>
+          <Text variant="callout" color="textSecondary" style={{ marginTop: spacing.xs }}>{today === undefined ? ' ' : today ? t('provider.patientsToday', { count: today }) : t('provider.quietDay')}</Text>
         </View>
         <View style={{ justifyContent: 'flex-end', paddingHorizontal: 8 }}>
           <Portrait name={name || '?'} photoId={me.data?.profile.photoId} width={portrait} height={portrait * 1.37} />
@@ -60,25 +60,25 @@ function WeekStrip({ upcoming }: { upcoming: Appointment[] }) {
       style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing.sm }}
     >
       {days.map((d, i) => {
-        const day = <Day key={d.key} name={d.name} n={formatNumber(d.n, locale)} visits={d.visits} today={!i} />;
+        const day = <Day key={d.key} name={d.name} n={formatNumber(d.n, locale)} visits={d.visits} today={!i} delay={i * 60} />;
         return i ? day : <HeroTheme key={d.key}>{day}</HeroTheme>;
       })}
     </PressableScale>
   );
 }
 
-function Day({ name, n, visits, today }: { name: string; n: string; visits: number; today: boolean }) {
+function Day({ name, n, visits, today, delay }: { name: string; n: string; visits: number; today: boolean; delay: number }) {
   const { base } = useTheme();
   return (
-    <View style={{ width: 48, alignItems: 'center', paddingTop: 6, paddingBottom: 7, borderRadius: radii.sm, backgroundColor: today ? blocks[base] : undefined }}>
+    <Pop delay={delay} style={{ width: 48, alignItems: 'center', paddingTop: 6, paddingBottom: 7, borderRadius: radii.sm, backgroundColor: today ? blocks[base] : undefined }}>
       <Text variant="micro" numberOfLines={1} maxFontSizeMultiplier={1.15} color={today ? 'textSecondary' : 'textTertiary'}>{name}</Text>
       <Text variant="title3" weight="regular" tabular maxFontSizeMultiplier={1.15}>{n}</Text>
       <View style={{ flexDirection: 'row', gap: 2, height: 7 }}>
         {Array.from({ length: Math.min(visits, 4) }, (_, k) => (
-          <Nuqta key={k} size={7} color="textSecondary" />
+          <Pop key={k} delay={delay + 300 + k * 90}><Nuqta size={7} color="textSecondary" /></Pop>
         ))}
       </View>
-    </View>
+    </Pop>
   );
 }
 

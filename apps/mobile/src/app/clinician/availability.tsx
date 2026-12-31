@@ -8,7 +8,7 @@ import { api, errorKey } from '@/lib/api';
 import { isValidIsoDate, maskDate, minutesToTime } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Button, ErrorState, Header, Icon, LoadingScreen, Notice, PressableScale, Rows, Screen, Section, Switch, Text, TextField, useToast } from '@/ui';
+import { Button, ErrorState, Header, HoursStrip, Icon, LoadingScreen, Notice, Pop, PressableScale, Rows, Screen, Section, Switch, Text, TextField, useToast } from '@/ui';
 
 const ORDER = [6, 0, 1, 2, 3, 4, 5];
 type Slot = { weekday: number; startMinute: number; endMinute: number };
@@ -123,7 +123,7 @@ export default function Availability() {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52 }}
               >
                 <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? colors.primary : colors.borderControl, alignItems: 'center', justifyContent: 'center' }}>
-                  {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : null}
+                  {selected ? <Pop><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /></Pop> : null}
                 </View>
                 <Text variant="callout" weight={selected ? 'semibold' : 'regular'}>{t(`availability.${o}`)}</Text>
               </PressableScale>
@@ -174,6 +174,7 @@ export default function Availability() {
                   <Text variant="callout" weight="medium">{t(`availability.weekday${d}` as 'availability.weekday0')}</Text>
                   <Switch testID={`day-${d}`} accessibilityLabel={t(`availability.weekday${d}` as 'availability.weekday0')} value={Boolean(slot)} onValueChange={() => toggleDay(d)} />
                 </View>
+                <HoursStrip on={Boolean(slot)} start={slot?.startMinute ?? (isDoctor ? 17 * 60 : 9 * 60)} end={slot?.endMinute ?? (isDoctor ? 21 * 60 : 17 * 60)} />
                 {slot ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
                     <Stepper value={slot.startMinute} onChange={(v) => shift(d, 'startMinute', v - slot.startMinute)} min={0} max={1410} step={30} format={(v) => minutesToTime(v, locale)} />

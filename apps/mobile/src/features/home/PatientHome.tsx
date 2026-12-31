@@ -5,7 +5,7 @@ import { shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { Button, DressedHand, Icon, Pad, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
+import { Button, DressedHand, Icon, Pad, Pop, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
 
 /** The patient's front door: one question beside the dressed hand, and the strip that answers it. */
 export function PatientWall() {
@@ -45,15 +45,17 @@ export function PatientActions() {
   const pad = Math.floor((Math.min(width, layout.maxContentWidth) - 2 * layout.screenPadding - 2 * spacing.md) / 3);
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {ACTIONS.map((a) => (
-        <PressableScale key={a.testID} testID={a.testID} accessibilityRole="button" accessibilityLabel={t(a.label)} onPress={() => router.push(a.href)}>
+      {ACTIONS.map((a, i) => (
+        <Pop key={a.testID} delay={i * 90} ms={460}>
+        <PressableScale testID={a.testID} accessibilityRole="button" accessibilityLabel={t(a.label)} onPress={() => router.push(a.href)}>
           <Pad width={pad} height={100} cut={16} foot={14}>
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 12 }}>
-              <Icon name={a.icon} size={26} weight={1.5} color="text" />
+              <Icon name={a.icon} size={26} weight={1.5} color="text" alive />
               <Text variant="footnote" weight="semibold" align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(a.label)}</Text>
             </View>
           </Pad>
         </PressableScale>
+        </Pop>
       ))}
     </View>
   );
