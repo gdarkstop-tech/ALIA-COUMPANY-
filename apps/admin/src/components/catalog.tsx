@@ -3,7 +3,7 @@ import type { TranslationKey } from '@ghayarly/i18n';
 import { formatEgp, type PublicationStatus } from '@ghayarly/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ApiError } from '@/lib/api';
+import { ApiError, apiPath } from '@/lib/api';
 import { useI18n } from './Providers';
 
 const TABS = [
@@ -83,7 +83,7 @@ export function egpToPiasters(value: string): number | null {
   return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
 }
 
-export const imageUrl = (id: string) => `/v1/store/images/${id}`;
+export const imageUrl = (id: string) => apiPath(`/v1/store/images/${id}`);
 
 /** Reads a File as base64 (without the data: prefix). */
 export function fileToBase64(file: File): Promise<string> {

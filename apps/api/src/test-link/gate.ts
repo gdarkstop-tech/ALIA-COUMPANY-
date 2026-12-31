@@ -15,6 +15,9 @@ export const LINK_COOKIE = '__Host-dmw_link';
 export const CONSOLE_COOKIE = '__Host-dmw_console';
 export const CONSOLE_PATH = '/console';
 
+/** Marks the console's own login cookies. */
+const CONSOLE_LOGIN = 'console.';
+
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -52,6 +55,33 @@ function keepProxyAddressOnly(req: IncomingMessage) {
   else delete req.headers['x-forwarded-for'];
   delete req.headers['x-real-ip'];
   delete req.headers.forwarded;
+}
+
+/**
+ * The app and the console share one address here, so they would also share one login: signing in to the app as a patient
+ * would turn the owner out of the console. The console therefore calls the API under /console, and its login cookies get
+ * a name and a path of their own on the way out and their real name on the way in. The API sees nothing of this and
+ * checks every permission as always.
+ */
+function keepLoginApart(req: IncomingMessage, res: ServerResponse) {
+  req.url = req.url!.slice(CONSOLE_PATH.length);
+  const own = /^\s*(__Secure-)?console\./;
+  const cookies = (req.headers.cookie ?? '').split(';').filter((pair) => own.test(pair)).map((pair) => pair.replace(own, '$1'));
+  if (cookies.length) req.headers.cookie = cookies.join('; ');
+  else delete req.headers.cookie;
+
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = ((status: number, ...rest: unknown[]) => {
+    for (const given of rest) if (given && typeof given === 'object') for (const [name, value] of Object.entries(given)) if (value !== undefined) res.setHeader(name, value as string | string[]);
+    const set = res.getHeader('set-cookie');
+    if (set !== undefined) {
+      res.setHeader(
+        'set-cookie',
+        [set].flat().map((c) => String(c).replace(/^(__Secure-)?/, `$1${CONSOLE_LOGIN}`).replace(/;\s*path=[^;]*/i, '').concat(`; Path=${CONSOLE_PATH}`)),
+      );
+    }
+    return writeHead(status);
+  }) as typeof res.writeHead;
 }
 
 export type TestLinkOptions = {
@@ -100,15 +130,21 @@ export function createTestLinkHandler({ token, siteDir, api, console: admin }: T
     const path = (req.url ?? '/').split('?')[0]!;
     if (path.startsWith('/go/')) {
       const given = path.slice(4).replace(/\/$/, '');
-      const owner = admin !== undefined && same(given, admin.token);
-      if (owner || same(given, token)) {
-        res.setHeader('set-cookie', owner ? [cookie(LINK_COOKIE, token), cookie(CONSOLE_COOKIE, admin.token)] : cookie(LINK_COOKIE, token));
-        res.setHeader('location', owner ? CONSOLE_PATH : '/');
+      const toConsole = admin !== undefined && same(given, admin.token);
+      if (toConsole || same(given, token)) {
+        res.setHeader('set-cookie', toConsole ? [cookie(LINK_COOKIE, token), cookie(CONSOLE_COOKIE, admin.token)] : cookie(LINK_COOKIE, token));
+        res.setHeader('location', toConsole ? CONSOLE_PATH : '/');
         return end(302);
       }
     }
     if (!hasCookie(req.headers.cookie, LINK_COOKIE, token)) return end(404);
-    if (path.startsWith('/v1/') || path.startsWith('/api/auth/')) return api(req, res);
+    const isApi = (p: string) => p.startsWith('/v1/') || p.startsWith('/api/auth/');
+    if (isApi(path)) return api(req, res);
+    const owner = admin !== undefined && hasCookie(req.headers.cookie, CONSOLE_COOKIE, admin.token);
+    if (owner && path.startsWith(`${CONSOLE_PATH}/`) && isApi(path.slice(CONSOLE_PATH.length))) {
+      keepLoginApart(req, res);
+      return api(req, res);
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
 
     let file: string;
@@ -118,7 +154,7 @@ export function createTestLinkHandler({ token, siteDir, api, console: admin }: T
       return end(400);
     }
     if (file.includes('\0') || !file.startsWith(sep)) return end(400);
-    if (admin && (file === CONSOLE_PATH || file.startsWith(`${CONSOLE_PATH}/`)) && hasCookie(req.headers.cookie, CONSOLE_COOKIE, admin.token)) {
+    if (admin && owner && (file === CONSOLE_PATH || file.startsWith(`${CONSOLE_PATH}/`))) {
       const statics = `${CONSOLE_PATH}/_next/static/`;
       if (file.startsWith(statics)) {
         if (!(await sendFile(req, res, join(admin.dir, '.next/static', file.slice(statics.length)), 'max-age=31536000, immutable'))) end(404);

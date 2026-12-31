@@ -11,7 +11,7 @@ const BASE_PATH = process.env.CONSOLE_BASE_PATH ?? '';
  */
 const config: NextConfig = {
   reactStrictMode: true,
-  // The test link answers /v1 and /api/auth itself, on the same address (infra/test-link/build.sh).
+  // The test link answers /console/v1 and /console/api/auth itself, with a login apart from the app's (apps/api/src/test-link/gate.ts).
   ...(BASE_PATH ? { basePath: BASE_PATH, output: 'standalone' as const, outputFileTracingRoot: join(import.meta.dirname, '../..'), images: { unoptimized: true } } : {}),
   env: { NEXT_PUBLIC_BASE_PATH: BASE_PATH },
   // Allow the dev server to be opened on 127.0.0.1 (keeps the console's cookies separate from

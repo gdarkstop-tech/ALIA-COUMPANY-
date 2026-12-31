@@ -45,6 +45,8 @@ beforeAll(async () => {
       siteDir: site,
       api: (req, res) => {
         seen.push({ url: req.url, headers: { ...req.headers } });
+        if (req.url === '/api/auth/sign-in/email') res.writeHead(200, { 'set-cookie': ['__Secure-ghayarly.session_token=s1; Max-Age=60; Path=/; HttpOnly; Secure; SameSite=Lax', 'plain=2'] });
+        if (req.url === '/api/auth/sign-out') res.setHeader('set-cookie', '__Secure-ghayarly.session_token=; Max-Age=0; Path=/');
         res.end('api');
       },
       console: {
@@ -139,6 +141,36 @@ describe('temporary test link', () => {
     expect((await ask('/console/_next/static/none.js', { cookie: OWNER })).status).toBe(404);
     expect((await ask('/', { cookie: OWNER })).body.toString()).toBe('<p>app</p>');
     expect((await ask('/consoles', { cookie: OWNER })).body.toString()).toBe('<p>app</p>');
+  });
+
+  it('keeps the login of the console apart from the login of the app', async () => {
+    seen.length = 0;
+    const post = (path: string, cookie: string) => ask(path, { cookie }, 'POST');
+    // In the app nothing changes.
+    expect((await post('/api/auth/sign-in/email', OWNER)).headers['set-cookie']![0]).toMatch(/^__Secure-ghayarly\.session_token=s1; .*Path=\/;/);
+    // The console's login has its own names and never leaves the console.
+    const signedIn = await post('/console/api/auth/sign-in/email', OWNER);
+    expect(signedIn.body.toString()).toBe('api');
+    expect(signedIn.headers['set-cookie']).toEqual(['__Secure-console.ghayarly.session_token=s1; Max-Age=60; HttpOnly; Secure; SameSite=Lax; Path=/console', 'console.plain=2; Path=/console']);
+    expect((await post('/console/api/auth/sign-out', OWNER)).headers['set-cookie']).toEqual(['__Secure-console.ghayarly.session_token=; Max-Age=0; Path=/console']);
+
+    // A patient in the app and the owner in the console, in one browser: each request carries only its own login.
+    const both = `${OWNER}; __Secure-ghayarly.session_token=patient; __Secure-console.ghayarly.session_token=owner; console.plain=2`;
+    seen.length = 0;
+    await ask('/v1/me', { cookie: both });
+    await ask('/console/v1/me?a=1', { cookie: both });
+    await ask('/console/v1/me', { cookie: `${OWNER}; __Secure-ghayarly.session_token=patient` });
+    expect(seen.map((r) => r.url)).toEqual(['/v1/me', '/v1/me?a=1', '/v1/me']);
+    expect(seen[0]!.headers.cookie).toContain('__Secure-ghayarly.session_token=patient');
+    expect(seen[1]!.headers.cookie).toBe('__Secure-ghayarly.session_token=owner; plain=2');
+    expect(seen[2]!.headers.cookie).toBeUndefined();
+
+    // Without the owner's link the API does not answer there at all.
+    seen.length = 0;
+    expect((await ask('/console/v1/me', { cookie: COOKIE })).body.toString()).toBe('<p>app</p>');
+    expect((await post('/console/api/auth/sign-in/email', COOKIE)).status).toBe(405);
+    expect((await ask('/console/v1/me')).status).toBe(404);
+    expect(seen).toHaveLength(0);
   });
 
   it('refuses a guessable token', () => {

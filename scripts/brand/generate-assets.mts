@@ -80,7 +80,9 @@ function jobs(): Job[] {
     sq('apps/mobile/assets/adaptive-icon-monochrome.png', 1024, flat(1024, '#FFFFFF', SAFE), true),
     // Splash: the hand alone on navy, where the app's opening then puts its letter.
     sq('apps/mobile/assets/splash-icon.png', 1024, svg(1024, 1024, hand(1024, 0.47, inverse)), true),
-    sq(['apps/mobile/assets/favicon.png', 'apps/admin/public/favicon.png'], 196, tile(196), true),
+    sq(['apps/mobile/assets/favicon.png', 'apps/admin/public/favicon.png', 'apps/mobile/public/icons/hand-196.png'], 196, tile(196), true),
+    // The picture on a phone's home screen when the web app is added there.
+    sq('apps/mobile/public/icons/hand-180.png', 180, icon(180, markColors.ink), false),
     sq('store/assets/google-play/icon-512.png', 512, icon(512, markColors.ink), false),
     { out: 'store/assets/google-play/feature-graphic-1024x500.png', width: 1024, height: 500, html: featureGraphic(), transparent: false },
     // High-resolution exports.

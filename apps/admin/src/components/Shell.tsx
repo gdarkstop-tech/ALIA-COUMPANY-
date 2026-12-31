@@ -1,7 +1,7 @@
 'use client';
 import { hasPermission, isStaff, type Permission } from '@ghayarly/shared';
 import type { IconGlyph } from '@ghayarly/tokens';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
@@ -40,6 +40,7 @@ export function Shell({ children, title, actions }: { children: ReactNode; title
   const { t, locale, setLocale } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
+  const qc = useQueryClient();
   const me = useMe();
   const status = useQuery({ queryKey: ['status'], queryFn: () => api.system.status() });
   const unauthenticated = me.error instanceof ApiError && me.error.status === 401;
@@ -61,9 +62,15 @@ export function Shell({ children, title, actions }: { children: ReactNode; title
     return (
       <div className="login-wrap">
         <div className="card login-card stack" data-testid="no-access">
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}>{locale === 'ar' ? 'English' : 'العربية'}</button>
+          </div>
+          <div className="login-brand"><BrandLockup width={190} /></div>
           <h2>{t('admin.noAccessTitle')}</h2>
-          <p className="muted">{t('admin.noPermission')}</p>
-          <button className="btn btn-secondary" onClick={async () => { await authClient.signOut(); router.replace('/login'); }}>{t('common.signOut')}</button>
+          <p className="muted" style={{ margin: 0 }}>{t('admin.noPermission', { name: me.data.profile.displayName })}</p>
+          <button className="btn btn-primary btn-block" data-testid="no-access-switch" onClick={async () => { await authClient.signOut(); qc.clear(); router.replace('/login'); }}>{t('admin.useOwnerAccount')}</button>
+          {/* On the test link the app is at the root of the same address. */}
+          {process.env.NEXT_PUBLIC_BASE_PATH ? <a className="btn btn-secondary btn-block" href="/">{t('admin.openApp')}</a> : null}
         </div>
       </div>
     );

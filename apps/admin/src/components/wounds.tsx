@@ -3,7 +3,7 @@ import { hasPermission, type Permission, type WoundMediaLink } from '@ghayarly/s
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ApiError } from '@/lib/api';
+import { ApiError, apiPath } from '@/lib/api';
 import { useI18n } from './Providers';
 import { useMe } from './Shell';
 
@@ -42,12 +42,12 @@ export function MediaImg({ id, mint, alt, testId }: { id: string; mint: (id: str
   const link = useQuery({ queryKey: ['wound-media', id], queryFn: () => mint(id), staleTime: 90_000, gcTime: 100_000 });
   if (!link.data) return <div className="skeleton" style={{ width: '100%', aspectRatio: '4 / 3' }} />;
   const u = new URL(link.data.url);
-  return <img src={`${u.pathname}${u.search}`} alt={alt} data-testid={testId} style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 10, background: 'var(--color-surface-muted)' }} />;
+  return <img src={apiPath(`${u.pathname}${u.search}`)} alt={alt} data-testid={testId} style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 10, background: 'var(--color-surface-muted)' }} />;
 }
 
 /** Downloads a file the API returns from a POST (exports), keeping the session cookie first-party. */
 export async function downloadPost(path: string, body: unknown, filename: string): Promise<void> {
-  const res = await fetch(path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json', accept: '*/*' }, body: JSON.stringify(body ?? {}) });
+  const res = await fetch(apiPath(path), { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json', accept: '*/*' }, body: JSON.stringify(body ?? {}) });
   if (!res.ok) {
     const j = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
     throw new Error(j?.error?.code ?? `HTTP_${res.status}`);

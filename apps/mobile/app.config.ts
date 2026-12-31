@@ -222,7 +222,7 @@ export default ({ config }: ConfigContext): ExpoConfig => withReleaseHardening({
     // Development, E2E and the link-only test website (ADR 0026) — the product ships as native iOS and Android apps.
     output: 'single',
     bundler: 'metro',
-    favicon: './assets/favicon.png',
+    // The icons are named in public/index.html: a browser keeps /favicon.ico for weeks, whatever is behind it.
     name: 'Dress My Wound | غير لي',
   },
   plugins: [

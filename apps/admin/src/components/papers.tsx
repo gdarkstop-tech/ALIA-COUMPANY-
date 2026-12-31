@@ -2,13 +2,13 @@
 import { paperLevel, REGISTER_LINKS, REGISTER_SOURCES, type ApplicationReview, type CheckLevel, type CredentialKind, type ProviderType, type RegisterSource, type ReviewCheck } from '@ghayarly/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, apiPath } from '@/lib/api';
 import { ErrorNotice } from './ai';
 import { useI18n } from './Providers';
 import { formatDateTime } from './Shell';
 
 const TONE: Record<CheckLevel, string> = { OK: 'success', LOOK: 'warning', ALERT: 'danger' };
-const fileUrl = (id: string) => `/v1/provider-files/${id}`;
+const fileUrl = (id: string) => apiPath(`/v1/provider-files/${id}`);
 
 /** One picture of an application. It opens large, never leaves the console's origin, and every view is audited by the server. */
 export function PaperPicture({ id, name, caption }: { id: string; name: string; caption: string }) {
