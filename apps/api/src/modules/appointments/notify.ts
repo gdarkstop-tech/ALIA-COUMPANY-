@@ -17,13 +17,14 @@ type Context = {
   kind: AppointmentKind;
   status: string;
   startsAt: string;
-  cancelledBy: 'PATIENT' | 'PROVIDER' | 'ADMIN' | null;
+  cancelledBy: 'PATIENT' | 'PROVIDER' | 'ADMIN' | 'SYSTEM' | null;
+  payBy: string | null;
   providerNameAr: string;
   providerNameEn: string;
   contacts: { side: 'PATIENT' | 'PROVIDER'; userId: string; email: string | null; phone: string | null; locale: string }[];
 };
 
-export type BookingEvent = 'REQUESTED' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED' | 'RESCHEDULED_BY_PATIENT' | 'RESCHEDULED_BY_PROVIDER' | 'EXPIRED' | 'COMPLETED';
+export type BookingEvent = 'REQUESTED' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED' | 'RESCHEDULED_BY_PATIENT' | 'RESCHEDULED_BY_PROVIDER' | 'EXPIRED' | 'COMPLETED' | 'PAID' | 'UNPAID' | 'REFUNDED';
 
 const KIND_LABEL: Record<AppointmentKind, Record<Locale, string>> = {
   DOCTOR_CLINIC: { ar: 'كشف في العيادة', en: 'clinic consultation' },
@@ -51,7 +52,8 @@ async function send(tx: Tx, notifier: Notifier, env: Env, ctx: Context, side: 'P
   if (!contact) return;
   const locale: Locale = contact.locale === 'en' ? 'en' : 'ar';
   const { date, time } = cairoDateTime(ctx.startsAt, locale);
-  const vars = { type: KIND_LABEL[ctx.kind][locale], date, time, reference: ctx.reference, provider: locale === 'ar' ? ctx.providerNameAr : ctx.providerNameEn };
+  const until = ctx.payBy ? cairoDateTime(ctx.payBy, locale) : null;
+  const vars = { type: KIND_LABEL[ctx.kind][locale], date, time, reference: ctx.reference, provider: locale === 'ar' ? ctx.providerNameAr : ctx.providerNameEn, payBy: until ? `${until.date} ${until.time}` : '' };
   const related = { type: 'appointment', id: ctx.id };
   const allowed = env.SMS_ALLOWED_COUNTRIES.split(',');
   const phone = contact.phone ? normalizePhone(contact.phone, { allowedCountries: allowed }) : null;
@@ -82,7 +84,8 @@ export async function notifyBooking(tx: Tx, notifier: Notifier, env: Env, id: st
       await send(tx, notifier, env, ctx, 'PATIENT', 'booking.awaiting');
       break;
     case 'CONFIRMED':
-      await send(tx, notifier, env, ctx, 'PATIENT', 'booking.confirmed');
+      // Accepted: the patient still has to pay by card. A visit already paid (moved to another time) is simply confirmed.
+      await send(tx, notifier, env, ctx, 'PATIENT', ctx.payBy ? 'booking.pay_due' : 'booking.confirmed');
       await queueReminders(tx, notifier, env, ctx);
       break;
     case 'DECLINED':
@@ -104,6 +107,18 @@ export async function notifyBooking(tx: Tx, notifier: Notifier, env: Env, id: st
       await notifier.cancelRelated(tx, 'appointment', id, ['booking.reminder']);
       await send(tx, notifier, env, ctx, 'PATIENT', 'booking.rescheduled');
       await queueReminders(tx, notifier, env, ctx);
+      break;
+    case 'PAID':
+      await send(tx, notifier, env, ctx, 'PATIENT', 'booking.confirmed');
+      await send(tx, notifier, env, ctx, 'PROVIDER', 'booking.paid');
+      break;
+    case 'UNPAID':
+      await notifier.cancelRelated(tx, 'appointment', id, ['booking.reminder']);
+      await send(tx, notifier, env, ctx, 'PATIENT', 'booking.unpaid');
+      await send(tx, notifier, env, ctx, 'PROVIDER', 'booking.cancelled');
+      break;
+    case 'REFUNDED':
+      await send(tx, notifier, env, ctx, 'PATIENT', 'booking.refunded');
       break;
     case 'COMPLETED':
       await notifier.cancelRelated(tx, 'appointment', id, ['booking.reminder']);

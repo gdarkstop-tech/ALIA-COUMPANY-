@@ -38,6 +38,26 @@ export const TEMPLATES = {
     ar: { subject: `تم تأكيد موعدك — ${AR}`, body: `تم تأكيد موعدك مع {provider} ({type}) يوم {date} الساعة {time} بتوقيت القاهرة.\nرقم الحجز: {reference}.`, sms: `${AR}: تم تأكيد موعدك مع {provider} {date} {time}. رقم الحجز {reference}.` },
     en: { subject: `Your appointment is confirmed — ${EN}`, body: `Your appointment with {provider} ({type}) on {date} at {time} Cairo time is confirmed.\nBooking reference: {reference}.`, sms: `${EN}: appointment with {provider} confirmed for {date} {time}. Ref {reference}.` },
   },
+  'booking.pay_due': {
+    secret: false,
+    ar: { subject: `قُبل موعدك، والباقي هو الدفع — ${AR}`, body: `قبل {provider} موعدك ({type}) يوم {date} الساعة {time} بتوقيت القاهرة.\nادفع بالبطاقة من التطبيق قبل {payBy} ليثبت الموعد.\nرقم الحجز: {reference}.`, sms: `${AR}: قبل {provider} موعدك {date} {time}. ادفع بالبطاقة من التطبيق قبل {payBy}.` },
+    en: { subject: `Your appointment was accepted: please pay — ${EN}`, body: `{provider} accepted your appointment ({type}) on {date} at {time} Cairo time.\nPay by card in the app before {payBy} to keep it.\nBooking reference: {reference}.`, sms: `${EN}: {provider} accepted {date} {time}. Pay by card in the app before {payBy}.` },
+  },
+  'booking.paid': {
+    secret: false,
+    ar: { subject: `دُفع الموعد — ${AR}`, body: `دُفع بالبطاقة ثمن الموعد ({type}) يوم {date} الساعة {time}. رقم الحجز: {reference}.`, sms: `${AR}: دُفع الموعد {date} {time} (رقم {reference}).` },
+    en: { subject: `Appointment paid — ${EN}`, body: `The appointment ({type}) on {date} at {time} was paid by card. Booking reference: {reference}.`, sms: `${EN}: appointment {date} {time} paid (ref {reference}).` },
+  },
+  'booking.unpaid': {
+    secret: false,
+    ar: { subject: `أُلغي الموعد لعدم الدفع — ${AR}`, body: `لم يصل الدفع في الوقت المحدد، فأُلغي موعدك مع {provider} يوم {date} الساعة {time}. لم يُخصم أي مبلغ. يمكنك الحجز من جديد من التطبيق.\nرقم الحجز: {reference}.`, sms: `${AR}: أُلغي الموعد {reference} لأن الدفع لم يصل في وقته. يمكنك الحجز من جديد.` },
+    en: { subject: `Appointment cancelled: not paid in time — ${EN}`, body: `The payment did not arrive in time, so your appointment with {provider} on {date} at {time} was cancelled. Nothing was charged. You can book again in the app.\nBooking reference: {reference}.`, sms: `${EN}: appointment {reference} was cancelled because it was not paid in time. You can book again.` },
+  },
+  'booking.refunded': {
+    secret: false,
+    ar: { subject: `رددنا ثمن الموعد — ${AR}`, body: `رددنا المبلغ كاملاً إلى بطاقتك عن الموعد رقم {reference}. قد يظهر في حسابك بعد بضعة أيام عمل.`, sms: `${AR}: رددنا ثمن الموعد {reference} كاملاً إلى بطاقتك.` },
+    en: { subject: `Your visit was refunded — ${EN}`, body: `The full amount for appointment {reference} was sent back to your card. Banks can take a few working days to show it.`, sms: `${EN}: appointment {reference} was refunded in full to your card.` },
+  },
   'booking.awaiting': {
     secret: false,
     ar: { subject: `تم استلام طلب الحجز — ${AR}`, body: `أُرسل طلبك إلى {provider} ({type}) ليوم {date} الساعة {time}. سنبلغك عند الرد.\nرقم الحجز: {reference}.`, sms: `${AR}: أُرسل طلب الحجز إلى {provider} ({date} {time}). سنبلغك بالرد.` },

@@ -58,6 +58,22 @@ const homeVisit = (c: Client, patientId: string, serviceId: string, startsAt: st
 const notes = async (id: string) => (await owner.query('select purpose, channel, status, send_after, recipient_user_id from app.notifications where related_id = $1 order by created_at', [id])).rows;
 /** Moves a booking's time directly (simulates the clock passing). */
 const shiftTo = (id: string, startsAt: Date) => owner.query("update app.appointments set starts_at = $2, ends_at = $2::timestamptz + interval '30 minutes' where id = $1", [id, startsAt.toISOString()]);
+/** Pays an accepted visit with the demo's test card. */
+async function payVisit(c: Client, id: string, outcome = 'APPROVED') {
+  const start = await c.req({ method: 'POST', url: `/v1/appointments/${id}/pay` });
+  expect(start.status, JSON.stringify(start.json)).toBe(200);
+  expect(start.json).toMatchObject({ testCard: true, checkoutUrl: null, mode: 'TEST' });
+  expect((await c.req({ method: 'POST', url: `/v1/payments/test-card/${start.json.paymentId}`, body: { outcome } })).status).toBe(200);
+  return (await c.req({ method: 'GET', url: `/v1/appointments/${id}` })).json;
+}
+const accepted = async (c: Client, patientId: string, startsAt: string) => {
+  const r = await clinic(c, doctor2.userId, patientId, startsAt);
+  expect(r.status, JSON.stringify(r.json)).toBe(201);
+  const a = await doctor2.req({ method: 'POST', url: `/v1/appointments/${r.json.id}/respond`, body: { accept: true } });
+  expect(a.json.status, JSON.stringify(a.json)).toBe('CONFIRMED');
+  return r.json.id as string;
+};
+const freeTimes = async () => (await slots(patient, doctor2.userId, `kind=DOCTOR_CLINIC&offeringId=${offering[doctor2.userId]}&from=${new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10)}&days=14`)).slots.map((s) => s.startsAt);
 const selfProfile = (c: Client, name: string, sex = 'FEMALE') =>
   c.req({ method: 'POST', url: '/v1/patients', body: { displayName: name, dateOfBirth: '1980-01-01', sex, relationship: 'SELF', consentBasis: 'SELF', consentAttested: true, consentStatementVersion: 'v1' } });
 
@@ -221,7 +237,7 @@ describe('doctor booking lifecycle', () => {
     const r = await clinic(patient, doctor.userId, selfPatientId, start, { note: 'Follow-up for my knee' });
     expect(r.status, JSON.stringify(r.json)).toBe(201);
     id = r.json.id;
-    expect(r.json).toMatchObject({ status: 'REQUESTED', kind: 'DOCTOR_CLINIC', pricePiasters: 45000, paymentMethod: 'PAY_AT_VISIT', viewerRole: 'PATIENT', clinicAddressEn: '5 Makram Ebeid St, Nasr City' });
+    expect(r.json).toMatchObject({ status: 'REQUESTED', kind: 'DOCTOR_CLINIC', pricePiasters: 45000, payment: { method: 'CARD', status: 'UNPAID', paid: false, payBy: null }, can: { pay: false }, viewerRole: 'PATIENT', clinicAddressEn: '5 Makram Ebeid St, Nasr City' });
     expect(r.json.reference).toMatch(/^BK-[0-9A-F]{8}$/);
     const after = await slots(patient, doctor.userId, `kind=DOCTOR_CLINIC&offeringId=${offering[doctor.userId]}&days=7`);
     expect(after.slots.map((x) => x.startsAt)).not.toContain(start);
@@ -245,7 +261,7 @@ describe('doctor booking lifecycle', () => {
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     expect(r.json.status).toBe('CONFIRMED');
     const n = await notes(id);
-    expect(n.some((x) => x.purpose === 'booking.confirmed' && x.recipient_user_id === patient.userId)).toBe(true);
+    expect(n.some((x) => x.purpose === 'booking.pay_due' && x.recipient_user_id === patient.userId)).toBe(true);
     const reminders = n.filter((x) => x.purpose === 'booking.reminder');
     expect(reminders.length).toBeGreaterThanOrEqual(1);
     for (const rem of reminders) expect(new Date(rem.send_after).getTime()).toBeLessThan(new Date(start).getTime());
@@ -398,6 +414,7 @@ describe('nurse home visits', () => {
 
   it('on the day: start and complete; the visit counts; the patient is told', async () => {
     expect((await nurse.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body: { action: 'COMPLETE' } })).status).toBe(409); // not started yet
+    expect(await payVisit(patient, id)).toMatchObject({ status: 'CONFIRMED', payment: { paid: true, payBy: null } });
     await shiftTo(id, new Date(Date.now() - 5 * 60_000));
     expect((await nurse.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body: { action: 'START' } })).json.status).toBe('IN_PROGRESS');
     const before = (await owner.query('select completed_visits from app.provider_profiles where user_id = $1', [nurse.userId])).rows[0].completed_visits;
@@ -432,6 +449,76 @@ describe('nurse home visits', () => {
       expect((await patient.req({ method: 'POST', url: '/v1/appointments', body: { kind: 'NURSE_HOME_VISIT', patientId: selfPatientId, serviceId: woundCareId, startsAt: new Date().toISOString(), visit, contactPhone: '01012345678' } })).status).toBe(400);
     } finally {
       await nurse.req({ method: 'PATCH', url: '/v1/provider/me/availability', body: { availabilityStatus: 'SCHEDULED_ONLY' } });
+    }
+  });
+});
+
+describe('visits are paid by card, after the clinician accepts (ADR 0036)', () => {
+  it('nothing to pay before the clinician accepts; then one day to pay, and the doctor sees it was paid', async () => {
+    const r = await clinic(patient, doctor2.userId, selfPatientId, (await freeTimes())[0]!);
+    const id = r.json.id;
+    expect((await patient.req({ method: 'POST', url: `/v1/appointments/${id}/pay` })).json.error.code).toBe('VISIT_NOT_PAYABLE');
+    const a = (await doctor2.req({ method: 'POST', url: `/v1/appointments/${id}/respond`, body: { accept: true } })).json;
+    const hours = (new Date(a.payment.payBy).getTime() - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(23.9);
+    expect(hours).toBeLessThanOrEqual(24);
+    expect(a.can.pay).toBe(false); // the doctor does not pay
+    expect((await notes(id)).map((x) => x.purpose)).toContain('booking.pay_due');
+    // Only the person who booked can start it, and only they can settle it.
+    expect((await other.req({ method: 'POST', url: `/v1/appointments/${id}/pay` })).status).toBe(404);
+    expect((await doctor2.req({ method: 'POST', url: `/v1/appointments/${id}/pay` })).status).toBe(409);
+    const start = await patient.req({ method: 'POST', url: `/v1/appointments/${id}/pay` });
+    expect(start.json).toMatchObject({ amountPiasters: 45000, testCard: true });
+    expect((await other.req({ method: 'POST', url: `/v1/payments/test-card/${start.json.paymentId}`, body: { outcome: 'APPROVED' } })).status).toBe(404);
+    // Refused once, then accepted.
+    expect(await payVisit(patient, id, 'DECLINED')).toMatchObject({ payment: { status: 'FAILED', paid: false }, can: { pay: true } });
+    const paid = await payVisit(patient, id);
+    expect(paid).toMatchObject({ payment: { status: 'PAID', paid: true, payBy: null }, can: { pay: false } });
+    expect((await doctor2.req({ method: 'GET', url: `/v1/appointments/${id}` })).json.payment.paid).toBe(true);
+    expect((await notes(id)).map((x) => [x.purpose, x.recipient_user_id])).toEqual(expect.arrayContaining([['booking.confirmed', patient.userId], ['booking.paid', doctor2.userId]]));
+    expect((await patient.req({ method: 'POST', url: `/v1/appointments/${id}/pay` })).json.error.code).toBe('ALREADY_PAID');
+    // Cancelled: the whole amount goes back at once.
+    const off = await patient.req({ method: 'POST', url: `/v1/appointments/${id}/cancel`, body: {} });
+    expect(off.json).toMatchObject({ status: 'CANCELLED', payment: { status: 'REFUNDED' } });
+    expect((await owner.query('select status, amount_piasters from app.refunds where appointment_id = $1', [id])).rows).toEqual([{ status: 'SUCCEEDED', amount_piasters: 45000 }]);
+    expect((await notes(id)).map((x) => x.purpose)).toContain('booking.refunded');
+  });
+
+  it('not paid in time: the visit is cancelled, the time is free again, and nobody can start it before that', async () => {
+    const at = (await freeTimes())[0]!;
+    const id = await accepted(patient, selfPatientId, at);
+    await owner.query("update app.appointments set pay_by = now() - interval '1 minute' where id = $1", [id]);
+    expect((await patient.req({ method: 'POST', url: `/v1/appointments/${id}/pay` })).json.error.code).toBe('VISIT_NOT_PAYABLE');
+    await runAppointmentMaintenance(app);
+    expect((await patient.req({ method: 'GET', url: `/v1/appointments/${id}` })).json).toMatchObject({ status: 'CANCELLED', cancelledBy: 'SYSTEM', payment: { paid: false } });
+    expect((await notes(id)).map((x) => x.purpose)).toContain('booking.unpaid');
+    expect(await freeTimes()).toContain(at);
+    const second = await accepted(patient, selfPatientId, at);
+    await shiftTo(second, new Date(Date.now() - 5 * 60_000));
+    expect((await doctor2.req({ method: 'POST', url: `/v1/appointments/${second}/progress`, body: { action: 'COMPLETE' } })).json.error.code).toBe('VISIT_NOT_PAID');
+  });
+
+  it('a patient who did not come is refunded only when operations decide so', async () => {
+    const id = await accepted(patient, selfPatientId, (await freeTimes())[1]!);
+    await payVisit(patient, id);
+    await shiftTo(id, new Date(Date.now() - 3 * 3_600_000));
+    const gone = await doctor2.req({ method: 'POST', url: `/v1/appointments/${id}/progress`, body: { action: 'NO_SHOW', reason: 'Nobody came' } });
+    expect(gone.json).toMatchObject({ status: 'NO_SHOW', payment: { status: 'PAID' } });
+    await runAppointmentMaintenance(app);
+    expect((await owner.query('select 1 from app.refunds where appointment_id = $1', [id])).rowCount).toBe(0);
+    expect((await patient.req({ method: 'POST', url: `/v1/admin/ops/appointments/${id}/refund`, body: { reason: 'Please give it back' } })).status).toBe(403);
+    expect((await admin.req({ method: 'POST', url: `/v1/admin/ops/appointments/${id}/refund`, body: { reason: 'The clinic was closed that day' } })).json).toMatchObject({ payment: { status: 'REFUNDED' } });
+    expect((await admin.req({ method: 'POST', url: `/v1/admin/ops/appointments/${id}/refund`, body: { reason: 'The clinic was closed that day' } })).json.error.code).toBe('NOTHING_TO_REFUND');
+  });
+
+  it('without any way to take a card, nothing that costs money can be booked', async () => {
+    const real = app.services.env.DEMO_MODE;
+    app.services.env.DEMO_MODE = false;
+    try {
+      expect(await slots(patient, doctor2.userId, `kind=DOCTOR_CLINIC&offeringId=${offering[doctor2.userId]}`)).toMatchObject({ bookable: false, blockedReason: 'PAYMENT_NOT_CONFIGURED' });
+      expect((await patient.req({ method: 'POST', url: `/v1/payments/test-card/${crypto.randomUUID()}`, body: { outcome: 'APPROVED' } })).status).toBe(404);
+    } finally {
+      app.services.env.DEMO_MODE = real;
     }
   });
 });

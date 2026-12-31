@@ -39,6 +39,7 @@ import { inContext, requirePrincipal, requireRole, type Principal } from '../../
 import { parse } from '../../lib/validate';
 import { serviceToDto } from '../services/routes';
 import { bookingOptions } from '../appointments/routes';
+import { canTakeCards } from '../payments/service';
 
 const ACCEPTING: AvailabilityStatus[] = ['ACCEPTING_NEW_PATIENTS', 'LIMITED_AVAILABILITY', 'AVAILABLE_NOW', 'AVAILABLE_TODAY', 'SCHEDULED_ONLY'];
 
@@ -299,7 +300,7 @@ export async function providerRoutes(app: FastifyInstance) {
         .from(providerWorkingHours)
         .where(eq(providerWorkingHours.providerUserId, userId))
         .orderBy(asc(providerWorkingHours.weekday), asc(providerWorkingHours.startMinute));
-      const options = await bookingOptions(tx, userId);
+      const options = await bookingOptions(tx, userId, canTakeCards(app.services));
       return {
         ...toCard(row),
         subspecialty: row.p.subspecialty,

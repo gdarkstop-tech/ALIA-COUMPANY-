@@ -6,6 +6,7 @@ import {
   createAppointmentBody,
   doctorOfferingsBody,
   hasPermission,
+  PAID_STATUSES,
   homeCareRegionBody,
   REVIEW_WINDOW_DAYS,
   progressAppointmentBody,
@@ -27,6 +28,8 @@ import {
   type OpsIncident,
   type OpsSchedule,
   type OwnReview,
+  type PaymentStatus,
+  type StartPaymentResponse,
   type TimeOff,
 } from '@ghayarly/shared';
 import { sql } from 'drizzle-orm';
@@ -38,11 +41,12 @@ import { AppError, conflict, forbidden, fromPgError, notFound, unprocessable } f
 import { inContext, requirePermission, requirePrincipal, requireApprovedClinician, type Principal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
 import { normalizePhone } from '../../notifications/phone';
+import { canTakeCards, cardReady, refundVisits, SYSTEM, startCardPayment } from '../payments/service';
 import { notifyBooking } from './notify';
 
 /** Bookings (ADR 0021). Every rule is enforced by the database functions of migration 0031. */
 
-const CONFLICT_CODES = new Set(['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'INVALID_TRANSITION', 'REQUEST_EXPIRED', 'ALREADY_STARTED', 'RESCHEDULE_LIMIT']);
+const CONFLICT_CODES = new Set(['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'INVALID_TRANSITION', 'REQUEST_EXPIRED', 'ALREADY_STARTED', 'RESCHEDULE_LIMIT', 'VISIT_NOT_PAID', 'VISIT_NOT_PAYABLE', 'ALREADY_PAID', 'NOTHING_TO_REFUND']);
 const HOME_KINDS: readonly AppointmentKind[] = ['DOCTOR_HOME_VISIT', 'NURSE_HOME_VISIT'];
 
 /** Database refusals become stable API errors; slot races and stale actions are 409. */
@@ -94,6 +98,9 @@ type Row = {
   reschedule_count: number;
   created_at: string;
   completed_at: string | null;
+  payment_status: PaymentStatus;
+  pay_by: string | null;
+  paid_at: string | null;
   can_view_patient: boolean;
   review: OwnReview | null;
 };
@@ -105,7 +112,7 @@ const SELECT = sql`
          s.name_ar as service_name_ar, s.name_en as service_name_en,
          o.clinic_address_ar, o.clinic_address_en, a.price_piasters, a.visit_governorate, a.visit_city, a.visit_district, a.visit_address,
          a.contact_phone, a.patient_note, a.status_reason, a.failure_category, a.cancelled_by, a.reschedule_count, a.created_at::text,
-         a.completed_at::text, app.can_view_patient(a.patient_id) as can_view_patient,
+         a.completed_at::text, a.payment_status, a.pay_by::text, a.paid_at::text, app.can_view_patient(a.patient_id) as can_view_patient,
          case when a.status = 'COMPLETED' then (select json_build_object('rating', m.rating, 'comment', m.comment, 'status', m.status, 'createdAt', m.created_at) from app.my_review(a.id) m) end as review
   from app.appointments a
   left join app.provider_profiles p on p.user_id = a.provider_user_id
@@ -138,7 +145,7 @@ function toDto(r: Row, viewer: Principal): Appointment {
     clinicAddressEn: r.kind === 'DOCTOR_CLINIC' ? r.clinic_address_en : null,
     pricePiasters: r.price_piasters,
     currency: 'EGP',
-    paymentMethod: 'PAY_AT_VISIT',
+    payment: { method: 'CARD', status: r.payment_status, paid: PAID_STATUSES.includes(r.payment_status), payBy: iso(r.pay_by), paidAt: iso(r.paid_at) },
     visit:
       home && r.visit_governorate
         ? { governorate: r.visit_governorate, city: r.visit_city ?? '', district: showAddress ? r.visit_district : null, address: showAddress ? r.visit_address : null, contactPhone: showAddress ? r.contact_phone : null }
@@ -150,6 +157,14 @@ function toDto(r: Row, viewer: Principal): Appointment {
     rescheduleCount: r.reschedule_count,
     viewerRole: role,
     can: {
+      pay:
+        r.booked_by_user_id === viewer.userId &&
+        r.status === 'CONFIRMED' &&
+        r.price_piasters > 0 &&
+        !PAID_STATUSES.includes(r.payment_status) &&
+        r.payment_status !== 'AUTHORIZED' &&
+        start > now &&
+        (!r.pay_by || new Date(r.pay_by).getTime() > now),
       cancel: open && (role === 'ADMIN' || start > now),
       reschedule: open && role !== 'ADMIN' && start > now && r.reschedule_count < 3,
       respond: role === 'PROVIDER' && r.status === 'REQUESTED' && new Date(r.respond_by).getTime() > now && start > now,
@@ -202,16 +217,17 @@ const FLAG_FOR: Record<AppointmentKind, string | null> = {
   DOCTOR_ONLINE: null,
 };
 
-export async function bookingOptions(tx: Tx, providerUserId: string): Promise<BookingOption[]> {
+/** `cards`: whether a card can be taken now. Visits are paid by card only, so without it nothing that costs money can be booked. */
+export async function bookingOptions(tx: Tx, providerUserId: string, cards: boolean): Promise<BookingOption[]> {
   const flags = new Map(
     (await tx.execute<{ key: string; enabled: boolean }>(sql`select key, enabled from app.feature_flags where key in ('care.clinic_booking', 'care.home_visit_booking')`)).rows.map((f) => [f.key, f.enabled]),
   );
   const block = (await tx.execute<{ b: string | null }>(sql`select app.provider_booking_block(${providerUserId}) as b`)).rows[0]?.b as BookingBlock | null;
-  const blockedFor = (kind: AppointmentKind): BookingBlock | null => {
+  const blockedFor = (kind: AppointmentKind, price: number): BookingBlock | null => {
     if (kind === 'DOCTOR_ONLINE') return 'VIDEO_NOT_CONFIGURED';
     const flag = FLAG_FOR[kind];
     if (flag && !flags.get(flag)) return 'FEATURE_DISABLED';
-    return block;
+    return block ?? (price > 0 && !cards ? 'PAYMENT_NOT_CONFIGURED' : null);
   };
   const offerings = await tx.execute<{ id: string; kind: AppointmentKind; duration_minutes: number; price_piasters: number; clinic_address_ar: string | null; clinic_address_en: string | null }>(
     sql`select id, kind, duration_minutes, price_piasters, clinic_address_ar, clinic_address_en from app.doctor_offerings where provider_user_id = ${providerUserId} and active order by kind`,
@@ -223,26 +239,34 @@ export async function bookingOptions(tx: Tx, providerUserId: string): Promise<Bo
         where ps.provider_user_id = ${providerUserId} and s.active order by s.sort_order`,
   );
   const out: BookingOption[] = offerings.rows.map((o) => {
-    const b = blockedFor(o.kind);
+    const b = blockedFor(o.kind, o.price_piasters);
     return { kind: o.kind, offeringId: o.id, serviceId: null, nameAr: null, nameEn: null, durationMinutes: o.duration_minutes, pricePiasters: o.price_piasters, clinicAddressAr: o.clinic_address_ar, clinicAddressEn: o.clinic_address_en, requiresClinicalAuthorization: false, bookable: !b, blockedReason: b };
   });
   for (const s of services.rows) {
-    const b = blockedFor('NURSE_HOME_VISIT');
+    const b = blockedFor('NURSE_HOME_VISIT', s.base_price_piasters);
     out.push({ kind: 'NURSE_HOME_VISIT', offeringId: null, serviceId: s.id, nameAr: s.name_ar, nameEn: s.name_en, durationMinutes: s.duration_minutes, pricePiasters: s.base_price_piasters, clinicAddressAr: null, clinicAddressEn: null, requiresClinicalAuthorization: s.requires_clinical_authorization, bookable: !b, blockedReason: b });
   }
   return out;
 }
 
 // ---------------------------------------------------------------- worker
-/** Expires unanswered requests and tells the patient (system context). Returns how many expired. */
+/** Closes unanswered requests and accepted visits that were not paid in time, and sends back the money of paid visits that are off. Returns how many requests expired. */
 export async function runAppointmentMaintenance(app: FastifyInstance): Promise<number> {
   const { db: database, env, notifier } = app.services;
-  return withContext(database, { userId: null, demoMode: env.DEMO_MODE }, async (tx) => {
+  const expired = await withContext(database, { userId: null, demoMode: env.DEMO_MODE }, async (tx) => {
     const ids = (await tx.execute<{ id: string }>(sql`select app.appointments_expire() as id`)).rows.map((r) => r.id);
     for (const id of ids) await notifyBooking(tx, notifier, env, id, 'EXPIRED');
     return ids.length;
   });
+  await withContext(database, SYSTEM, async (tx) => {
+    for (const { id } of (await tx.execute<{ id: string }>(sql`select app.visits_cancel_unpaid() as id`)).rows) await notifyBooking(tx, notifier, env, id, 'UNPAID');
+  });
+  await refundVisits(app);
+  return expired;
 }
+
+/** After something was called off: a refund need not wait for the worker's next round. If this fails, the worker does it. */
+const refundSoon = (app: FastifyInstance) => refundVisits(app).catch((err) => app.log.warn({ err: (err as Error).message }, 'visit refund failed'));
 
 export function startAppointmentWorker(app: FastifyInstance) {
   let running = false;
@@ -272,7 +296,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
     const { userId } = parse(z.object({ userId: z.string().min(1).max(64) }), request.params);
     const q = parse(availabilityQuery, request.query);
     return inContext(request, principal, async (tx) => {
-      const options = await bookingOptions(tx, userId);
+      const options = await bookingOptions(tx, userId, canTakeCards(app.services));
       const opt = options.find((o) => o.kind === q.kind && (q.kind === 'NURSE_HOME_VISIT' ? o.serviceId === q.serviceId : o.offeringId === q.offeringId));
       if (!opt) throw notFound('Booking option');
       const base = { timeZone: 'Africa/Cairo' as const, durationMinutes: opt.durationMinutes, pricePiasters: opt.pricePiasters };
@@ -291,7 +315,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
     const { userId } = parse(z.object({ userId: z.string().min(1).max(64) }), request.params);
     const q = parse(availabilityQuery.pick({ kind: true, offeringId: true, serviceId: true }), request.query);
     return inContext(request, principal, async (tx) => {
-      const opt = (await bookingOptions(tx, userId)).find((o) => o.kind === q.kind && (q.kind === 'NURSE_HOME_VISIT' ? o.serviceId === q.serviceId : o.offeringId === q.offeringId));
+      const opt = (await bookingOptions(tx, userId, canTakeCards(app.services))).find((o) => o.kind === q.kind && (q.kind === 'NURSE_HOME_VISIT' ? o.serviceId === q.serviceId : o.offeringId === q.offeringId));
       if (!opt) throw notFound('Booking option');
       if (!opt.bookable) return { timeZone: 'Africa/Cairo', bookable: false, blockedReason: opt.blockedReason, days: [] };
       const r = await tx.execute<{ day: string; state: BookingDay['state']; free: number }>(sql`select day::text, state, free from app.provider_days(${userId}, ${opt.durationMinutes}, ${todayInCairo()}::date, ${BOOKING_DAYS_AHEAD})`);
@@ -319,7 +343,9 @@ export async function appointmentRoutes(app: FastifyInstance) {
             ${home ? (body.visit!.district ?? null) : null}, ${home ? body.visit!.address : null}, ${phone}, ${body.note ?? null}, ${body.clinicalAuthorizationAttested ?? false}) as id`)
       ).rows[0]!.id;
       await notifyBooking(tx, notifier, env, id, 'REQUESTED');
-      return loadOne(tx, id, principal, true);
+      const made = await loadOne(tx, id, principal, true);
+      if (made.pricePiasters > 0) cardReady(app.services);
+      return made;
     });
     return reply.status(201).send(appt);
   });
@@ -352,12 +378,34 @@ export async function appointmentRoutes(app: FastifyInstance) {
     const principal = await requirePrincipal(request);
     const { id } = parse(idParam, request.params);
     const { reason } = parse(cancelAppointmentBody, request.body ?? {});
-    return act(request, principal, async (tx) => {
+    const done = await act(request, principal, async (tx) => {
       const before = await loadOne(tx, id, principal);
       if (before.viewerRole === 'ADMIN') throw notFound('Appointment'); // staff cancel through the operations endpoint
       await tx.execute(sql`select app.appointment_cancel(${id}::uuid, ${reason ?? null})`);
       await notifyBooking(tx, notifier, env, id, 'CANCELLED');
       return loadOne(tx, id, principal, true);
+    });
+    if (!done.payment.paid) return done;
+    await refundSoon(app);
+    return inContext(request, principal, (tx) => loadOne(tx, id, principal, true));
+  });
+
+  /** The card payment of an accepted visit (Paymob's page, or the test card of the demo). */
+  app.post('/appointments/:id/pay', writeLimit, async (request): Promise<StartPaymentResponse> => {
+    const principal = await requirePrincipal(request);
+    const { id } = parse(idParam, request.params);
+    cardReady(app.services);
+    const a = await inContext(request, principal, (tx) => loadOne(tx, id, principal));
+    if (!a.can.pay) throw new AppError(409, a.payment.paid ? 'ALREADY_PAID' : 'VISIT_NOT_PAYABLE', 'This visit cannot be paid now');
+    return startCardPayment(app.services, principal.user.email, {
+      reference: a.reference,
+      // Never says what the visit is about.
+      label: `Visit ${a.reference}`,
+      amountPiasters: a.pricePiasters,
+      payer: { name: principal.user.name, phone: a.visit?.contactPhone ?? 'NA', city: a.visit?.city ?? 'NA' },
+      expiresAt: new Date(a.payment.payBy ?? a.startsAt),
+      open: (how) => act(request, principal, async (tx) =>
+        (await tx.execute<{ id: string }>(sql`select app.visit_payment_open(${id}::uuid, ${how.mode}, ${how.intentionId}, ${how.providerOrderId}, ${how.provider}) as id`)).rows[0]!.id),
     });
   });
 
@@ -382,6 +430,9 @@ export async function appointmentRoutes(app: FastifyInstance) {
       const status = (await tx.execute<{ s: AppointmentStatus }>(sql`select app.appointment_respond(${id}::uuid, ${body.accept}, ${body.reason ?? null}) as s`)).rows[0]!.s;
       await notifyBooking(tx, notifier, env, id, status === 'CONFIRMED' ? 'CONFIRMED' : 'DECLINED');
       return loadOne(tx, id, principal, true);
+    }).then(async (a) => {
+      if (!body.accept && a.payment.paid) await refundSoon(app);
+      return a;
     });
   });
 
@@ -547,9 +598,9 @@ export async function appointmentRoutes(app: FastifyInstance) {
       if (q.providerUserId) where.push(sql`a.provider_user_id = ${q.providerUserId}`);
       if (q.from) where.push(sql`a.starts_at >= ${q.from}::timestamptz`);
       if (q.to) where.push(sql`a.starts_at < ${q.to}::timestamptz`);
-      const rows = await tx.execute<{ id: string; reference: string; kind: AppointmentKind; status: AppointmentStatus; starts_at: string; provider_name: string; provider_user_id: string; patient_name: string; governorate: string | null; price_piasters: number; failure_category: OpsAppointment['failureCategory']; cancelled_by: string | null; created_at: string }>(sql`
+      const rows = await tx.execute<{ id: string; reference: string; kind: AppointmentKind; status: AppointmentStatus; starts_at: string; provider_name: string; provider_user_id: string; patient_name: string; governorate: string | null; price_piasters: number; payment_status: PaymentStatus; failure_category: OpsAppointment['failureCategory']; cancelled_by: string | null; created_at: string }>(sql`
         select a.id, a.reference, a.kind, a.status, a.starts_at::text, a.provider_name_en as provider_name, a.provider_user_id, a.patient_display_name as patient_name,
-               coalesce(a.visit_governorate, p.governorate)::text as governorate, a.price_piasters, a.failure_category, a.cancelled_by, a.created_at::text
+               coalesce(a.visit_governorate, p.governorate)::text as governorate, a.price_piasters, a.payment_status, a.failure_category, a.cancelled_by, a.created_at::text
         from app.appointments a left join app.provider_profiles p on p.user_id = a.provider_user_id
         where ${sql.join(where, sql` and `)} order by a.starts_at desc limit ${q.limit}`);
       const counts = await tx.execute<{ status: string; n: number }>(sql`select status::text, count(*)::int as n from app.appointments where starts_at > now() - interval '30 days' group by 1`);
@@ -567,6 +618,7 @@ export async function appointmentRoutes(app: FastifyInstance) {
             patientDisplayName: r.patient_name,
             governorate: r.governorate,
             pricePiasters: r.price_piasters,
+            paymentStatus: r.payment_status,
             failureCategory: r.failure_category,
             cancelledBy: r.cancelled_by,
             createdAt: iso(r.created_at)!,
@@ -580,12 +632,27 @@ export async function appointmentRoutes(app: FastifyInstance) {
     const principal = await requirePermission(request, 'ops.manage');
     const { id } = parse(idParam, request.params);
     const { reason } = parse(z.object({ reason: z.string().trim().min(3).max(500) }).strict(), request.body);
-    return act(request, principal, async (tx) => {
+    const done = await act(request, principal, async (tx) => {
       const role = (await tx.execute<{ r: string }>(sql`select app.appointment_cancel(${id}::uuid, ${reason}) as r`)).rows[0]!.r;
       if (role !== 'ADMIN') throw forbidden('NOT_AS_STAFF', 'You are a party to this booking; cancel it from the app');
       await notifyBooking(tx, notifier, env, id, 'CANCELLED');
       return loadOne(tx, id, principal, true);
     });
+    if (done.payment.paid) await refundSoon(app);
+    return done;
+  });
+
+  /** Gives the money of a paid visit back: a no-show or a failed visit where operations decide so. */
+  app.post('/admin/ops/appointments/:id/refund', async (request) => {
+    const principal = await requirePermission(request, 'payments.refund');
+    const { id } = parse(idParam, request.params);
+    const { reason } = parse(z.object({ reason: z.string().trim().min(5).max(500) }).strict(), request.body);
+    await act(request, principal, async (tx) => {
+      const refundId = (await tx.execute<{ id: string }>(sql`select app.visit_refund_by_staff(${id}::uuid, ${reason}) as id`)).rows[0]!.id;
+      await audit(tx, { actorUserId: principal.userId, action: 'visit.refund_requested', entityType: 'appointment', entityId: id, requestId: request.id, metadata: { refundId, reason } });
+    });
+    await refundSoon(app);
+    return inContext(request, principal, (tx) => loadOne(tx, id, principal, true));
   });
 
   app.get('/admin/ops/home-care-regions', async (request) => {

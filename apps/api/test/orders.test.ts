@@ -6,7 +6,8 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env';
 import { paymobHmac, paymobHmacString, PaymobGateway } from '../src/integrations/payments';
-import { reconcilePayments, runOrderMaintenance } from '../src/modules/orders/routes';
+import { runOrderMaintenance } from '../src/modules/orders/routes';
+import { reconcilePayments } from '../src/modules/payments/service';
 import { buildServer } from '../src/server';
 import { grantRole, ownerPool, signUp, type Client } from './helpers';
 
@@ -440,6 +441,49 @@ describe('commerce operations', () => {
     const preview = await customer.req({ method: 'POST', url: '/v1/store/checkout/preview', body: { governorate: 'GIZA' } });
     expect(preview.json.deliveryFeePiasters).toBe(6000);
     await commerce.req({ method: 'PUT', url: '/v1/admin/ops/delivery-zones/GIZA', body: { active: false, feePiasters: null } });
+  });
+
+  it('the test card of the demo: test products only, never next to a configured gateway', async () => {
+    // Paymob is configured on this server, so the test card does not exist here.
+    expect((await customer.req({ method: 'POST', url: `/v1/payments/test-card/${randomUUID()}`, body: { outcome: 'APPROVED' } })).status).toBe(404);
+    const plain = await buildServer(loadEnv({ ...process.env }));
+    await plain.ready();
+    try {
+      const c = await signUp(plain, { role: 'PATIENT', name: 'Test Card Customer' });
+      const zones = (await c.req({ method: 'GET', url: '/v1/store/delivery-zones' })).json;
+      expect(zones).toEqual([expect.objectContaining({ governorate: 'CAIRO', feePiasters: 5000 })]);
+      // A real product: the order can be placed, the test card is refused by the database.
+      await owner.query('delete from app.cart_items where user_id = $1', [c.userId]);
+      await c.req({ method: 'POST', url: '/v1/store/cart/items', body: { variantId, quantity: 1 } });
+      expect((await c.req({ method: 'POST', url: '/v1/store/checkout/preview', body: { governorate: 'CAIRO' } })).json.payment).toMatchObject({ status: 'NOT_CONFIGURED', simulated: true, testCard: true, canPlaceOrder: true });
+      const real = await place(c);
+      expect((await c.req({ method: 'POST', url: `/v1/store/orders/${real.json.id}/pay` })).json.error.code).toBe('TEST_CARD_NOT_ALLOWED');
+      // A demo product: refused once, then approved, then it travels by itself.
+      const product = (await owner.query("insert into app.products (slug, name_ar, name_en, summary_ar, summary_en, description_ar, description_en, usage_ar, usage_en, is_demo, publication_status, content_status) values ('demo-test-card', 'تجريبي', 'Demo', 's', 's', 'd', 'd', 'u', 'u', true, 'PUBLISHED', 'PENDING_APPROVAL') returning id")).rows[0].id;
+      const demoVariant = (await owner.query("insert into app.product_variants (product_id, sku, label_ar, label_en, price_piasters, stock_quantity) values ($1, 'DEMO-CARD-1', 'علبة', 'Box', 49500, 5) returning id", [product])).rows[0].id;
+      await c.req({ method: 'POST', url: '/v1/store/cart/items', body: { variantId: demoVariant, quantity: 1 } });
+      const o = await place(c);
+      expect(o.json, JSON.stringify(o.json)).toMatchObject({ isDemo: true, totalPiasters: 54500 });
+      const start = async () => (await c.req({ method: 'POST', url: `/v1/store/orders/${o.json.id}/pay` })).json;
+      const settle = (id: string, outcome: string) => c.req({ method: 'POST', url: `/v1/payments/test-card/${id}`, body: { outcome } });
+      const read = async () => (await c.req({ method: 'GET', url: `/v1/store/orders/${o.json.id}` })).json;
+      expect((await settle((await start()).paymentId, 'DECLINED')).status).toBe(200);
+      expect(await read()).toMatchObject({ status: 'PENDING_PAYMENT', paymentStatus: 'FAILED', paid: false });
+      const second = await start();
+      expect(second).toMatchObject({ mode: 'TEST', testCard: true, checkoutUrl: null, amountPiasters: 54500 });
+      expect((await settle(second.paymentId, 'APPROVED')).status).toBe(200);
+      expect((await settle(second.paymentId, 'APPROVED')).json.error.code).toBe('ALREADY_PAID');
+      expect(await read()).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID', paid: true, payments: [{ provider: 'DEMO', mode: 'TEST', status: 'FAILED' }, { provider: 'DEMO', mode: 'TEST', status: 'PAID' }] });
+      await owner.query("update app.orders set paid_at = now() - interval '20 seconds' where id = $1", [o.json.id]);
+      expect((await read()).status).toBe('SHIPPED');
+      await owner.query("update app.orders set paid_at = now() - interval '5 minutes' where id = $1", [o.json.id]);
+      const there = await read();
+      expect(there.status).toBe('DELIVERED');
+      expect(there.events.map((e: { event: string }) => e.event)).toEqual(expect.arrayContaining(['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED']));
+      expect(await reconcilePayments(plain)).toMatchObject({ checked: 0, inquiry: 'NOT_CONFIGURED' });
+    } finally {
+      await plain.close();
+    }
   });
 
   it('the payment gateway refuses to start a checkout when not configured', async () => {

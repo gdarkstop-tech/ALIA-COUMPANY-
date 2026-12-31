@@ -77,6 +77,7 @@ test.describe('Flow I — appointments and home visits', () => {
     await expect(byId(page, 'appointment-screen')).toBeVisible();
     // A request is never shown as a confirmed appointment.
     await expect(byId(page, 'appointment-status')).not.toContainText('Confirmed');
+    await expect(byId(page, 'appointment-pay')).toBeHidden();
     await shot(page, 'I02-requested');
     const id = appointmentId(page);
 
@@ -85,11 +86,24 @@ test.describe('Flow I — appointments and home visits', () => {
     await expect(byId(clinician, 'clinician-dashboard')).toBeVisible();
     await clinician.goto(`/clinician/appointment/${id}`);
     await byId(clinician, 'appointment-accept').click();
-    await expect(byId(clinician, 'appointment-status')).toContainText('Confirmed');
+    // Accepted is not yet confirmed: the payment is still missing.
+    await expect(byId(clinician, 'appointment-status')).toHaveText('Accepted, not paid yet');
     await shot(clinician, 'I03-doctor-accepted');
 
     await page.reload();
-    await expect(byId(page, 'appointment-status')).toContainText('Confirmed');
+    await expect(byId(page, 'appointment-status')).toHaveText('Accepted, not paid yet');
+    // Card only, and only after the doctor accepted (ADR 0036). Until then the doctor sees that it is not paid.
+    await expect(byId(clinician, 'appointment-pay-notice')).toContainText('Waiting for the card payment');
+    await expect(byId(page, 'appointment-pay-notice')).toBeVisible();
+    await byId(page, 'appointment-pay').click();
+    await byId(page, 'test-card-pay').click();
+    await expect(byId(page, 'appointment-pay-notice')).toHaveCount(0);
+    await expect(byId(page, 'appointment-status')).toHaveText('Confirmed');
+    await expect(page.getByText('Paid by card').filter({ visible: true }).first()).toBeVisible();
+    await shot(page, 'I03-paid');
+    await clinician.reload();
+    await expect(byId(clinician, 'appointment-status')).toContainText('Confirmed');
+    await expect(byId(clinician, 'appointment-pay-notice')).toHaveCount(0);
     await byId(page, 'appointment-cancel').click();
     await byId(page, 'appointment-sheet-confirm').click();
     await expect(byId(page, 'appointment-status')).toContainText('Cancelled');
@@ -97,6 +111,11 @@ test.describe('Flow I — appointments and home visits', () => {
     await expect(byId(clinician, 'appointment-status')).toContainText('Cancelled');
     await expect(byId(clinician, 'appointment-accept')).toBeHidden();
     await clinician.close();
+    // Cancelled after paying: the whole amount goes back by itself.
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByText('The full amount was sent back to the card').filter({ visible: true }).first()).toBeVisible({ timeout: 4000 });
+    }).toPass({ timeout: 90_000 });
   });
 
   test('I2 — a nurse home visit: address and area checked, the nurse may decline with a reason', async ({ page, browser }) => {

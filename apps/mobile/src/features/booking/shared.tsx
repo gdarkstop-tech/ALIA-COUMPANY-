@@ -60,13 +60,18 @@ export const STATUS_TONE: Record<AppointmentStatus, Tone> = {
   VISIT_FAILED: 'danger',
 };
 
-const BOOKING_ERRORS = new Set(['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'AREA_NOT_SERVED', 'OUTSIDE_PROVIDER_AREA', 'CLINICAL_AUTHORIZATION_REQUIRED', 'INVALID_PHONE', 'FEATURE_DISABLED', 'BOOKING_RESTRICTED']);
+const BOOKING_ERRORS = new Set(['SLOT_TAKEN', 'SLOT_NOT_AVAILABLE', 'AREA_NOT_SERVED', 'OUTSIDE_PROVIDER_AREA', 'CLINICAL_AUTHORIZATION_REQUIRED', 'INVALID_PHONE', 'FEATURE_DISABLED', 'BOOKING_RESTRICTED', 'VISIT_NOT_PAID', 'VISIT_NOT_PAYABLE', 'ALREADY_PAID', 'PAYMENT_NOT_CONFIGURED', 'PAYMENT_PROVIDER_UNAVAILABLE']);
 
 /** Booking refusals come back as stable codes; show the specific reason when we have one. */
 export function bookingErrorKey(err: unknown): TranslationKey {
   if (err instanceof ApiError && BOOKING_ERRORS.has(err.code)) return `booking.err_${err.code}` as TranslationKey;
   return errorKey(err);
 }
+
+/** Accepted, and the card payment has not arrived yet. */
+export const awaitsCard = (a: Appointment) => a.status === 'CONFIRMED' && a.pricePiasters > 0 && !a.payment.paid;
+
+const MONEY_EVENTS = new Set(['PAID', 'PAYMENT_FAILED', 'UNPAID', 'REFUND_REQUESTED', 'REFUNDED', 'REFUND_FAILED']);
 
 /** One booking in a list of hairline rows (`Rows`): when, who, what. */
 export function AppointmentRow({ a, onPress, testID }: { a: Appointment; onPress: () => void; testID?: string }) {
@@ -87,7 +92,7 @@ export function AppointmentRow({ a, onPress, testID }: { a: Appointment; onPress
         <Text variant="body" weight="semibold" numberOfLines={1}>{name}</Text>
         <Text variant="footnote" color="textTertiary" numberOfLines={1}>{title(a)}</Text>
       </View>
-      {a.status === 'CONFIRMED' ? null : <Badge label={t(`booking.status_${a.status}`)} tone={STATUS_TONE[a.status]} />}
+      {a.status === 'CONFIRMED' ? awaitsCard(a) ? <Badge label={t(a.viewerRole === 'PROVIDER' ? 'booking.awaitsCard' : 'booking.payToKeep')} tone="warning" /> : null : <Badge label={t(`booking.status_${a.status}`)} tone={STATUS_TONE[a.status]} />}
       <Icon name="chevron-right" size={18} color="textTertiary" />
     </PressableScale>
   );
@@ -99,7 +104,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
     ['calendar', t('booking.when'), `${cairoDay(a.startsAt, locale)} · ${cairoTime(a.startsAt, locale)}`],
     ['stethoscope', t('booking.chooseType'), t(`booking.kind_${a.kind}`) + (a.service ? ` · ${locale === 'ar' ? a.service.nameAr : a.service.nameEn}` : '')],
     ['user', t(a.viewerRole === 'PROVIDER' ? 'booking.patient' : 'booking.whoFor'), a.patient.displayName],
-    ['credit-card', t('booking.price'), money(a.pricePiasters, locale)],
+    ['credit-card', t('booking.price'), [money(a.pricePiasters, locale), a.pricePiasters > 0 && (a.payment.paid || a.status === 'CONFIRMED') ? t(`orders.pay_${a.payment.status}`) : null].filter(Boolean).join(' · ')],
     ['hash', t('booking.reference'), ltr(a.reference)],
   ];
   const clinic = locale === 'ar' ? (a.clinicAddressAr ?? a.clinicAddressEn) : (a.clinicAddressEn ?? a.clinicAddressAr);
@@ -122,7 +127,7 @@ export function AppointmentFacts({ a }: { a: Appointment }) {
           </View>
         ))}
         {a.visit && !a.visit.address && a.viewerRole === 'PROVIDER' ? <Text variant="footnote" color="textSecondary">{t('booking.addressAfterAccept')}</Text> : null}
-        <Text variant="footnote" color="textSecondary">{t('booking.payAtVisit')}</Text>
+        {a.status === 'REQUESTED' && a.pricePiasters > 0 && !a.payment.paid ? <Text variant="footnote" color="textSecondary">{t(a.viewerRole === 'PROVIDER' ? 'booking.payByCardProvider' : 'booking.payByCard')}</Text> : null}
       </View>
     </View>
   );
@@ -137,7 +142,7 @@ export function AppointmentHistory({ a }: { a: Appointment }) {
           <View key={`${e.at}-${i}`} style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Text variant="footnote" color="textTertiary" style={{ minWidth: 92 }}>{`${cairoShortDay(e.at, locale)} ${cairoTime(e.at, locale)}`}</Text>
             <View style={{ flex: 1 }}>
-              <Text variant="footnote" weight="medium">{`${t(`booking.status_${e.toStatus}`)} · ${t(`booking.by_${e.actorRole}`)}`}</Text>
+              <Text variant="footnote" weight="medium">{MONEY_EVENTS.has(e.event) ? t(`booking.ev_${e.event}` as TranslationKey) : `${t(`booking.status_${e.toStatus}`)} · ${t(`booking.by_${e.actorRole}`)}`}</Text>
               {e.newStartsAt && e.event === 'RESCHEDULED' ? <Text variant="caption" color="textSecondary">{`${cairoDay(e.newStartsAt, locale)} ${cairoTime(e.newStartsAt, locale)}`}</Text> : null}
               {e.note ? <Text variant="caption" color="textSecondary">{e.note}</Text> : null}
             </View>

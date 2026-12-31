@@ -336,6 +336,8 @@ The Plans screen tags each `REAL_WORLD` item "Real-world benefit" (Arabic: "مي
 
 ## 7. Feature flag, Paymob and what users see today
 
+> **Changed on 2026-12-31 ([ADR 0036](../adr/0036-card-only.md)).** Rows 7.3, 7.4 and 7.6 below describe October. The Paymob gateway now exists in code (ADR 0022) and is still `NOT_CONFIGURED`, because there is no merchant account. Orders and visits are paid by card only; there is no cash. Without Paymob keys only the labelled test card of the demo works (provider `DEMO`, mode `TEST`), and only for demo products and demo visits. No real payment has been made, and no Paymob sandbox test has been run.
+
 | # | Item | State | Status | Verified |
 |---|---|---|---|---|
 | 7.1 | `billing.store_subscriptions` | Seeded **OFF** in `0006_compliance_foundation.sql`, risk `MEDIUM`, no regulatory evidence reference required. An ADMIN toggles it on the admin console Feature flags page (`apps/admin/src/app/features/page.tsx`, `PATCH /admin/features/:key`). Two-step verification is required for this when `MFA_ENFORCEMENT=required`. Turning it on applies to every user of that backend. App Review does **not** need it on (5.2.7). The trigger `feature_flags_billing_guard` blocks enabling it while Silver's family limit is `NULL`. | `CODE_READY` | verified by automated test (`apps/api/test/compliance.test.ts`, "exposes every regulated feature as OFF by default"; `billing.test.ts`, the guard) |

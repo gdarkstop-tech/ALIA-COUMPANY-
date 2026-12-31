@@ -6,6 +6,8 @@ export const ORDER_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'SH
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_STATUSES = ['UNPAID', 'PENDING', 'AUTHORIZED', 'PAID', 'SETTLED', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED', 'VOIDED'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+/** DEMO is the test card of the demo: always in test mode, never real money (ADR 0036). */
+export type PaymentProvider = 'PAYMOB' | 'DEMO';
 /** The only statuses in which an order may be described as paid. */
 export const PAID_STATUSES: readonly PaymentStatus[] = ['PAID', 'SETTLED', 'PARTIALLY_REFUNDED', 'REFUNDED'];
 
@@ -31,7 +33,7 @@ export type PlaceOrderBody = z.infer<typeof placeOrderBody>;
 
 export type OrderLine = { id: string; variantId: string | null; bundleId: string | null; sku: string | null; nameAr: string; nameEn: string; labelAr: string; labelEn: string; unitPricePiasters: number; quantity: number; lineTotalPiasters: number };
 export type OrderEvent = { event: string; actorRole: 'CUSTOMER' | 'STAFF' | 'SYSTEM' | 'PAYMENT_PROVIDER'; status: OrderStatus; paymentStatus: PaymentStatus; note: string | null; at: string };
-export type OrderPayment = { id: string; provider: 'PAYMOB'; mode: 'TEST' | 'LIVE'; status: PaymentStatus; amountPiasters: number; refundedPiasters: number; transactionId: string | null; createdAt: string; settledAt: string | null };
+export type OrderPayment = { id: string; provider: PaymentProvider; mode: 'TEST' | 'LIVE'; status: PaymentStatus; amountPiasters: number; refundedPiasters: number; transactionId: string | null; createdAt: string; settledAt: string | null };
 export type OrderRefund = { id: string; amountPiasters: number; reason: string; restock: boolean; status: 'REQUESTED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; failureCode: string | null; createdAt: string };
 
 export type Order = {
@@ -61,7 +63,10 @@ export type Order = {
   createdAt: string;
 };
 
-export type StartPaymentResponse = { orderId: string; paymentId: string; checkoutUrl: string; mode: 'TEST' | 'LIVE' };
+/** Paymob: open `checkoutUrl`. Test card: there is no page to open; the app shows the card and sends the outcome. */
+export type StartPaymentResponse = { paymentId: string; checkoutUrl: string | null; mode: 'TEST' | 'LIVE'; testCard: boolean; amountPiasters: number };
+export const testCardBody = z.object({ outcome: z.enum(['APPROVED', 'DECLINED']) }).strict();
+export type TestCardOutcome = z.infer<typeof testCardBody>['outcome'];
 
 export const fulfilOrderBody = z.object({ action: z.enum(['PROCESS', 'SHIP', 'DELIVER']), trackingReference: z.string().trim().max(80).optional() }).strict();
 export const staffCancelOrderBody = z.object({ reason: z.string().trim().min(5).max(500) }).strict();
@@ -92,8 +97,11 @@ export type OpsOrder = {
 };
 export type OpsPayment = {
   id: string;
-  orderId: string;
+  /** A payment is for an order or for a visit. */
+  orderId: string | null;
+  appointmentId: string | null;
   orderReference: string;
+  provider: PaymentProvider;
   mode: 'TEST' | 'LIVE';
   status: PaymentStatus;
   amountPiasters: number;
@@ -107,7 +115,8 @@ export type OpsPayment = {
 export type ReconcileResult = { checked: number; applied: number; unchanged: number; mismatches: number; errors: number; inquiry: 'AVAILABLE' | 'NOT_CONFIGURED' };
 export type OpsRefund = {
   id: string;
-  orderId: string;
+  orderId: string | null;
+  appointmentId: string | null;
   orderReference: string;
   amountPiasters: number;
   reason: string;

@@ -30,7 +30,7 @@ const READINGS: [kind: string, unit: string, value: number, value2: number | nul
   ['PAIN_SCORE', '/10', 3, null, 1, null], ['PAIN_SCORE', '/10', 5, null, 6, null],
 ];
 
-export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: number; readings: number }> {
+export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: number; readings: number; paid: number }> {
   const email = (key: string) => `${key}@demo.ghayarly.test`;
   const one = async (sql: string, args: unknown[]) => (await client.query<{ id: string }>(sql, args)).rows[0]?.id;
   const salma = (await client.query<{ id: string; user_id: string; display_name: string }>(
@@ -109,7 +109,23 @@ export async function seedDemoDay(client: pg.PoolClient): Promise<{ visits: numb
       readings++;
     }
   }
-  return { visits, readings };
+  return { visits, readings, paid: await payDemoVisits(client) };
+}
+
+/** Visits are paid by card (ADR 0036): the made-up visits between made-up people get their test payment, always in test mode. */
+export async function payDemoVisits(client: pg.ClientBase): Promise<number> {
+  const { rowCount } = await client.query(
+    `with due as (
+       select a.id, a.price_piasters, coalesce(a.confirmed_at, a.requested_at) as at from app.appointments a
+       join app.provider_profiles p on p.user_id = a.provider_user_id and p.is_demo
+       join auth."user" u on u.id = a.booked_by_user_id and u.email like '%@demo.ghayarly.test'
+       where a.status in ('CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW') and a.payment_status = 'UNPAID' and a.pay_by is null and a.price_piasters > 0),
+     cards as (
+       insert into app.payments (appointment_id, provider, mode, status, amount_piasters, provider_order_id, transaction_id, last_verified_at, created_at)
+       select id, 'DEMO', 'TEST', 'PAID', price_piasters, 'demo-' || replace(id::text, '-', ''), 'demo-' || replace(id::text, '-', ''), at, at from due returning appointment_id)
+     update app.appointments a set payment_status = 'PAID', paid_at = due.at from due join cards on cards.appointment_id = due.id where a.id = due.id`,
+  );
+  return rowCount ?? 0;
 }
 
 if (/(^|[\\/])seed-demo-day\.ts$/.test(process.argv[1] ?? '')) {
@@ -124,7 +140,7 @@ if (/(^|[\\/])seed-demo-day\.ts$/.test(process.argv[1] ?? '')) {
     await client.query('begin');
     const done = await seedDemoDay(client);
     await client.query('commit');
-    console.log(`✓ demo day: ${done.visits} visits, ${done.readings} readings`);
+    console.log(`✓ demo day: ${done.visits} visits, ${done.readings} readings, ${done.paid} visits paid with the test card`);
   } catch (e) {
     await client.query('rollback').catch(() => undefined);
     throw e;

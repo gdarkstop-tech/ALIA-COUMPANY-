@@ -181,7 +181,7 @@ export default function BookProvider() {
             <>
               <TextField testID="booking-note" label={t('booking.note')} hint={t('booking.noteHint')} value={note} onChangeText={setNote} multiline optional maxLength={500} />
               {opt.requiresClinicalAuthorization ? <Checkbox testID="booking-attest" checked={attested} onChange={setAttested} label={t('booking.attestation')} /> : null}
-              <Notice tone="info" icon="credit-card" body={t('booking.payAtVisit')} />
+              <Notice tone="info" icon="credit-card" body={t('booking.payByCard')} />
             </>
           ) : null}
         </>

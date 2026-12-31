@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GOVERNORATES } from './enums';
+import type { PaymentStatus } from './orders';
 import type { OwnReview } from './reviews';
 
 /** Bookings (ADR 0021). Times are ISO instants; slots are generated in Africa/Cairo local time. */
@@ -21,6 +22,8 @@ export type PatientIssueCategory = (typeof PATIENT_ISSUE_CATEGORIES)[number];
 
 /** Why a provider cannot be booked (null = bookable). */
 export type BookingBlock =
+  /** Visits are paid by card only (ADR 0036), and card payment is not set up. */
+  | 'PAYMENT_NOT_CONFIGURED'
   | 'FEATURE_DISABLED'
   | 'VIDEO_NOT_CONFIGURED'
   | 'NO_SCHEDULE'
@@ -131,17 +134,18 @@ export type Appointment = {
   clinicAddressEn: string | null;
   pricePiasters: number;
   currency: 'EGP';
-  paymentMethod: 'PAY_AT_VISIT';
+  /** Visits are paid by card, after the clinician accepts (ADR 0036). `payBy` is the deadline while it is unpaid. */
+  payment: { method: 'CARD'; status: PaymentStatus; paid: boolean; payBy: string | null; paidAt: string | null };
   /** Home visits. The provider sees the street address only after accepting. */
   visit: { governorate: string; city: string; district: string | null; address: string | null; contactPhone: string | null } | null;
   note: string | null;
   statusReason: string | null;
   failureCategory: VisitFailureCategory | null;
-  cancelledBy: 'PATIENT' | 'PROVIDER' | 'ADMIN' | null;
+  cancelledBy: 'PATIENT' | 'PROVIDER' | 'ADMIN' | 'SYSTEM' | null;
   rescheduleCount: number;
   /** What the viewer may do now (computed from the same rules the database enforces). */
   viewerRole: 'PATIENT' | 'PROVIDER' | 'ADMIN';
-  can: { cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean; review: boolean };
+  can: { pay: boolean; cancel: boolean; reschedule: boolean; respond: boolean; start: boolean; complete: boolean; noShow: boolean; fail: boolean; reportIssue: boolean; review: boolean };
   /** The viewer's own review of this visit. The clinician never sees which visit a review belongs to. */
   review: OwnReview | null;
   events?: AppointmentEvent[];
@@ -198,6 +202,7 @@ export type OpsAppointment = {
   patientDisplayName: string;
   governorate: string | null;
   pricePiasters: number;
+  paymentStatus: PaymentStatus;
   failureCategory: VisitFailureCategory | null;
   cancelledBy: string | null;
   createdAt: string;

@@ -145,5 +145,10 @@ export const SPECIALTIES = [
 ] as const;
 export type Specialty = (typeof SPECIALTIES)[number];
 
-export const GOVERNORATES = ['CAIRO', 'GIZA', 'ALEXANDRIA', 'QALYUBIA', 'SHARQIA', 'DAKAHLIA', 'RED_SEA', 'SOUTH_SINAI'] as const;
+/** All 27, the ones nearest to Cairo first. */
+export const GOVERNORATES = [
+  'CAIRO', 'GIZA', 'QALYUBIA', 'MONUFIA', 'SHARQIA', 'GHARBIA', 'ALEXANDRIA', 'BEHEIRA', 'DAKAHLIA',
+  'SUEZ', 'ISMAILIA', 'KAFR_EL_SHEIKH', 'DAMIETTA', 'PORT_SAID', 'FAIYUM', 'BENI_SUEF', 'MINYA', 'ASYUT',
+  'SOHAG', 'QENA', 'LUXOR', 'RED_SEA', 'ASWAN', 'MATROUH', 'SOUTH_SINAI', 'NEW_VALLEY', 'NORTH_SINAI',
+] as const;
 export type Governorate = (typeof GOVERNORATES)[number];

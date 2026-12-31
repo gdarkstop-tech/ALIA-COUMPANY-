@@ -30,7 +30,11 @@ export const sexEnum = appSchema.enum('sex', ['FEMALE', 'MALE', 'UNSPECIFIED']);
 export const genderEnum = appSchema.enum('gender', ['FEMALE', 'MALE']);
 export const bloodTypeEnum = appSchema.enum('blood_type', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'UNKNOWN']);
 export const provenanceEnum = appSchema.enum('provenance', ['PATIENT_REPORTED', 'CAREGIVER_REPORTED', 'PROFESSIONALLY_VERIFIED', 'IMPORTED_DOCUMENT']);
-export const governorateEnum = appSchema.enum('governorate', ['CAIRO', 'GIZA', 'ALEXANDRIA', 'QALYUBIA', 'SHARQIA', 'DAKAHLIA', 'RED_SEA', 'SOUTH_SINAI']);
+export const governorateEnum = appSchema.enum('governorate', [
+  'CAIRO', 'GIZA', 'ALEXANDRIA', 'QALYUBIA', 'SHARQIA', 'DAKAHLIA', 'RED_SEA', 'SOUTH_SINAI', 'BEHEIRA',
+  'MATROUH', 'DAMIETTA', 'KAFR_EL_SHEIKH', 'GHARBIA', 'MONUFIA', 'PORT_SAID', 'ISMAILIA', 'SUEZ', 'NORTH_SINAI',
+  'BENI_SUEF', 'FAIYUM', 'MINYA', 'ASYUT', 'NEW_VALLEY', 'SOHAG', 'QENA', 'LUXOR', 'ASWAN',
+]);
 export const relationshipEnum = appSchema.enum('relationship', ['SELF', 'MOTHER', 'FATHER', 'SPOUSE', 'CHILD', 'SIBLING', 'GRANDPARENT', 'OTHER']);
 export const accessLevelEnum = appSchema.enum('access_level', ['OWNER', 'GUARDIAN', 'CAREGIVER']);
 export const consentBasisEnum = appSchema.enum('consent_basis', ['SELF', 'GUARDIAN_OF_MINOR', 'ADULT_CONSENT_ATTESTED', 'LEGAL_AUTHORITY_ATTESTED']);

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { api } from '@/lib/api';
 import { ErrorNotice, useCan } from './ai';
-import { APPT_TONE, Empty, Filter, ReasonForm, useEgp } from './ops';
+import { APPT_TONE, Empty, Filter, PAY_TONE, ReasonForm, useEgp } from './ops';
 import { useI18n, useToast } from './Providers';
 
 /** Bookings are shown in Cairo time, where every provider works. */
@@ -24,12 +24,12 @@ export function AppointmentsTable({ fixedKind, testId }: { fixedKind?: Appointme
   const qc = useQueryClient();
   const [status, setStatus] = useState<AppointmentStatus | ''>('');
   const [kind, setKind] = useState<AppointmentKind | ''>(fixedKind ?? '');
-  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [form, setForm] = useState<{ id: string; does: 'cancel' | 'refund' } | null>(null);
   const q = useQuery({ queryKey: ['ops-appointments', status, kind], queryFn: () => api.ops.appointments({ status: status || undefined, kind: kind || undefined, limit: 200 }) });
-  const cancel = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.ops.cancelAppointment(id, reason),
+  const act = useMutation({
+    mutationFn: ({ id, does, reason }: { id: string; does: 'cancel' | 'refund'; reason: string }) => (does === 'cancel' ? api.ops.cancelAppointment(id, reason) : api.ops.refundAppointment(id, reason)),
     onSuccess: async () => {
-      setCancelling(null);
+      setForm(null);
       toast(t('opsAdmin.saved'));
       await qc.invalidateQueries({ queryKey: ['ops-appointments'] });
     },
@@ -56,6 +56,7 @@ export function AppointmentsTable({ fixedKind, testId }: { fixedKind?: Appointme
                 <th scope="col">{t('opsAdmin.colPatient')}</th>
                 <th scope="col">{t('opsAdmin.colArea')}</th>
                 <th scope="col">{t('opsAdmin.colPrice')}</th>
+                <th scope="col">{t('opsAdmin.colPayment')}</th>
                 <th scope="col">{t('opsAdmin.colStatus')}</th>
                 <th scope="col">{t('opsAdmin.colActions')}</th>
               </tr>
@@ -71,30 +72,36 @@ export function AppointmentsTable({ fixedKind, testId }: { fixedKind?: Appointme
                     <td>{a.patientDisplayName}</td>
                     <td>{a.governorate ? t(`governorate.${a.governorate as 'CAIRO'}`) : '—'}</td>
                     <td className="mono">{egp(a.pricePiasters)}</td>
+                    <td>{a.pricePiasters > 0 ? <span className={`badge tone-${PAY_TONE[a.paymentStatus]}`} data-testid={`${testId}-payment`}>{t(`orders.pay_${a.paymentStatus}`)}</span> : '—'}</td>
                     <td>
                       <span className={`badge tone-${APPT_TONE[a.status]}`}>{t(`booking.status_${a.status}`)}</span>
                       {a.failureCategory ? <div className="subtle">{t(`booking.fail_${a.failureCategory}`)}</div> : null}
                     </td>
                     <td>
                       {can('ops.manage') && (a.status === 'REQUESTED' || a.status === 'CONFIRMED') ? (
-                        <button className="btn btn-sm btn-secondary" onClick={() => setCancelling(a.id)} data-testid={`${testId}-cancel-${a.reference}`}>
+                        <button className="btn btn-sm btn-secondary" onClick={() => setForm({ id: a.id, does: 'cancel' })} data-testid={`${testId}-cancel-${a.reference}`}>
                           {t('opsAdmin.cancelBooking')}
+                        </button>
+                      ) : null}
+                      {can('payments.refund') && a.paymentStatus === 'PAID' && a.status !== 'REQUESTED' && a.status !== 'CONFIRMED' ? (
+                        <button className="btn btn-sm btn-secondary" onClick={() => setForm({ id: a.id, does: 'refund' })} data-testid={`${testId}-refund-${a.reference}`}>
+                          {t('opsAdmin.refundVisit')}
                         </button>
                       ) : null}
                     </td>
                   </tr>
-                  {cancelling === a.id ? (
+                  {form?.id === a.id ? (
                     <tr>
-                      <td colSpan={fixedKind ? 8 : 9}>
+                      <td colSpan={fixedKind ? 9 : 10}>
                         <ReasonForm
-                          title={`${t('opsAdmin.cancelBooking')} · ${a.reference}`}
-                          hint={t('opsAdmin.cancelBookingHint')}
+                          title={`${t(form.does === 'cancel' ? 'opsAdmin.cancelBooking' : 'opsAdmin.refundVisit')} · ${a.reference}`}
+                          hint={t(form.does === 'cancel' ? 'opsAdmin.cancelBookingHint' : 'opsAdmin.refundVisitHint')}
                           label={t('opsAdmin.reasonLabel')}
-                          pending={cancel.isPending}
-                          error={cancel.error}
-                          onClose={() => setCancelling(null)}
-                          onSubmit={(reason) => cancel.mutate({ id: a.id, reason })}
-                          testId="ops-cancel-booking"
+                          pending={act.isPending}
+                          error={act.error}
+                          onClose={() => setForm(null)}
+                          onSubmit={(reason) => act.mutate({ ...form, reason })}
+                          testId={form.does === 'cancel' ? 'ops-cancel-booking' : 'ops-refund-visit'}
                         />
                       </td>
                     </tr>

@@ -41,9 +41,11 @@ resolution (required). Acknowledge / resolve actions are audited. A pattern of i
 provider is reviewed by the medical director.
 
 ## 5. Payments
-Bookings are paid to the provider at the visit (`PAY_AT_VISIT`); the app collects nothing, so there is
-nothing to refund through the app. Price disputes are recorded as incidents and handled with the
-provider.
+Visits are paid by card in the app after the provider accepts ([ADR 0036](../adr/0036-card-only.md)). The provider
+takes no money at the door; being asked for cash is reported as an incident. A visit that is cancelled, or that the
+provider could not do, is refunded in full by itself. When the patient was not there, the address was not found or the
+price is disputed, an administrator decides and refunds from Operations → Appointments ("Refund the visit"), with a
+written reason. A refund that fails opens an incident.
 
 ## 6. Open items before launch
 - Medical director approval of this procedure and of the service catalogue scope.

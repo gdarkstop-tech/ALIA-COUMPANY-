@@ -49,6 +49,7 @@ import { appointmentRoutes, startAppointmentWorker } from './modules/appointment
 import { alertUnexpected } from './lib/error-alert';
 import { integrationRoutes, observeIntegrationConfig } from './modules/integrations/routes';
 import { orderRoutes, startOrderWorker } from './modules/orders/routes';
+import { paymentRoutes } from './modules/payments/routes';
 import { devRoutes } from './modules/dev/routes';
 import { meRoutes } from './modules/me/routes';
 import { patientRoutes } from './modules/patients/routes';
@@ -283,6 +284,7 @@ export async function buildServer(
   await app.register(reviewRoutes, { prefix: '/v1' });
   await app.register(promotionRoutes, { prefix: '/v1' });
   await app.register(orderRoutes, { prefix: '/v1' });
+  await app.register(paymentRoutes, { prefix: '/v1' });
   await app.register(integrationRoutes, { prefix: '/v1' });
   if (env.NODE_ENV !== 'test') startWoundMaintenance(app);
   if (env.NODE_ENV !== 'test') startNotificationWorker(app);

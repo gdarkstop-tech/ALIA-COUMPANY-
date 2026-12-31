@@ -6,7 +6,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { cairoDay, cairoTime } from '@/features/booking/shared';
-import { OrderStatusBadge, PaymentStatusBadge, orderErrorKey, useStartPayment } from '@/features/store/orders';
+import { useCardPayment } from '@/features/pay/CardPayment';
+import { OrderJourney } from '@/features/store/OrderJourney';
+import { OrderStatusBadge, PaymentStatusBadge, orderErrorKey } from '@/features/store/orders';
 import { api, errorKey } from '@/lib/api';
 import { formatNumber, ltr, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
@@ -35,21 +37,32 @@ export default function OrderDetail() {
     queryFn: () => api.store.order(id),
     refetchInterval: (q) => {
       const o = q.state.data;
-      if (!o || o.status !== 'PENDING_PAYMENT') return false;
+      if (!o) return false;
+      // Paid and on its way: the stage is read again now and then (a test order travels by itself, so more often).
+      if (o.paid && (o.status === 'CONFIRMED' || o.status === 'PROCESSING' || o.status === 'SHIPPED')) return o.isDemo ? 4000 : 60_000;
+      if (o.status !== 'PENDING_PAYMENT') return false;
       return o.paymentStatus === 'PENDING' || o.paymentStatus === 'AUTHORIZED' || Date.now() < checkUntil ? 4000 : false;
     },
   });
   const o = order.data;
 
-  const startPayment = useStartPayment(() => setCheckUntil(Date.now() + CHECK_WINDOW_MS));
+  const card = useCardPayment({
+    start: () => api.store.payOrder(id),
+    onReturn: async (outcome) => {
+      if (!outcome) setCheckUntil(Date.now() + CHECK_WINDOW_MS);
+      await qc.invalidateQueries({ queryKey: ['order', id] });
+      await qc.invalidateQueries({ queryKey: ['orders'] });
+    },
+    onError: (e) => setError(t(orderErrorKey(e))),
+  });
   const startPay = () => {
     setError(null);
-    startPayment.mutate(id, { onError: (e) => setError(t(orderErrorKey(e))) });
+    card.pay();
   };
-  // Coming straight from checkout: open Paymob once (native only; a browser blocks pop-ups that no tap opened).
+  // Coming straight from checkout: ask for the card once. Paymob's page only on a phone; a browser blocks pop-ups that no tap opened.
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (pay === '1' && o?.can.pay && !autoStarted.current && Platform.OS !== 'web') {
+    if (o?.can.pay && !autoStarted.current && (pay === 'test' || (pay === '1' && Platform.OS !== 'web'))) {
       autoStarted.current = true;
       startPay();
     }
@@ -86,12 +99,13 @@ export default function OrderDetail() {
       footer={
         o.can.pay || o.can.cancel ? (
           <View style={{ gap: spacing.sm }}>
-            {o.can.pay ? <Button testID="order-pay" label={t('orders.payNow')} icon="lock" onPress={startPay} loading={startPayment.isPending} /> : null}
+            {o.can.pay ? <Button testID="order-pay" label={t('orders.payNow')} icon="lock" onPress={startPay} loading={card.busy} /> : null}
             {o.can.cancel ? <Button testID="order-cancel" label={t('orders.cancel')} variant="secondary" onPress={() => setConfirmCancel(true)} /> : null}
           </View>
         ) : null
       }
     >
+        <OrderJourney order={o} />
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' }}>
             <OrderStatusBadge status={o.status} testID="order-status" />
@@ -105,8 +119,7 @@ export default function OrderDetail() {
           {o.trackingReference ? <Text variant="footnote">{`${t('orders.tracking')}: `}<Text variant="footnote" weight="semibold">{ltr(o.trackingReference)}</Text></Text> : null}
         </View>
       {o.paymentStatus === 'FAILED' && o.can.pay ? <Notice tone="warning" body={t('orders.paymentFailedRetry')} testID="order-payment-failed" /> : null}
-      {testMode ? <Notice tone="demo" body={t('orders.testMode')} testID="order-test-mode" /> : null}
-      {o.isDemo ? <Notice tone="demo" body={t('store.demoProductNotice')} /> : null}
+      {testMode || o.isDemo ? <Notice tone="demo" title={testMode ? t('orders.testMode') : undefined} body={o.isDemo ? t('store.demoProductNotice') : t('pay.testCheckout')} testID="order-test-mode" /> : null}
 
       <Section title={t('orders.items')}>
         <Rows>
@@ -154,6 +167,7 @@ export default function OrderDetail() {
         </Section>
       ) : null}
 
+      {card.sheet}
       <Sheet visible={confirmCancel} onClose={() => setConfirmCancel(false)} title={t('orders.cancel')} testID="order-cancel-sheet">
         <Text variant="callout">{t('orders.cancelConfirm')}</Text>
         <Button testID="order-cancel-confirm" label={t('orders.cancel')} variant="danger" loading={cancel.isPending} onPress={() => cancel.mutate()} />

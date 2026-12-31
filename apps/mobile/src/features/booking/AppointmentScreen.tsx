@@ -4,11 +4,13 @@ import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useCardPayment } from '@/features/pay/CardPayment';
 import { VisitReview } from '@/features/reviews/VisitReview';
 import { api, errorKey } from '@/lib/api';
+import { money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Badge, Button, Chip, ErrorState, Header, LoadingScreen, Notice, Screen, Section, Sheet, Text, TextField, useToast } from '@/ui';
-import { AppointmentFacts, AppointmentHistory, bookingErrorKey, cairoShortDay, cairoTime, STATUS_TONE } from './shared';
+import { AppointmentFacts, AppointmentHistory, awaitsCard, bookingErrorKey, cairoShortDay, cairoTime, STATUS_TONE } from './shared';
 import { SlotPicker, useRefreshSlots } from './SlotPicker';
 
 type SheetKind = null | 'cancel' | 'decline' | 'reschedule' | 'fail' | 'report';
@@ -47,6 +49,15 @@ export function AppointmentScreen({ id }: { id: string }) {
     },
   });
 
+  const [payError, setPayError] = useState<string | null>(null);
+  const card = useCardPayment({
+    start: () => api.appointments.pay(id),
+    onReturn: async (outcome) => {
+      await done(null, outcome === 'APPROVED' ? 'booking.paidToast' : outcome === 'DECLINED' ? 'booking.refusedToast' : 'orders.checking');
+    },
+    onError: (e) => setPayError(t(bookingErrorKey(e))),
+  });
+
   const a = q.data;
   if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error || !a) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
@@ -55,9 +66,20 @@ export function AppointmentScreen({ id }: { id: string }) {
   return (
     <Screen testID="appointment-screen" header={<Header back title={counterpart} subtitle={t(`booking.kind_${a.kind}`)} large={false} />}>
       <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
-        <Badge testID="appointment-status" label={t(`booking.status_${a.status}`)} tone={STATUS_TONE[a.status]} />
+        <Badge testID="appointment-status" label={awaitsCard(a) ? t('booking.acceptedUnpaid') : t(`booking.status_${a.status}`)} tone={awaitsCard(a) ? 'warning' : STATUS_TONE[a.status]} />
         {a.status === 'REQUESTED' ? <Badge label={t('booking.respondBy', { time: `${cairoShortDay(a.respondBy, locale)} ${cairoTime(a.respondBy, locale)}` })} tone="warning" icon="clock" /> : null}
       </View>
+      {a.payment.payBy && awaitsCard(a) ? (
+        <Notice
+          testID="appointment-pay-notice"
+          tone={a.viewerRole === 'PROVIDER' ? 'info' : 'warning'}
+          icon="credit-card"
+          title={t(a.viewerRole === 'PROVIDER' ? 'booking.awaitsCard' : 'booking.payTitle')}
+          body={t(a.viewerRole === 'PROVIDER' ? 'booking.awaitsCardBody' : 'booking.payBody', { time: `${cairoShortDay(a.payment.payBy, locale)} ${cairoTime(a.payment.payBy, locale)}` })}
+        />
+      ) : null}
+      {payError ? <Notice tone="danger" body={payError} /> : null}
+      {a.can.pay ? <Button testID="appointment-pay" label={t('pay.payAmount', { amount: money(a.pricePiasters, locale) })} icon="credit-card" loading={card.busy} onPress={() => { setPayError(null); card.pay(); }} /> : null}
       {a.statusReason ? <Notice tone="info" title={t('booking.reason')} body={a.statusReason} /> : null}
       {a.kind !== 'DOCTOR_CLINIC' ? <Notice tone="warning" icon="triangle-alert" body={t('booking.notEmergency')} /> : null}
       <VisitReview a={a} />
@@ -94,6 +116,7 @@ export function AppointmentScreen({ id }: { id: string }) {
         </Section>
       ) : null}
 
+      {card.sheet}
       <Sheet
         visible={sheet !== null}
         onClose={() => { setSheet(null); setError(null); }}

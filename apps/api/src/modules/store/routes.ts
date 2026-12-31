@@ -19,6 +19,7 @@ import { cartItems, patients, productBrands, productBundleItems, productBundles,
 import { notFound } from '../../lib/errors';
 import { getPrincipal, inContext, requirePrincipal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
+import { canTakeCards, testCardOn } from '../payments/service';
 import { liveKnowledge } from '../products/routes';
 
 const STOCK_RANK: Record<StockStatus, number> = { IN_STOCK: 0, LOW_STOCK: 1, UNKNOWN: 2, OUT_OF_STOCK: 3 };
@@ -402,8 +403,8 @@ export async function storeRoutes(app: FastifyInstance) {
       deliveryFeePiasters: deliveryFee,
       totalPiasters: cart.subtotalPiasters - discountTotal + (deliveryFee ?? 0),
       currency: 'EGP',
-      // A real order needs the checkout switched on, a configured gateway and a delivery zone.
-      payment: { provider: payments.name, status: payments.status, simulated: !configured, canPlaceRealOrder: configured && checkoutOn && deliveryFee !== null && cart.lines.length > 0 },
+      // An order needs the checkout switched on, a way to take the card and a delivery zone.
+      payment: { provider: payments.name, status: payments.status, simulated: !configured, testCard: testCardOn(app.services), canPlaceOrder: canTakeCards(app.services) && checkoutOn && deliveryFee !== null && cart.lines.length > 0 },
       notices: configured ? notices.filter((n) => n !== 'PAYMENT_NOT_CONFIGURED_SIMULATION_ONLY') : notices,
     };
   });

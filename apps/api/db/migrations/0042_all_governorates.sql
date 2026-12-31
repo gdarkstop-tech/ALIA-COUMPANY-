@@ -1,0 +1,21 @@
+-- All 27 governorates of Egypt (0002 had 8). Their rows in the area tables come in 0043: a new enum value cannot be
+-- used in the transaction that adds it.
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'BEHEIRA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'MATROUH';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'DAMIETTA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'KAFR_EL_SHEIKH';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'GHARBIA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'MONUFIA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'PORT_SAID';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'ISMAILIA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'SUEZ';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'NORTH_SINAI';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'BENI_SUEF';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'FAIYUM';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'MINYA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'ASYUT';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'NEW_VALLEY';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'SOHAG';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'QENA';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'LUXOR';
+ALTER TYPE app.governorate ADD VALUE IF NOT EXISTS 'ASWAN';

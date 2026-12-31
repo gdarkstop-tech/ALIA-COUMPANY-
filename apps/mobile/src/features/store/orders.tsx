@@ -1,10 +1,8 @@
 import type { TranslationKey } from '@ghayarly/i18n';
 import type { Order, OrderStatus, PaymentStatus } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as WebBrowser from 'expo-web-browser';
-import { Platform, View } from 'react-native';
-import { ApiError, api, errorKey } from '@/lib/api';
+import { View } from 'react-native';
+import { ApiError, errorKey } from '@/lib/api';
 import { formatDate, formatNumber, money } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Badge, PressableScale, Text } from '@/ui';
@@ -22,6 +20,7 @@ const ORDER_ERRORS = new Set([
   'PAYMENT_PROVIDER_UNAVAILABLE',
   'ORDER_NOT_PAYABLE',
   'ALREADY_PAID',
+  'TEST_CARD_NOT_ALLOWED',
   'CANNOT_CANCEL',
   'ACCOUNT_RESTRICTED',
 ]);
@@ -82,26 +81,4 @@ export function OrderRow({ order, onPress, testID }: { order: Order; onPress: ()
         </View>
     </PressableScale>
   );
-}
-
-/**
- * Starts Paymob's hosted checkout for an order and opens it in the system browser. Card details are
- * entered on Paymob's page only. When the browser closes, the order is re-read from the server: the
- * app never decides on its own that an order was paid.
- */
-export function useStartPayment(onReturn?: () => void) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (orderId: string) => {
-      const session = await api.store.payOrder(orderId);
-      if (Platform.OS === 'web') window.open(session.checkoutUrl, '_blank', 'noopener');
-      else await WebBrowser.openBrowserAsync(session.checkoutUrl, { dismissButtonStyle: 'close', readerMode: false });
-      return session;
-    },
-    onSettled: async (_d, _e, orderId) => {
-      await qc.invalidateQueries({ queryKey: ['order', orderId] });
-      await qc.invalidateQueries({ queryKey: ['orders'] });
-      onReturn?.();
-    },
-  });
 }

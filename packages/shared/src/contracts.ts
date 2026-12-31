@@ -494,7 +494,9 @@ export type CheckoutPreview = {
     status: (typeof INTEGRATION_STATUSES)[number];
     /** Always true until a real, verified payment-provider integration is configured. */
     simulated: boolean;
-    canPlaceRealOrder: boolean;
+    /** The demo's own test card can be used (never with a configured provider). */
+    testCard: boolean;
+    canPlaceOrder: boolean;
   };
   notices: string[];
 };

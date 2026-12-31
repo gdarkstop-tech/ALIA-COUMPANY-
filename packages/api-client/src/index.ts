@@ -31,6 +31,7 @@ import type {
   PlaceOrderBody,
   ReconcileResult,
   StartPaymentResponse,
+  TestCardOutcome,
   Appointment,
   AvailabilityQuery,
   AvailabilityResponse,
@@ -344,6 +345,8 @@ export function createApiClient(options: ApiClientOptions) {
       list: (q: { scope?: 'upcoming' | 'past' | 'all'; patientId?: string } = {}) => get<Appointment[]>('/v1/appointments', q),
       get: (id: string) => get<Appointment>(`/v1/appointments/${id}`),
       create: (body: CreateAppointmentBody) => post<Appointment>('/v1/appointments', body),
+      /** Starts the card payment of an accepted visit. */
+      pay: (id: string) => post<StartPaymentResponse>(`/v1/appointments/${id}/pay`),
       cancel: (id: string, reason?: string) => post<Appointment>(`/v1/appointments/${id}/cancel`, { reason }),
       reschedule: (id: string, startsAt: string, reason?: string) => post<Appointment>(`/v1/appointments/${id}/reschedule`, { startsAt, reason }),
       review: (id: string, body: SubmitReviewBody) => put<OwnReview>(`/v1/appointments/${id}/review`, body),
@@ -364,6 +367,7 @@ export function createApiClient(options: ApiClientOptions) {
     ops: {
       appointments: (q: { status?: string; kind?: string; providerUserId?: string; limit?: number } = {}) =>
         get<{ last30Days: Record<string, number>; appointments: OpsAppointment[] }>('/v1/admin/ops/appointments', q),
+      refundAppointment: (id: string, reason: string) => post<Appointment>(`/v1/admin/ops/appointments/${id}/refund`, { reason }),
       cancelAppointment: (id: string, reason: string) => post<Appointment>(`/v1/admin/ops/appointments/${id}/cancel`, { reason }),
       reviews: (show: 'reported' | 'hidden' | 'all' = 'reported') => get<{ waiting: number; reviews: AdminReview[] }>('/v1/admin/ops/reviews', { show }),
       promotions: () => get<AdminPromotion[]>('/v1/admin/promotions'),
@@ -427,10 +431,13 @@ export function createApiClient(options: ApiClientOptions) {
       removeCartItem: (id: string) => del<CartResponse>(`/v1/store/cart/items/${id}`),
       checkoutPreview: (body: { discountCode?: string; governorate?: string } = {}) => post<CheckoutPreview>('/v1/store/checkout/preview', body),
       placeOrder: (body: PlaceOrderBody) => post<Order>('/v1/store/orders', body),
+      deliveryZones: () => get<DeliveryZone[]>('/v1/store/delivery-zones'),
       orders: () => get<Order[]>('/v1/store/orders'),
       order: (id: string) => get<Order>(`/v1/store/orders/${id}`),
       cancelOrder: (id: string) => post<Order>(`/v1/store/orders/${id}/cancel`),
       payOrder: (id: string) => post<StartPaymentResponse>(`/v1/store/orders/${id}/pay`),
+      /** The demo's test card: no card number exists or is sent, only the wished outcome. */
+      settleTestCard: (paymentId: string, outcome: TestCardOutcome) => post<{ ok: true }>(`/v1/payments/test-card/${paymentId}`, { outcome }),
       bundles: () => get<StoreBundle[]>('/v1/store/bundles'),
       categories: () => get<StoreCategory[]>('/v1/store/categories'),
     },

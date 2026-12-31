@@ -43,8 +43,8 @@ availability, and no automatic assignment of unavailable nurses.
 6. **Prices.** Doctors publish consultation types (clinic, home visit; online is defined but refused
    with `VIDEO_NOT_CONFIGURED` because no telemedicine provider exists) with duration and price.
    Home nursing uses the **catalogue's approved price** of each service, not a nurse's own figure.
-   The price is snapshotted on the booking; payment is `PAY_AT_VISIT` — no online payment for
-   bookings, and nothing is described as paid.
+   The price is snapshotted on the booking; payment was `PAY_AT_VISIT`.
+   **Changed by [ADR 0036](0036-card-only.md):** visits are paid by card after the provider accepts.
 7. **Home visits.** The company's launch governorates (`app.home_care_regions`, managed by operations,
    all off by default) and the provider's coverage areas (or their profile city) must both include the
    visit address. Services that need a prescription require the patient's attestation. The provider

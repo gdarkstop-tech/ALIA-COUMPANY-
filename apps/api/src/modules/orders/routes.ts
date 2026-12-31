@@ -1,6 +1,5 @@
 import {
   deliveryZoneBody,
-  formatEgp,
   fulfilOrderBody,
   PAID_STATUSES,
   placeOrderBody,
@@ -12,24 +11,22 @@ import {
   type OpsRefund,
   type Order,
   type OrderStatus,
+  type PaymentProvider,
   type PaymentStatus,
-  type ReconcileResult,
   type StartPaymentResponse,
 } from '@ghayarly/shared';
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { Env } from '../../config/env';
 import { withContext, type Tx } from '../../db/client';
-import { IntegrationNotConfiguredError } from '../../integrations/errors';
-import { PaymentProviderError, toProviderTransaction, type PaymentGateway, type ProviderTransaction } from '../../integrations/payments';
+import { toProviderTransaction } from '../../integrations/payments';
 import { audit } from '../../lib/audit';
 import { AppError, fromPgError, notFound, unprocessable } from '../../lib/errors';
 import { inContext, requirePermission, requirePrincipal, type Principal } from '../../lib/principal';
 import { parse } from '../../lib/validate';
 import { normalizePhone } from '../../notifications/phone';
-import type { Notifier } from '../../notifications/service';
-import type { Locale } from '../../notifications/templates';
+import { applyTransaction, cardReady, reconcilePayments, SYSTEM, refundCard, startCardPayment, type PaymentRef } from '../payments/service';
+import { notifyOrder } from './notify';
 
 /**
  * TetraSol orders and Paymob payments (ADR 0022). Prices, discounts, delivery fees, stock and every
@@ -37,7 +34,6 @@ import type { Locale } from '../../notifications/templates';
  * customer, to commerce staff, and to Paymob.
  */
 const CONFLICT_CODES = new Set(['PRICE_CHANGED', 'OUT_OF_STOCK', 'INVALID_TRANSITION', 'CANNOT_CANCEL', 'ORDER_NOT_PAYABLE', 'ALREADY_PAID', 'REFUND_EXCEEDS_PAID', 'NOTHING_TO_REFUND', 'CART_HAS_UNAVAILABLE_ITEMS']);
-const SYSTEM = { userId: null, demoMode: false };
 const iso = (v: string | null | undefined) => (v ? new Date(v).toISOString() : null);
 
 async function db<T>(fn: () => Promise<T>): Promise<T> {
@@ -104,7 +100,7 @@ async function loadOrder(tx: Tx, id: string, detail: 'CUSTOMER' | 'STAFF'): Prom
     events: events.map((e) => ({ event: e.event as string, actorRole: e.actor_role as 'CUSTOMER', status: e.status as OrderStatus, paymentStatus: e.payment_status as PaymentStatus, note: detail === 'STAFF' ? ((e.note as string | null) ?? null) : null, at: iso(e.at as string)! })),
     payments: payments.map((p) => ({
       id: p.id as string,
-      provider: 'PAYMOB',
+      provider: p.provider as 'PAYMOB',
       mode: p.mode as 'TEST',
       status: p.status as PaymentStatus,
       amountPiasters: p.amount_piasters as number,
@@ -120,86 +116,6 @@ async function loadOrder(tx: Tx, id: string, detail: 'CUSTOMER' | 'STAFF'): Prom
     },
     createdAt: iso(o.c_at as string)!,
   };
-}
-
-// ---------------------------------------------------------------- messages
-const STATUS_WORD: Record<string, Record<Locale, string>> = {
-  SHIPPED: { ar: 'تم الشحن', en: 'shipped' },
-  DELIVERED: { ar: 'تم التسليم', en: 'delivered' },
-  CANCELLED: { ar: 'أُلغي', en: 'cancelled' },
-  PROCESSING: { ar: 'جارٍ التجهيز', en: 'being prepared' },
-};
-
-type OrderEventKind = 'PAID' | 'PAYMENT_FAILED' | 'STATUS' | 'REFUNDED';
-export async function notifyOrder(tx: Tx, notifier: Notifier, env: Env, orderId: string, kind: OrderEventKind, extra: { status?: string; amountPiasters?: number } = {}) {
-  const ctx = (await tx.execute<{ c: { reference: string; total: number; userId: string; email: string | null; phone: string; locale: string } | null }>(sql`select app.order_message_context(${orderId}::uuid) as c`)).rows[0]?.c;
-  if (!ctx) return;
-  const locale: Locale = ctx.locale === 'en' ? 'en' : 'ar';
-  const base = { reference: ctx.reference, total: formatEgp(ctx.total, locale), amount: formatEgp(extra.amountPiasters ?? ctx.total, locale) };
-  const purpose = kind === 'PAID' ? 'order.confirmed' : kind === 'PAYMENT_FAILED' ? 'payment.failed' : kind === 'REFUNDED' ? 'payment.refunded' : 'order.status';
-  const vars = {
-    ...base,
-    payment: locale === 'ar' ? 'تم تأكيد الدفع.' : 'Your payment is confirmed.',
-    status: extra.status ? (STATUS_WORD[extra.status]?.[locale] ?? extra.status) : '',
-  };
-  const related = { type: 'order', id: orderId };
-  const phone = normalizePhone(ctx.phone, { allowedCountries: env.SMS_ALLOWED_COUNTRIES.split(',') });
-  if (phone.ok) await notifier.queue(tx, { channel: 'SMS', to: phone.e164, userId: ctx.userId, purpose, locale, vars, related });
-  if (ctx.email) await notifier.queue(tx, { channel: 'EMAIL', to: ctx.email, userId: ctx.userId, purpose, locale, vars, related });
-}
-
-// ---------------------------------------------------------------- verified transaction → state
-type PaymentRef = { payment_id: string; order_id: string; order_reference: string; amount_piasters: number; mode: 'TEST' | 'LIVE'; status: PaymentStatus; provider_order_id: string; transaction_id: string | null };
-
-/**
- * Applies a verified transaction. Refuses (and opens an incident) when it does not match what we
- * charged: amount, currency, Paymob order, or test/live mode.
- */
-async function applyTransaction(tx: Tx, notifier: Notifier, env: Env, ref: PaymentRef, t: ProviderTransaction): Promise<'APPLIED' | 'NO_CHANGE' | 'MISMATCH'> {
-  const modeMismatch = t.isLive !== null && (t.isLive ? 'LIVE' : 'TEST') !== ref.mode;
-  if (t.amountPiasters !== ref.amount_piasters || t.currency !== 'EGP' || t.providerOrderId !== ref.provider_order_id || modeMismatch) {
-    await tx.execute(sql`select app.payment_flag_mismatch(${ref.order_id}::uuid,
-      ${`amount ${t.amountPiasters} vs ${ref.amount_piasters}; currency ${t.currency}; mode ${t.isLive === null ? '?' : t.isLive ? 'LIVE' : 'TEST'} vs ${ref.mode}`})`);
-    return 'MISMATCH';
-  }
-  // The order's payment status before and after comes back from the definer function: the worker
-  // (system context) has no read access to orders.
-  const r = (
-    await tx.execute<{ r: { outcome: 'APPLIED' | 'NO_CHANGE'; before: PaymentStatus; after: PaymentStatus } }>(sql`select app.payment_apply(${ref.payment_id}::uuid, ${t.id || null}, ${t.success}, ${t.pending}, ${t.isAuth}, ${t.isVoided},
-      ${t.refundedPiasters}, ${t.isSettled}, ${t.message}) as r`)
-  ).rows[0]!.r;
-  const { outcome, before, after } = r;
-  if (after !== before) {
-    if ((after === 'PAID' || after === 'SETTLED') && !PAID_STATUSES.includes(before)) await notifyOrder(tx, notifier, env, ref.order_id, 'PAID');
-    if (after === 'FAILED') await notifyOrder(tx, notifier, env, ref.order_id, 'PAYMENT_FAILED');
-  }
-  return outcome;
-}
-
-/** Re-checks open payments with Paymob's transaction inquiry (worker and operations button). */
-export async function reconcilePayments(app: FastifyInstance, limit = 50): Promise<ReconcileResult> {
-  const { db: database, env, notifier, payments } = app.services;
-  const result: ReconcileResult = { checked: 0, applied: 0, unchanged: 0, mismatches: 0, errors: 0, inquiry: payments.canInquire ? 'AVAILABLE' : 'NOT_CONFIGURED' };
-  if (!payments.canInquire) return result;
-  const refs = await withContext(database, SYSTEM, async (tx) => (await tx.execute<PaymentRef>(sql`select * from app.payments_to_reconcile(${limit})`)).rows);
-  for (const ref of refs) {
-    result.checked++;
-    try {
-      const t = ref.transaction_id ? await payments.getTransaction(ref.transaction_id) : await payments.getTransactionByOrder(ref.provider_order_id);
-      if (!t) {
-        result.unchanged++;
-        continue;
-      }
-      const outcome = await withContext(database, SYSTEM, (tx) => applyTransaction(tx, notifier, env, ref, t));
-      if (outcome === 'APPLIED') result.applied++;
-      else if (outcome === 'MISMATCH') result.mismatches++;
-      else result.unchanged++;
-    } catch (e) {
-      result.errors++;
-      app.log.warn({ err: (e as Error).message, payment: ref.payment_id }, 'payment reconciliation failed');
-    }
-  }
-  return result;
 }
 
 export async function runOrderMaintenance(app: FastifyInstance): Promise<number> {
@@ -229,15 +145,12 @@ export async function orderRoutes(app: FastifyInstance) {
   const idParam = z.object({ id: z.string().uuid() });
   const act = <T>(request: FastifyRequest, principal: Principal, fn: (tx: Tx) => Promise<T>) => db(() => inContext(request, principal, fn));
   const writeLimit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
-  const gatewayReady = (g: PaymentGateway) => {
-    if (g.status !== 'CONFIGURED') throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Card payment is not available yet');
-  };
 
   // ------------------------------------------------------------ customer
   app.post('/store/orders', writeLimit, async (request, reply) => {
     const principal = await requirePrincipal(request);
     const body = parse(placeOrderBody, request.body);
-    gatewayReady(payments);
+    cardReady(app.services);
     const phone = normalizePhone(body.delivery.phone, { allowedCountries: ['EG'] });
     if (!phone.ok) throw unprocessable('INVALID_PHONE', 'Enter an Egyptian mobile number for delivery', { reason: phone.reason });
     const d = body.delivery;
@@ -251,6 +164,15 @@ export async function orderRoutes(app: FastifyInstance) {
     return reply.status(201).send(order);
   });
 
+  /** Where we deliver, and for how much: every governorate has its own price. */
+  app.get('/store/delivery-zones', async (request): Promise<DeliveryZone[]> => {
+    const principal = await requirePrincipal(request);
+    return inContext(request, principal, async (tx) =>
+      (await tx.execute<{ governorate: string; fee: number; free_over: number | null; d1: number | null; d2: number | null }>(sql`select governorate::text, fee_piasters as fee, free_over_piasters as free_over, eta_min_days as d1, eta_max_days as d2
+        from app.delivery_zones where active and fee_piasters is not null order by governorate`)).rows.map((z) => ({ governorate: z.governorate, active: true, feePiasters: z.fee, freeOverPiasters: z.free_over, etaMinDays: z.d1, etaMaxDays: z.d2 })),
+    );
+  });
+
   app.get('/store/orders', async (request) => {
     const principal = await requirePrincipal(request);
     return inContext(request, principal, async (tx) => {
@@ -262,11 +184,17 @@ export async function orderRoutes(app: FastifyInstance) {
   app.get('/store/orders/:id', async (request) => {
     const principal = await requirePrincipal(request);
     const { id } = parse(idParam, request.params);
-    return inContext(request, principal, async (tx) => {
-      const own = (await tx.execute(sql`select 1 from app.orders where id = ${id}::uuid and user_id = ${principal.userId}`)).rows.length;
-      if (!own) throw notFound('Order');
-      return loadOrder(tx, id, 'CUSTOMER');
-    });
+    const read = () =>
+      inContext(request, principal, async (tx) => {
+        const own = (await tx.execute(sql`select 1 from app.orders where id = ${id}::uuid and user_id = ${principal.userId}`)).rows.length;
+        if (!own) throw notFound('Order');
+        return loadOrder(tx, id, 'CUSTOMER');
+      });
+    const order = await read();
+    // A test order paid with the test card travels by itself; the database refuses this for any other order.
+    if (!env.DEMO_MODE || !order.isDemo || !order.paid || order.status === 'DELIVERED') return order;
+    const now = await withContext(app.services.db, SYSTEM, async (tx) => (await tx.execute<{ s: OrderStatus }>(sql`select app.demo_order_advance(${id}::uuid) as s`)).rows[0]!.s);
+    return now === order.status ? order : read();
   });
 
   app.post('/store/orders/:id/cancel', writeLimit, async (request) => {
@@ -280,40 +208,27 @@ export async function orderRoutes(app: FastifyInstance) {
     });
   });
 
-  /** Opens Paymob's hosted checkout for the order's server-side total. Raw card data never reaches us. */
+  /** Starts the card payment of the order's server-side total (Paymob's page, or the test card of the demo). */
   app.post('/store/orders/:id/pay', writeLimit, async (request): Promise<StartPaymentResponse> => {
     const principal = await requirePrincipal(request);
     const { id } = parse(idParam, request.params);
-    gatewayReady(payments);
+    cardReady(app.services);
     const order = await inContext(request, principal, async (tx) => {
       const own = (await tx.execute(sql`select 1 from app.orders where id = ${id}::uuid and user_id = ${principal.userId}`)).rows.length;
       if (!own) throw notFound('Order');
       return loadOrder(tx, id, 'CUSTOMER');
     });
     if (!order.can.pay) throw new AppError(409, 'ORDER_NOT_PAYABLE', 'This order cannot be paid now');
-    const [first, ...rest] = order.delivery.recipientName.split(/\s+/);
-    const base = env.API_PUBLIC_URL.replace(/\/$/, '');
-    let intention;
-    try {
-      intention = await payments.createIntention({
-        reference: order.reference,
-        amountPiasters: order.totalPiasters,
-        // One order-level line: the payment page never lists products (no product-for-condition detail).
-        items: [{ name: `TetraSol order ${order.reference}`, amountPiasters: order.totalPiasters, quantity: 1 }],
-        billing: { firstName: first || 'Customer', lastName: rest.join(' ') || 'NA', phone: order.delivery.phone, email: principal.user.email.endsWith('.invalid') ? 'NA' : principal.user.email, city: order.delivery.city, street: 'NA', country: 'EG' },
-        notificationUrl: `${base}/v1/webhooks/paymob`,
-        redirectionUrl: `${base}/v1/payments/paymob/return`,
-        expirationSeconds: Math.max(60, Math.floor((new Date(order.paymentExpiresAt).getTime() - Date.now()) / 1000)),
-      });
-    } catch (e) {
-      if (e instanceof IntegrationNotConfiguredError) throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Card payment is not available yet');
-      if (e instanceof PaymentProviderError) throw new AppError(502, 'PAYMENT_PROVIDER_UNAVAILABLE', 'The payment provider did not answer. Try again shortly.');
-      throw e;
-    }
-    const paymentId = await act(request, principal, async (tx) =>
-      (await tx.execute<{ id: string }>(sql`select app.payment_open(${id}::uuid, ${payments.mode}, ${intention.intentionId}, ${intention.providerOrderId}) as id`)).rows[0]!.id,
-    );
-    return { orderId: id, paymentId, checkoutUrl: intention.checkoutUrl, mode: payments.mode! };
+    return startCardPayment(app.services, principal.user.email, {
+      reference: order.reference,
+      // The payment page never lists products (no product-for-condition detail).
+      label: `TetraSol order ${order.reference}`,
+      amountPiasters: order.totalPiasters,
+      payer: { name: order.delivery.recipientName, phone: order.delivery.phone, city: order.delivery.city },
+      expiresAt: new Date(order.paymentExpiresAt),
+      open: (how) => act(request, principal, async (tx) =>
+        (await tx.execute<{ id: string }>(sql`select app.payment_open(${id}::uuid, ${how.mode}, ${how.intentionId}, ${how.providerOrderId}, ${how.provider}) as id`)).rows[0]!.id),
+    });
   });
 
   // ------------------------------------------------------------ Paymob callbacks
@@ -467,9 +382,9 @@ export async function orderRoutes(app: FastifyInstance) {
     const principal = await requirePermission(request, 'payments.read');
     const q = parse(z.object({ status: z.enum(['UNPAID', 'PENDING', 'AUTHORIZED', 'PAID', 'SETTLED', 'FAILED', 'PARTIALLY_REFUNDED', 'REFUNDED', 'VOIDED']).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) }), request.query);
     return inContext(request, principal, async (tx) => {
-      const rows = await tx.execute(sql`select p.id, p.order_id, o.reference, p.mode, p.status, p.amount_piasters, p.refunded_piasters, p.transaction_id, p.provider_order_id,
+      const rows = await tx.execute(sql`select p.id, p.order_id, p.appointment_id, coalesce(o.reference, a.reference) as reference, p.provider, p.mode, p.status, p.amount_piasters, p.refunded_piasters, p.transaction_id, p.provider_order_id,
           p.settled_at::text as s_at, p.last_verified_at::text as v_at, p.created_at::text as c_at
-        from app.payments p join app.orders o on o.id = p.order_id ${q.status ? sql`where p.status = ${q.status}::app.payment_status` : sql``} order by p.created_at desc limit ${q.limit}`);
+        from app.payments p left join app.orders o on o.id = p.order_id left join app.appointments a on a.id = p.appointment_id ${q.status ? sql`where p.status = ${q.status}::app.payment_status` : sql``} order by p.created_at desc limit ${q.limit}`);
       const totals = await tx.execute<{ status: string; n: number; amount: number }>(sql`select status::text, count(*)::int as n, coalesce(sum(amount_piasters - refunded_piasters), 0)::int as amount
         from app.payments where created_at > now() - interval '30 days' group by 1`);
       return {
@@ -478,8 +393,10 @@ export async function orderRoutes(app: FastifyInstance) {
         payments: (rows.rows as Record<string, unknown>[]).map(
           (r): OpsPayment => ({
             id: r.id as string,
-            orderId: r.order_id as string,
-            orderReference: r.reference as string,
+            orderId: (r.order_id as string | null) ?? null,
+            appointmentId: (r.appointment_id as string | null) ?? null,
+            orderReference: (r.reference as string | null) ?? '',
+            provider: r.provider as 'PAYMOB',
             mode: r.mode as 'TEST',
             status: r.status as PaymentStatus,
             amountPiasters: r.amount_piasters as number,
@@ -500,13 +417,14 @@ export async function orderRoutes(app: FastifyInstance) {
     const q = parse(z.object({ status: z.enum(['REQUESTED', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'OPEN']).optional() }), request.query);
     return inContext(request, principal, async (tx) => {
       const where = q.status === 'OPEN' ? sql`where f.status <> 'SUCCEEDED'` : q.status ? sql`where f.status = ${q.status}` : sql``;
-      const rows = await tx.execute(sql`select f.id, f.order_id, o.reference, f.amount_piasters, f.reason, f.restock, f.status, f.failure_code, f.provider_reference,
+      const rows = await tx.execute(sql`select f.id, f.order_id, f.appointment_id, coalesce(o.reference, a.reference) as reference, f.amount_piasters, f.reason, f.restock, f.status, f.failure_code, f.provider_reference,
           f.created_at::text as c_at, f.updated_at::text as u_at
-        from app.refunds f join app.orders o on o.id = f.order_id ${where} order by f.created_at desc limit 200`);
+        from app.refunds f left join app.orders o on o.id = f.order_id left join app.appointments a on a.id = f.appointment_id ${where} order by f.created_at desc limit 200`);
       return (rows.rows as Record<string, unknown>[]).map((r) => ({
         id: r.id as string,
-        orderId: r.order_id as string,
-        orderReference: r.reference as string,
+        orderId: (r.order_id as string | null) ?? null,
+        appointmentId: (r.appointment_id as string | null) ?? null,
+        orderReference: (r.reference as string | null) ?? '',
         amountPiasters: r.amount_piasters as number,
         reason: r.reason as string,
         restock: r.restock as boolean,
@@ -532,21 +450,16 @@ export async function orderRoutes(app: FastifyInstance) {
     const principal = await requirePermission(request, 'payments.refund');
     const { id } = parse(idParam, request.params);
     const body = parse(refundOrderBody, request.body);
-    gatewayReady(payments);
+    cardReady(app.services);
     // 1. Record the request (bounded by what was paid and not refunded) — committed first, so a
     //    refund sent to Paymob is never untracked even if this process dies mid-way.
     const pending = await act(request, principal, async (tx) => {
       const refundId = (await tx.execute<{ id: string }>(sql`select app.refund_request(${id}::uuid, ${body.amountPiasters}, ${body.reason}, ${body.restock}) as id`)).rows[0]!.id;
-      const txn = (await tx.execute<{ t: string }>(sql`select p.transaction_id as t from app.refunds f join app.payments p on p.id = f.payment_id where f.id = ${refundId}::uuid`)).rows[0]!.t;
-      return { refundId, transactionId: txn };
+      const paid = (await tx.execute<{ t: string; provider: PaymentProvider }>(sql`select p.transaction_id as t, p.provider from app.refunds f join app.payments p on p.id = f.payment_id where f.id = ${refundId}::uuid`)).rows[0]!;
+      return { refundId, transactionId: paid.t, provider: paid.provider };
     });
     // 2. Ask Paymob. 3. Record the outcome.
-    let outcome: { success: boolean; reference: string | null; message: string | null };
-    try {
-      outcome = await payments.refund(pending.transactionId, body.amountPiasters);
-    } catch (e) {
-      outcome = { success: false, reference: null, message: e instanceof PaymentProviderError ? e.code : 'ERROR' };
-    }
+    const outcome = await refundCard(app.services, pending.provider, pending.transactionId, body.amountPiasters);
     return act(request, principal, async (tx) => {
       await tx.execute(sql`select app.refund_settle(${pending.refundId}::uuid, ${outcome.success}, ${outcome.reference}, ${outcome.message})`);
       if (outcome.success) await notifyOrder(tx, notifier, env, id, 'REFUNDED', { amountPiasters: body.amountPiasters });

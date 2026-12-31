@@ -256,7 +256,7 @@ describe('discounts and bundles', () => {
     expect(withCode.json.subtotalPiasters).toBe(40_000);
     expect(withCode.json.discount).toMatchObject({ amountPiasters: 10_000, code });
     expect(withCode.json.totalPiasters).toBe(30_000);
-    expect(withCode.json.payment.canPlaceRealOrder).toBe(false);
+    expect(withCode.json.payment.canPlaceOrder).toBe(false);
     const wrong = await buyer.req({ method: 'POST', url: '/v1/store/checkout/preview', body: { discountCode: 'NOPE-0000' } });
     expect(wrong.json.discountCodeRejected).toBe(true);
     expect((await buyer.req({ method: 'GET', url: '/v1/admin/catalog/discounts' })).status).toBe(403);

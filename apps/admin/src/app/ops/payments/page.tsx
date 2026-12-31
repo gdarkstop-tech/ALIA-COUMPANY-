@@ -1,6 +1,6 @@
 'use client';
 import type { TranslationKey } from '@ghayarly/i18n';
-import { PAYMENT_STATUSES, type PaymentStatus } from '@ghayarly/shared';
+import { PAYMENT_STATUSES, type OpsPayment, type PaymentStatus } from '@ghayarly/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErrorNotice, useCan } from '@/components/ai';
@@ -8,6 +8,17 @@ import { Empty, Filter, OpsPage, PAY_TONE, useEgp } from '@/components/ops';
 import { useI18n } from '@/components/Providers';
 import { formatDateTime } from '@/components/Shell';
 import { api } from '@/lib/api';
+
+/** What the money is for: a TetraSol order or a visit, with its reference. */
+function PaidFor({ p }: { p: Pick<OpsPayment, 'orderReference' | 'appointmentId'> }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <span className="mono">{p.orderReference}</span>
+      <div className="subtle">{t(p.appointmentId ? 'opsAdmin.forVisit' : 'opsAdmin.forOrder')}</div>
+    </>
+  );
+}
 
 /**
  * Payments (payments.read) and the refund queue. States come only from verified Paymob callbacks and
@@ -74,7 +85,7 @@ export default function OpsPayments() {
             <tbody>
               {refunds.data.map((r) => (
                 <tr key={r.id}>
-                  <td className="mono">{r.orderReference}</td>
+                  <td><PaidFor p={r} /></td>
                   <td className="mono">{egp(r.amountPiasters)}</td>
                   <td>
                     <span className={`badge tone-${r.status === 'FAILED' ? 'danger' : 'info'}`}>{t(`opsAdmin.rf_${r.status}`)}</span>
@@ -111,9 +122,9 @@ export default function OpsPayments() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td className="mono">{p.orderReference}</td>
+                  <td><PaidFor p={p} /></td>
                   <td><span className={`badge tone-${PAY_TONE[p.status]}`}>{t(`orders.pay_${p.status}`)}</span></td>
-                  <td>{t(`opsAdmin.mode_${p.mode}`)}</td>
+                  <td>{p.provider === 'DEMO' ? t('opsAdmin.testCard') : `Paymob · ${t(`opsAdmin.mode_${p.mode}`)}`}</td>
                   <td className="mono">
                     {egp(p.amountPiasters)}
                     {p.refundedPiasters ? <div className="subtle">− {egp(p.refundedPiasters)}</div> : null}

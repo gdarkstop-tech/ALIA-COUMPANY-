@@ -72,7 +72,7 @@ describe('TetraSol Care (Flow D)', () => {
     const res = await shopper.req({ method: 'POST', url: '/v1/store/checkout/preview' });
     expect(res.status).toBe(200);
     expect(res.json.totalPiasters).toBe(36000);
-    expect(res.json.payment).toEqual({ provider: 'PAYMOB', status: 'NOT_CONFIGURED', simulated: true, canPlaceRealOrder: false });
+    expect(res.json.payment).toEqual({ provider: 'PAYMOB', status: 'NOT_CONFIGURED', simulated: true, testCard: true, canPlaceOrder: false });
     expect(res.json.notices).toContain('PAYMENT_NOT_CONFIGURED_SIMULATION_ONLY');
     expect(res.json.notices).toContain('CONTAINS_SYNTHETIC_DEMO_ITEMS');
   });
