@@ -268,7 +268,7 @@ export function WoundCaseView({ wound }: { wound: WoundCaseDetail }) {
           {wound.onsetDate ? ` · ${formatDate(wound.onsetDate, locale)}` : ''}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge label={t('wounds.reported', { category: t(`wounds.category_${wound.reportedCategory}`) })} tone="info" />
+          <Badge label={t(wound.access.asClinician ? 'wounds.reportedByPatient' : 'wounds.reported', { category: t(`wounds.category_${wound.reportedCategory}`) })} tone="info" />
           {wound.clinical ? (
             <Badge testID="wound-clinical-badge" label={t('wounds.reviewed', { category: t(`wounds.category_${wound.clinical.category}`) })} tone="success" icon="check" />
           ) : (

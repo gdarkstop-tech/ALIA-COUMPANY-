@@ -1936,6 +1936,7 @@ export const ar: Dictionary = {
     notReviewed: 'لم يراجعه مختص بعد',
     reviewed: 'أكده مختص: {category}',
     reported: 'وصفك: {category}',
+    reportedByPatient: 'وصف المريض: {category}',
     outcomeBadge: 'النتيجة (من المختص): {outcome}',
     addPhoto: 'إضافة صورة',
     takePhoto: 'التقاط صورة',

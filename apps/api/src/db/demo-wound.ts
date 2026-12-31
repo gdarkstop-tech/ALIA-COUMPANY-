@@ -1,4 +1,4 @@
-import { measureScan, WOUND_CONSENT_VERSION, type ScanCoin, type ScanSuggestion, type WoundCaseDetail } from '@ghayarly/shared';
+import { measureScan, WOUND_CONSENT_VERSION, type CareShare, type ScanCoin, type ScanSuggestion, type WoundCaseDetail } from '@ghayarly/shared';
 import { demoWoundPhoto, drawnSize, type DrawnWound } from '../lib/demo-wound-photo';
 
 /**
@@ -9,7 +9,8 @@ import { demoWoundPhoto, drawnSize, type DrawnWound } from '../lib/demo-wound-ph
  *
  * DEMO_ORIGIN is the address the app is opened at, when it is not the API's own.
  *
- * Adds nothing when the wound is already there. Demo accounts only (…@demo.ghayarly.test).
+ * The demo doctor and nurse get a share that includes wounds, so the same wound can be followed from their side.
+ * Adds nothing that is already there. Demo accounts only (…@demo.ghayarly.test).
  */
 const LABEL = 'جرح تجريبي (صور مرسومة)';
 const DAY = 86_400_000;
@@ -19,7 +20,10 @@ const PHOTOS: { ago: number; wound: DrawnWound }[] = [
   { ago: 0, wound: { lengthMm: 32, widthMm: 19, yellow: 0.12, turn: 16 } },
 ];
 
-export async function seedDemoWound(base: string, email: string, password: string, origin = new URL(base).origin): Promise<string> {
+const CLINICIANS = ['doctor.demo@demo.ghayarly.test', 'nurse.demo@demo.ghayarly.test'];
+
+/** Signed in like the app: the session cookie is kept between calls. */
+async function session(base: string, origin: string, email: string, password: string) {
   if (!email.endsWith('@demo.ghayarly.test')) throw new Error('Demo accounts only');
   let cookie = '';
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
@@ -31,11 +35,27 @@ export async function seedDemoWound(base: string, email: string, password: strin
     return JSON.parse(text) as T;
   };
   await call('POST', '/api/auth/sign-in/email', { email, password });
+  return call;
+}
+
+export async function seedDemoWound(base: string, email: string, password: string, origin = new URL(base).origin): Promise<string> {
+  const call = await session(base, origin, email, password);
   const people = await call<{ id: string; relationship: string }[]>('GET', '/v1/patients');
   const self = people.find((p) => p.relationship === 'SELF') ?? people[0];
   if (!self) throw new Error('This demo account has no profile');
   const known = (await call<{ id: string; label: string }[]>('GET', `/v1/patients/${self.id}/wounds`)).find((w) => w.label === LABEL);
-  if (known) return 'already there';
+  const share = async () => {
+    const shares = (await call<CareShare[]>('GET', `/v1/patients/${self.id}/care-shares`)).filter((s) => s.status === 'ACTIVE');
+    for (const who of CLINICIANS) {
+      const them = (await (await session(base, origin, who, password))<{ user: { id: string } }>('GET', '/v1/me')).user.id;
+      const mine = shares.find((s) => s.providerUserId === them) ?? (await call<CareShare>('POST', '/v1/care-shares', { patientId: self.id, providerUserId: them, days: 90, aiAllowed: false }));
+      if (!mine.woundsAllowed) await call('POST', `/v1/care-shares/${mine.id}/wounds`, { allowed: true });
+    }
+  };
+  if (known) {
+    await share();
+    return 'already there';
+  }
   await call('POST', `/v1/patients/${self.id}/wound-permissions`, { purpose: 'SCAN', action: 'GRANT', version: WOUND_CONSENT_VERSION });
   let wound = await call<WoundCaseDetail>('POST', '/v1/wounds', { patientId: self.id, label: LABEL, bodySite: 'ANKLE', bodySide: 'LEFT', reportedCategory: 'DIABETIC_FOOT', followUpDays: [7, 14, 21] });
   const done: string[] = [];
@@ -51,6 +71,7 @@ export async function seedDemoWound(base: string, email: string, password: strin
     done.push(`${Math.round(measureScan(edge.outline, scale, image.width / image.height)!.areaMm2)} of ${Math.round(at.areaMm2)} mm²`);
     wound = await call<WoundCaseDetail>('POST', `/v1/wound-images/${image.id}/scans`, { outline: edge.outline, line: 'SUGGESTED', scale });
   }
+  await share();
   return `added, measured ${done.join(', ')}`;
 }
 

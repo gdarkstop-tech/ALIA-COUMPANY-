@@ -113,8 +113,8 @@ async function woundSize({ tx, patientId, l }: Ask): Promise<Part> {
   return {
     text:
       l === 'ar'
-        ? `آخر مقاس لـ«${last.label}»: ${size(last)}، ${when(last.captured_at, l, false)}.${before ? `\nقبله: ${size(before)}، ${when(before.captured_at, l, false)}.` : ''}\nهذا قياس فقط. الطبيب أو الممرض هو من يحكم على التئام الجرح.`
-        : `Latest size of “${last.label}”: ${size(last)}, ${when(last.captured_at, l, false)}.${before ? `\nBefore that: ${size(before)}, ${when(before.captured_at, l, false)}.` : ''}\nThis is only a measurement. A doctor or nurse judges how the wound is healing.`,
+        ? `آخر مقاس لـ«\u2068${last.label}\u2069»: ${size(last)}، ${when(last.captured_at, l, false)}.${before ? `\nقبله: ${size(before)}، ${when(before.captured_at, l, false)}.` : ''}\nهذا قياس فقط. الطبيب أو الممرض هو من يحكم على التئام الجرح.`
+        : `Latest size of “\u2068${last.label}\u2069”: ${size(last)}, ${when(last.captured_at, l, false)}.${before ? `\nBefore that: ${size(before)}, ${when(before.captured_at, l, false)}.` : ''}\nThis is only a measurement. A doctor or nurse judges how the wound is healing.`,
     actions: ['WOUNDS'],
   };
 }

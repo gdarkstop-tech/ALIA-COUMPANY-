@@ -489,7 +489,7 @@ export function suggestOutline(derived: Buffer, circle: ScanCircle, points = 18)
   if (!best || path.length < 6) return { outline: null, reason: 'NOT_FOUND' };
   const { m, view } = best;
   const outline = path.map(([x, y]) => view.back((x + 0.5) / m.width, (y + 0.5) / m.height));
-  const sure = edgeContrast(m, best.mask) >= 12 && best.cut < CUT && best.solid > SOLID && best.small === 0;
+  const sure = edgeContrast(m, best.mask) >= 10 && best.cut < CUT && best.solid > SOLID && best.small === 0;
   return { outline, edge: sure ? 'CLEAR' : 'WEAK' };
 }
 

@@ -1934,6 +1934,7 @@ export const en = {
     notReviewed: 'Not yet reviewed by a clinician',
     reviewed: 'Confirmed by a clinician: {category}',
     reported: 'You reported: {category}',
+    reportedByPatient: 'Patient’s own description: {category}',
     outcomeBadge: 'Outcome (clinician): {outcome}',
     addPhoto: 'Add a photo',
     takePhoto: 'Take a photo',
