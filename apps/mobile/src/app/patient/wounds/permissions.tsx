@@ -76,14 +76,14 @@ export default function WoundPermissions() {
       toast(t('wounds.deleteAllDone'));
     },
   });
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="cards" title /></Screen>;
   const canDecideC = perms.data?.consents.find((c) => c.purpose === 'PRESENTATION')?.decision === 'ALLOWED';
 
   return (
     <Screen testID="wound-permissions" header={<Header back title={t('wounds.permissionsTitle')} subtitle={t('wounds.permissionsSubtitle')} />} refreshing={perms.isRefetching} onRefresh={() => void Promise.all([perms.refetch(), requests.refetch()])}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
       {perms.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="cards" />
       ) : perms.error ? (
         <ErrorState message={t(errorKey(perms.error))} onRetry={() => void perms.refetch()} />
       ) : (

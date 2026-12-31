@@ -10,9 +10,12 @@ type Preferences = {
   locale: Locale;
   themeMode: ThemeMode;
   activePatientId: string | null;
+  /** Movement and animated pictures. Off is for a slow phone or for people who like the page still. */
+  motionOn: boolean;
   setLocale: (l: Locale) => void;
   setThemeMode: (m: ThemeMode) => void;
   setActivePatientId: (id: string | null) => void;
+  setMotionOn: (on: boolean) => void;
 };
 
 const Ctx = createContext<Preferences | null>(null);
@@ -31,17 +34,20 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('ar');
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [activePatientId, setActivePatientState] = useState<string | null>(null);
+  const [motionOn, setMotionState] = useState(true);
 
   useEffect(() => {
     void (async () => {
-      const [l, m, p] = await Promise.all([
+      const [l, m, p, a] = await Promise.all([
         prefs.get<Locale | null>('locale', null),
         prefs.get<ThemeMode>('themeMode', 'system'),
         prefs.get<string | null>('activePatientId', null),
+        prefs.get<boolean>('motionOn', true),
       ]);
       setLocaleState(l ?? deviceLocale());
       setThemeModeState(m);
       setActivePatientState(p);
+      setMotionState(a !== false);
       setReady(true);
     })();
   }, []);
@@ -58,10 +64,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setActivePatientState(id);
     void prefs.set('activePatientId', id);
   }, []);
+  const setMotionOn = useCallback((on: boolean) => {
+    setMotionState(on);
+    void prefs.set('motionOn', on);
+  }, []);
 
   const value = useMemo(
-    () => ({ ready, locale, themeMode, activePatientId, setLocale, setThemeMode, setActivePatientId }),
-    [ready, locale, themeMode, activePatientId, setLocale, setThemeMode, setActivePatientId],
+    () => ({ ready, locale, themeMode, activePatientId, motionOn, setLocale, setThemeMode, setActivePatientId, setMotionOn }),
+    [ready, locale, themeMode, activePatientId, motionOn, setLocale, setThemeMode, setActivePatientId, setMotionOn],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

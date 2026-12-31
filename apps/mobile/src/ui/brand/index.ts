@@ -1,4 +1,5 @@
 export * from './BrandMark';
+export * from './DressedHand';
 export * from './Gauze';
 export * from './Lockup';
 export * from './Ornaments';

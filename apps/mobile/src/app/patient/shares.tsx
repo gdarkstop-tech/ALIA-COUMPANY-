@@ -26,7 +26,7 @@ export default function Shares() {
   const revoke = useMutation({ mutationFn: (id: string) => api.shares.revoke(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['shares'] }) });
   const wounds = useMutation({ mutationFn: (v: { id: string; allowed: boolean }) => api.shares.setWounds(v.id, v.allowed), onSuccess: () => qc.invalidateQueries({ queryKey: ['shares'] }) });
 
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="rows" title /></Screen>;
   return (
     <Screen testID="shares" header={<Header back title={t('shares.title')} subtitle={t('shares.subtitle')} />} refreshing={shares.isRefetching} onRefresh={() => void Promise.all([shares.refetch(), notes.refetch()])}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}

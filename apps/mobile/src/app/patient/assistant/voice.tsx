@@ -66,7 +66,7 @@ export default function VoiceScreen() {
       </Screen>
     );
   }
-  if (status.isPending) return <LoadingScreen />;
+  if (status.isPending) return <LoadingScreen shape="cards" />;
   if (status.error) return <ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} />;
 
   const { unavailableReason, allowance } = status.data;

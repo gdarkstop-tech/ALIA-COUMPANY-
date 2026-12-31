@@ -1,8 +1,10 @@
 import { spacing, touchTarget } from '@ghayarly/tokens';
-import { Children, Fragment, type ReactNode } from 'react';
+import { Children, isValidElement, useMemo, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTheme } from '@/providers/theme';
 import { Icon, type IconName } from './Icon';
+import { Grow, Moment, play, useInView, useMotionOn, useTurn, type Keyframes } from './motion';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
@@ -21,7 +23,7 @@ type Props = {
 export function ListRow({ title, subtitle, icon, leading, trailing, onPress, chevron = Boolean(onPress), testID, danger }: Props) {
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: touchTarget.comfortable, paddingVertical: spacing.sm }}>
-      {leading ?? (icon ? <Icon name={icon} size={24} color={danger ? 'danger' : 'primary'} /> : null)}
+      {leading ?? (icon ? <Icon name={icon} size={24} color={danger ? 'danger' : 'primary'} alive /> : null)}
       <View style={{ flex: 1 }}>
         <Text variant="body" weight="medium" color={danger ? 'danger' : 'text'}>
           {title}
@@ -50,16 +52,34 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.divider }} />;
 }
 
+const COME: Keyframes = { from: { opacity: 0, transform: [{ translateY: 10 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
+
+/** One row: its line is drawn like a thread, the row comes in, and the marks in it start after that. */
+function Row({ children, first, run }: { children: ReactNode; first: boolean; run: boolean }) {
+  const { colors } = useTheme();
+  const on = useMotionOn();
+  const delay = useTurn();
+  const moment = useMemo(() => ({ delay, run }), [delay, run]);
+  return (
+    <>
+      {first ? null : <Grow delay={delay} ms={520} style={{ height: 1, backgroundColor: colors.divider }} />}
+      <Moment.Provider value={moment}>
+        <Animated.View style={on ? play(COME, { ms: 380, delay }) : null}>{children}</Animated.View>
+      </Moment.Provider>
+    </>
+  );
+}
+
 /** A list drawn straight on the page: hairlines between the rows, no box around them. */
 export function Rows({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const rows = Children.toArray(children);
+  const { ref, onLayout, seen } = useInView();
   return (
-    <View testID={testID} style={style}>
+    <View ref={ref} onLayout={onLayout} testID={testID} style={style}>
       {rows.map((row, i) => (
-        <Fragment key={i}>
-          {i ? <Divider /> : null}
+        <Row key={(isValidElement(row) && row.key) || i} first={!i} run={seen}>
           {row}
-        </Fragment>
+        </Row>
       ))}
     </View>
   );

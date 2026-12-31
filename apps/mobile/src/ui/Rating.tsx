@@ -1,18 +1,32 @@
 import { spacing } from '@ghayarly/tokens';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { formatNumber } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { Star } from './brand';
+import { play, Pop, useMoment, useMotionOn, type Keyframes } from './motion';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
-/** Five stars, read out as "4 out of 5". */
-export function Stars({ value, size = 14 }: { value: number; size?: number }) {
+const LIGHT: Keyframes = { from: { opacity: 0, transform: [{ scale: 0.2 }, { rotate: '-70deg' }] }, to: { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] } };
+
+/** Five stars, read out as "4 out of 5". `alive`: they light up one after the other. */
+export function Stars({ value, size = 14, alive }: { value: number; size?: number; alive?: boolean }) {
   const { t } = useI18n();
+  const on = useMotionOn() && alive;
+  const { delay, run } = useMoment();
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t('reviews.outOfFive', { value })} style={{ flexDirection: 'row', gap: Math.round(size * 0.3) }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} size={size} filled={n <= Math.round(value)} />
+        <View key={n}>
+          {n <= Math.round(value) ? (
+            <Animated.View style={on ? play(LIGHT, { ms: 420, delay: delay + 200 + n * 90, ease: 'pop', run }) : null}>
+              <Star size={size} />
+            </Animated.View>
+          ) : (
+            <Star size={size} filled={false} />
+          )}
+        </View>
       ))}
     </View>
   );
@@ -42,7 +56,9 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (v: n
     <View accessibilityRole="radiogroup" accessibilityLabel={t('reviews.yourRating')} style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <PressableScale key={n} testID={`rate-${n}`} accessibilityRole="radio" accessibilityLabel={t('reviews.outOfFive', { value: n })} aria-checked={n === value} onPress={() => onChange(n)} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-          <Star size={34} filled={n <= value} />
+          <Pop key={n <= value ? 'on' : 'off'} delay={n <= value ? n * 45 : 0}>
+            <Star size={34} filled={n <= value} />
+          </Pop>
         </PressableScale>
       ))}
     </View>

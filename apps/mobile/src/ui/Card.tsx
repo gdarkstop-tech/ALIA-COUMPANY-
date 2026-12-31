@@ -1,7 +1,9 @@
 import { heroColors, radii, spacing } from '@ghayarly/tokens';
 import type { ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { HeroTheme, useTheme } from '@/providers/theme';
+import { useRise } from './motion';
 import { PressableScale } from './Pressable';
 
 type Props = {
@@ -20,19 +22,22 @@ type Props = {
  */
 export function Card({ children, onPress, style, tone = 'surface', testID, accessibilityLabel }: Props) {
   const { colors } = useTheme();
+  const rise = useRise();
   const bg = { surface: colors.surface, muted: colors.surfaceMuted, primary: colors.primarySoft, accent: colors.accentSoft, hero: heroColors.background }[tone];
   const base: ViewStyle = { backgroundColor: bg, borderRadius: radii.lg, padding: spacing.xl, borderWidth: 1, borderColor: tone === 'surface' ? colors.border : 'transparent' };
   const content = tone === 'hero' ? <HeroTheme>{children}</HeroTheme> : children;
   if (onPress) {
     return (
-      <PressableScale testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} scaleTo={0.985} style={[base, style]}>
-        {content}
-      </PressableScale>
+      <Animated.View style={rise}>
+        <PressableScale testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} scaleTo={0.985} style={[base, style]}>
+          {content}
+        </PressableScale>
+      </Animated.View>
     );
   }
   return (
-    <View testID={testID} style={[base, style]}>
+    <Animated.View testID={testID} style={[base, style, rise]}>
       {content}
-    </View>
+    </Animated.View>
   );
 }

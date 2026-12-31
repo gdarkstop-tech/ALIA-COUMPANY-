@@ -55,7 +55,7 @@ export default function Family() {
   return (
     <Screen testID="family-screen" header={<Header back title={t('family.title')} subtitle={t('family.subtitle')} />} footer={<Button testID="family-add-button" label={t('home.addFamily')} icon="user-plus" onPress={() => router.push('/patient/family-add')} />}>
       {isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="people" />
       ) : error ? (
         <ErrorState message={t(errorKey(error))} onRetry={() => void refetch()} />
       ) : (

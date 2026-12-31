@@ -11,7 +11,7 @@ export default function ClinicianWound() {
   const w = useWound(id);
   return (
     <Screen testID="clinician-wound" header={<Header back title={w.data?.label ?? t('wounds.title')} subtitle={t('wounds.clinicianTitle')} />} refreshing={w.isRefetching} onRefresh={() => void w.refetch()}>
-      {w.isPending ? <LoadingScreen /> : w.error ? <ErrorState message={t(woundErrorKey(w.error))} onRetry={() => void w.refetch()} /> : <WoundCaseView wound={w.data} />}
+      {w.isPending ? <LoadingScreen shape="cards" /> : w.error ? <ErrorState message={t(woundErrorKey(w.error))} onRetry={() => void w.refetch()} /> : <WoundCaseView wound={w.data} />}
     </Screen>
   );
 }

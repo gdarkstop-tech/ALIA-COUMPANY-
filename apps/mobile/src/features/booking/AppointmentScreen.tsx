@@ -47,7 +47,7 @@ export function AppointmentScreen({ id }: { id: string }) {
     queryFn: () => api.providers.availability(a!.provider.userId, { kind: a!.kind, offeringId: a!.offeringId ?? undefined, serviceId: a!.service?.id, days: 14 }),
   });
 
-  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error || !a) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const counterpart = a.viewerRole === 'PROVIDER' ? a.patient.displayName : locale === 'ar' ? a.provider.displayNameAr : a.provider.displayNameEn;
 
@@ -110,7 +110,7 @@ export function AppointmentScreen({ id }: { id: string }) {
         ) : null}
         {sheet === 'reschedule' ? (
           slots.isPending ? (
-            <LoadingScreen />
+            <LoadingScreen shape="times" />
           ) : (
             <View style={{ gap: spacing.sm }}>
               {Object.entries((slots.data?.slots ?? []).reduce<Record<string, string[]>>((acc, s) => ((acc[cairoDayKey(s.startsAt)] ??= []).push(s.startsAt), acc), {}))

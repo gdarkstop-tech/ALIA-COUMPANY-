@@ -11,7 +11,7 @@ export default function AssistantSettings() {
   const { t } = useI18n();
   const prefs = useAssistantPreferences();
   const save = useSetAssistantPreferences();
-  if (prefs.isPending) return <LoadingScreen />;
+  if (prefs.isPending) return <LoadingScreen shape="form" />;
   if (prefs.error) return <ErrorState message={t(errorKey(prefs.error))} onRetry={() => void prefs.refetch()} />;
   const p = prefs.data;
   return (

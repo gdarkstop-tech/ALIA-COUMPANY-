@@ -3,6 +3,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useContext, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOnline } from '@/lib/network';
 import { useI18n } from '@/providers/i18n';
@@ -11,6 +12,8 @@ import { InsideTabs, useBottomInset } from './bottomInset';
 import { Wall, Wordmark } from './brand';
 import { DemoBanner } from './DemoBanner';
 import { Icon } from './Icon';
+import { InsideScreen } from './insideScreen';
+import { useRise, ViewportContext, type Viewport } from './motion';
 import { Notice } from './Notice';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
@@ -47,11 +50,19 @@ export function Screen({ children, scroll = true, wall, wallStyle, wallSweep, he
   const root = useRef<View>(null);
   const [top, setTop] = useState(0);
   const hasFooter = Boolean(footer || error);
+  // The moving pictures on this page wait until they are scrolled into view.
+  const [looking] = useState(() => new Set<() => void>());
+  const [viewport] = useState<Viewport>(() => ({
+    watch: (look) => {
+      looking.add(look);
+      return () => looking.delete(look);
+    },
+  }));
   const content = (
     // Without page scrolling the content takes the remaining height, so an inner list (e.g. a chat)
     // scrolls within it instead of running under the footer.
     <View style={[{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', paddingHorizontal: layout.screenPadding, gap: spacing.xl, paddingTop: wall ? spacing.xxl : 0, paddingBottom: (scroll ? spacing['4xl'] : 0) + (hasFooter ? 0 : bottom) }, scroll ? null : { flex: 1, minHeight: 0 }, contentStyle]}>
-      {children}
+      <InsideScreen.Provider value>{children}</InsideScreen.Provider>
     </View>
   );
   return (
@@ -79,10 +90,12 @@ export function Screen({ children, scroll = true, wall, wallStyle, wallSweep, he
             {...(Platform.OS === 'web' ? { tabIndex: 0 as const } : {})}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: wall ? 0 : spacing.sm }}
+            onScroll={() => looking.forEach((look) => look())}
+            scrollEventThrottle={80}
             refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}
           >
             {wall ? <Wall style={wallStyle} sweep={wallSweep}>{wall}</Wall> : null}
-            {content}
+            <ViewportContext.Provider value={viewport}>{content}</ViewportContext.Provider>
           </ScrollView>
         ) : (
           <View style={{ flex: 1 }}>{content}</View>
@@ -123,6 +136,7 @@ export function BackButton() {
 }
 
 export function Header({ title, subtitle, back, right, large = true, eyebrow, brand }: HeaderProps) {
+  const rise = useRise();
   return (
     <View style={{ paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.md }}>
       {back ? (
@@ -132,7 +146,7 @@ export function Header({ title, subtitle, back, right, large = true, eyebrow, br
         </View>
       ) : null}
       {brand ? <Wordmark width={148} /> : null}
-      <View style={{ gap: spacing.xs }}>
+      <Animated.View style={[{ gap: spacing.xs }, rise]}>
         {eyebrow ? (
           <Text variant="footnote" color="textTertiary">
             {eyebrow}
@@ -149,14 +163,14 @@ export function Header({ title, subtitle, back, right, large = true, eyebrow, br
             {subtitle}
           </Text>
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
 export function Section({ title, action, children, testID }: { title?: string; action?: ReactNode; children: ReactNode; testID?: string }) {
   return (
-    <View style={{ gap: spacing.md }} testID={testID}>
+    <Animated.View style={[{ gap: spacing.md }, useRise()]} testID={testID}>
       {title || action ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {title ? (
@@ -170,6 +184,6 @@ export function Section({ title, action, children, testID }: { title?: string; a
         </View>
       ) : null}
       {children}
-    </View>
+    </Animated.View>
   );
 }

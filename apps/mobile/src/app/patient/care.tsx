@@ -79,7 +79,7 @@ export default function FindCare() {
 
       <AdSlot placement="CARE" />
       {results.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="people" />
       ) : results.error ? (
         <ErrorState message={t(errorKey(results.error))} onRetry={() => void results.refetch()} />
       ) : results.data.length === 0 ? (

@@ -1,27 +1,36 @@
-import { radii, spacing } from '@ghayarly/tokens';
-import { useEffect } from 'react';
-import { View, type DimensionValue } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { spacing } from '@ghayarly/tokens';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useI18n } from '@/providers/i18n';
-import { useTheme } from '@/providers/theme';
 import { Pad, Tape } from './brand';
-import { BrandLoader } from './BrandLoader';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
+import { Moment, play, Rise, useMotionOn, usePop, useTurn, Wipe, type Keyframes } from './motion';
 import { Text } from './Text';
 
-/** Nothing here yet: a clean gauze pad, what will appear, and the one useful next step. */
+/** Nothing here yet: a clean gauze pad, what will appear, and the one useful next step. The pad is put down, then taped. */
 export function EmptyState({ icon = 'inbox', title, body, actionLabel, onAction, compact, testID }: { icon?: IconName; title: string; body?: string; actionLabel?: string; onAction?: () => void; compact?: boolean; testID?: string }) {
+  const { isRTL } = useI18n();
   const [w, h] = compact ? [58, 66] : [112, 132];
+  const delay = useTurn();
+  const pad = usePop(delay, 460);
+  const moment = useMemo(() => ({ delay: delay + 260, run: true }), [delay]);
   return (
     <View testID={testID} style={{ alignItems: 'center', gap: spacing.md, paddingVertical: compact ? spacing.lg : spacing['3xl'], paddingHorizontal: spacing.lg }}>
-      <View style={{ width: w, height: h }}>
+      <Animated.View style={[{ width: w, height: h }, pad]}>
         <Pad width={w} height={h}>
-          <Icon name={icon} size={compact ? 24 : 38} weight={compact ? 1.5 : 1.3} color="primary" />
+          <Moment.Provider value={moment}>
+            <Icon name={icon} size={compact ? 24 : 38} weight={compact ? 1.5 : 1.3} color="primary" alive />
+          </Moment.Provider>
         </Pad>
-        {compact ? null : <Tape height={16} style={{ position: 'absolute', bottom: 12, left: -14, right: -14 }} />}
-      </View>
-      <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs }}>
+        {compact ? null : (
+          <Wipe from={isRTL ? 'right' : 'left'} ms={560} delay={delay + 420} style={{ position: 'absolute', bottom: 12, left: -14, right: -14 }}>
+            <Tape height={16} />
+          </Wipe>
+        )}
+      </Animated.View>
+      <Rise style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs }}>
         <Text variant={compact ? 'body' : 'title2'} weight={compact ? 'semibold' : undefined} align="center">
           {title}
         </Text>
@@ -30,52 +39,26 @@ export function EmptyState({ icon = 'inbox', title, body, actionLabel, onAction,
             {body}
           </Text>
         ) : null}
-      </View>
+      </Rise>
       {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} variant={compact ? 'secondary' : 'primary'} size="md" fullWidth={false} style={{ alignSelf: 'center' }} /> : null}
     </View>
   );
 }
 
+const DRIFT: Keyframes = { '0%': { transform: [{ translateX: 0 }] }, '20%': { transform: [{ translateX: -7 }] }, '45%': { transform: [{ translateX: 6 }] }, '70%': { transform: [{ translateX: -3 }] }, '100%': { transform: [{ translateX: 0 }] } };
+
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { t } = useI18n();
+  const on = useMotionOn();
   return (
     <View accessibilityRole="alert" style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing['3xl'] }}>
-      <Icon name="cloud-off" size={36} weight={1.3} color="danger" />
+      <Animated.View style={on ? play(DRIFT, { ms: 900, delay: 120, ease: 'inOut' }) : null}>
+        <Icon name="cloud-off" size={36} weight={1.3} color="danger" />
+      </Animated.View>
       <Text variant="callout" align="center" color="textSecondary" style={{ maxWidth: 320 }}>
         {message}
       </Text>
       {onRetry ? <Button label={t('common.retry')} onPress={onRetry} variant="secondary" size="md" fullWidth={false} icon="refresh-cw" /> : null}
-    </View>
-  );
-}
-
-export function Skeleton({ height = 16, width = '100%', radius = radii.sm }: { height?: number; width?: DimensionValue; radius?: number }) {
-  const { colors } = useTheme();
-  const o = useSharedValue(0.55);
-  useEffect(() => {
-    o.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-  }, [o]);
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ height, width, borderRadius: radius, backgroundColor: colors.skeleton }, style]} />;
-}
-
-export function CardSkeleton({ lines = 3 }: { lines?: number }) {
-  const { colors } = useTheme();
-  return (
-    <View accessibilityLabel="Loading" style={{ backgroundColor: colors.surface, borderRadius: radii.xl, padding: spacing.xl, gap: spacing.md, borderWidth: 1, borderColor: colors.border }}>
-      <Skeleton height={20} width="45%" />
-      {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton key={i} height={12} width={i === lines - 1 ? '60%' : '100%'} />
-      ))}
-    </View>
-  );
-}
-
-/** Whole-screen loading: the unwinding roll, centred, with its label. */
-export function LoadingScreen() {
-  return (
-    <View testID="loading-screen" style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: spacing['4xl'] }}>
-      <BrandLoader size={60} showLabel />
     </View>
   );
 }

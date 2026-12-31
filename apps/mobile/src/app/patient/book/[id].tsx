@@ -112,7 +112,7 @@ export default function BookProvider() {
     submit.mutate();
   };
 
-  if (provider.isPending || patients.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (provider.isPending || patients.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (provider.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(provider.error))} onRetry={() => void provider.refetch()} /></Screen>;
   const name = pickL(provider.data, 'displayName');
 
@@ -163,7 +163,7 @@ export default function BookProvider() {
           {opt ? (
             <Section title={t('booking.chooseDay')}>
               {availability.isPending ? (
-                <LoadingScreen />
+                <LoadingScreen shape="times" />
               ) : !days.length ? (
                 <EmptyState
                   compact

@@ -46,7 +46,7 @@ export default function Documents() {
   const [uploading, setUploading] = useState(false);
   const [sheet, setSheet] = useState<LabResultSheetMode | null>(null);
 
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="rows" title /></Screen>;
   const healthOff = consents.data ? !consents.data.healthDataConsented : false;
 
   return (

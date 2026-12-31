@@ -1,12 +1,13 @@
 import { gauze, ornament, radii, spacing, touchTarget } from '@ghayarly/tokens';
 import { useEffect } from 'react';
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 import { Roll, Stitches } from './brand/Gauze';
 import { Icon, type IconName } from './Icon';
+import { useMotionOn } from './motion';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
@@ -106,8 +107,8 @@ const TIP = 12;
  */
 function StripButton({ label, onPress, loading, disabled, style, testID, accessibilityHint, unroll, edge }: Pick<ButtonProps, 'label' | 'onPress' | 'loading' | 'disabled' | 'style' | 'testID' | 'accessibilityHint' | 'unroll' | 'edge'>) {
   const { isRTL } = useI18n();
-  const reduced = useReducedMotion();
-  const move = Boolean(unroll) && !reduced;
+  const on = useMotionOn();
+  const move = Boolean(unroll) && on;
   const out = useSharedValue(move ? 0 : 1);
   useEffect(() => {
     if (move) out.value = withDelay(180, withTiming(1, { duration: 620, easing: Easing.out(Easing.cubic) }));

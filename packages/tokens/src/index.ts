@@ -253,6 +253,9 @@ export const blocks = { light: palette.navy[900], dark: '#253C63' } as const;
 /** Orange gauze and its underside, the same in both themes. */
 export const gauze = { face: palette.orange[500], fold: palette.orange[700], stitch: 'rgba(10, 29, 61, 0.34)', ink: palette.navy[900] } as const;
 
+/** Blood in the drawing of a blood type: the only red that is not a warning, and it is used for nothing else. White on it reads at 7:1. */
+export const blood = { full: '#B01E28', deep: '#8C1620', light: '#D9636B', on: '#FFFFFF' } as const;
+
 /**
  * Colours inside a dark card or wall, in either theme: everything drawn there uses this set (HeroTheme in the
  * mobile app), so text, icons, badges and buttons stay readable without special cases.

@@ -29,7 +29,7 @@ export default function ProviderOnboarding() {
   return (
     <Screen testID="provider-onboarding" header={<Header title={t('onboarding.providerTitle')} subtitle={t('onboarding.providerBody')} />}>
       {save.error ? <Notice tone="danger" body={t(errorKey(save.error))} /> : null}
-      {me.isPending ? <LoadingScreen /> : <ProviderProfileForm providerType={providerType} initial={{ displayNameEn: me.data?.user.name }} busy={save.isPending} submitLabel={t('common.continue')} onSubmit={(b) => save.mutate(b)} />}
+      {me.isPending ? <LoadingScreen shape="form" /> : <ProviderProfileForm providerType={providerType} initial={{ displayNameEn: me.data?.user.name }} busy={save.isPending} submitLabel={t('common.continue')} onSubmit={(b) => save.mutate(b)} />}
     </Screen>
   );
 }

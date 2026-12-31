@@ -117,7 +117,7 @@ export default function DocumentDetail() {
     },
   });
 
-  if (doc.isPending) return <Screen><LoadingScreen /></Screen>;
+  if (doc.isPending) return <Screen><LoadingScreen shape="detail" title /></Screen>;
   if (doc.error) return <Screen header={<Header back title={t('documents.title')} />}><ErrorState message={t(errorKey(doc.error))} onRetry={() => void doc.refetch()} /></Screen>;
   const d = doc.data;
   const x = d.latestExtraction;

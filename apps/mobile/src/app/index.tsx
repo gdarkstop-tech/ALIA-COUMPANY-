@@ -10,11 +10,10 @@ import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/providers/i18n';
 import { activeExperience, useMe, useSignOut } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandLoader, ErrorState, Text } from '@/ui';
+import { ErrorState, PassingScreen, Text } from '@/ui';
 
-/** While the session is read: the opening if the app has just been started, a quiet loader later (after a sign-in). */
+/** While the session is read: the opening if the app has just been started, the tornado later (after a sign-in). */
 function Splash() {
-  const { colors } = useTheme();
   const { t } = useI18n();
   const [opening] = useState(isOpening);
   const [age] = useState(beginOpening);
@@ -24,11 +23,7 @@ function Splash() {
     return () => clearTimeout(timer);
   }, []);
   if (opening) return <WelcomeStage words={false} laid={age >= LAID_MS} actions={slow ? <Text variant="callout" color="textSecondary" align="center" accessibilityLiveRegion="polite">{t('common.loading')}</Text> : null} />;
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-      <BrandLoader size={72} />
-    </View>
-  );
+  return <PassingScreen />;
 }
 
 /** An error that keeps the app from opening: in the middle of the screen, clear of the status bar. */

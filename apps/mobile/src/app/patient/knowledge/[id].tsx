@@ -13,7 +13,7 @@ export default function KnowledgeArticle() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const v = useQuery({ queryKey: ['knowledge', id], queryFn: () => api.knowledge.version(id!), enabled: Boolean(id) });
-  if (v.isPending) return <LoadingScreen />;
+  if (v.isPending) return <LoadingScreen shape="detail" />;
   if (v.error) return <ErrorState message={t(errorKey(v.error))} onRetry={() => void v.refetch()} />;
   const a = v.data;
   return (

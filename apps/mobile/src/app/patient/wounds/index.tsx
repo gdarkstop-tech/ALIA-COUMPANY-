@@ -29,7 +29,7 @@ export default function Wounds() {
     onSuccess: () => invalidate(),
   });
 
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="cards" title /></Screen>;
   const scan = perms.data?.consents.find((c) => c.purpose === 'SCAN');
   const pending = requests.data?.filter((r) => r.status === 'AWAITING_PATIENT').length ?? 0;
 
@@ -37,7 +37,7 @@ export default function Wounds() {
     <Screen testID="wounds" header={<Header back title={t('wounds.title')} subtitle={t('wounds.subtitle')} />} refreshing={wounds.isRefetching} onRefresh={() => void Promise.all([perms.refetch(), wounds.refetch(), requests.refetch()])}>
       {patients ? <ProfileSwitcher patients={patients} activeId={active.id} onSelect={setActive} /> : null}
       {perms.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="cards" />
       ) : perms.error ? (
         <ErrorState message={t(errorKey(perms.error))} onRetry={() => void perms.refetch()} />
       ) : !perms.data.available ? (

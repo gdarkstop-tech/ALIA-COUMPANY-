@@ -52,7 +52,7 @@ export default function Application() {
     onError: () => void mine.refetch(),
   });
 
-  if (mine.isPending) return <Screen><LoadingScreen /></Screen>;
+  if (mine.isPending) return <Screen><LoadingScreen shape="form" title /></Screen>;
   if (mine.error) return <Screen><ErrorState message={t(errorKey(mine.error))} onRetry={() => void mine.refetch()} /></Screen>;
   const m = mine.data;
   if (!m.profile) return null; // the layout sends an account without a profile to write one

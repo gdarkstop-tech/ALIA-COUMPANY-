@@ -37,7 +37,7 @@ export function StoreScreen() {
           </View>
         ) : null}
         {products.isPending ? (
-          <LoadingScreen />
+          <LoadingScreen shape="products" />
         ) : products.error ? (
           <ErrorState message={t(errorKey(products.error))} onRetry={() => void products.refetch()} />
         ) : products.data.length === 0 ? (

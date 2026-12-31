@@ -89,7 +89,7 @@ export default function BookingSettings() {
   });
   const removeOff = useMutation({ mutationFn: (id: string) => api.appointments.removeTimeOff(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['time-off'] }) });
 
-  if (me.isPending) return <Screen header={<Header back title={t('booking.settingsTitle')} large={false} />}><LoadingScreen /></Screen>;
+  if (me.isPending) return <Screen header={<Header back title={t('booking.settingsTitle')} large={false} />}><LoadingScreen shape="form" /></Screen>;
   if (me.error) return <Screen header={<Header back title={t('booking.settingsTitle')} large={false} />}><ErrorState message={t(errorKey(me.error))} /></Screen>;
 
   return (

@@ -5,7 +5,7 @@ import { shortName } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useMe } from '@/providers/session';
 import { useTheme } from '@/providers/theme';
-import { BrandMark, Button, Icon, Pad, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
+import { Button, DressedHand, Icon, Pad, PressableScale, TetraSolLogo, Text, type IconName } from '@/ui';
 
 /** The patient's front door: one question beside the dressed hand, and the strip that answers it. */
 export function PatientWall() {
@@ -23,7 +23,7 @@ export function PatientWall() {
           <Text variant="display" accessibilityRole="header">{t('home.woundTitle')}</Text>
         </View>
         <View style={{ marginEnd: -spacing.sm }}>
-          <BrandMark size={hand} />
+          <DressedHand size={hand} />
         </View>
       </View>
       <Button testID="go-nurse" label={t('home.requestDressing')} onPress={() => router.push({ pathname: '/patient/care', params: { type: 'NURSE' } })} unroll edge={walls.patient[base].base} />

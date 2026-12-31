@@ -121,7 +121,7 @@ export default function SharedPatient() {
   const status = useCopilotStatus();
   const [drafting, setDrafting] = useState(false);
 
-  if (q.isPending) return <Screen><LoadingScreen /></Screen>;
+  if (q.isPending) return <Screen><LoadingScreen shape="cards" title /></Screen>;
   if (q.error) return <Screen header={<Header back title={t('copilot.patientsTitle')} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const { patient: p, entries, analytics, drafts } = q.data;
   const list = (kind: string) => entries.filter((e) => e.kind === kind).map((e) => e.title);

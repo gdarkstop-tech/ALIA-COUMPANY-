@@ -32,7 +32,7 @@ export default function ClinicianToday() {
       {error ? (
         <ErrorState message={t(errorKey(error))} onRetry={refresh} />
       ) : !props || upcoming.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="desk" />
       ) : (
         <>
           {me.data?.account.bookingsRestricted ? (

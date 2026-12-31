@@ -98,7 +98,7 @@ export default function AssistantChat() {
     return () => clearTimeout(timer);
   }, [messages.length, pending]);
 
-  if (conversation.isPending) return <LoadingScreen />;
+  if (conversation.isPending) return <LoadingScreen shape="chat" />;
   if (conversation.error) return <ErrorState message={t(errorKey(conversation.error))} onRetry={() => void conversation.refetch()} />;
   const c = conversation.data;
   const shared = c.patientId ? patients.data?.find((p) => p.id === c.patientId) : null;

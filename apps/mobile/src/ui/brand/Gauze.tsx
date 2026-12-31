@@ -1,9 +1,11 @@
 import { gauze, ornament, padColors, spiralPath, stemPath, typography, wrapPaths } from '@ghayarly/tokens';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { useTheme } from '@/providers/theme';
+import { useMotionOn } from '../motion/motion';
+import { Wipe } from '../motion/Wipe';
 import { ProfilePhoto } from '../ProfilePhoto';
 import { Text } from '../Text';
 import { DECORATIVE, useSvgId } from './svg';
@@ -16,7 +18,7 @@ const SPIRAL = spiralPath(31, 31, 4.5, 25, 2.3);
  */
 export function Roll({ size = 60, spin, face = gauze.face, edge }: { size?: number; spin?: boolean; face?: string; edge?: string }) {
   const { colors } = useTheme();
-  const reduced = useReducedMotion();
+  const reduced = !useMotionOn();
   const turn = useSharedValue(0);
   const fade = useSharedValue(1);
   useEffect(() => {
@@ -79,16 +81,18 @@ export function StemClip({ width, height, cut = width * 0.2, foot = 0, back, chi
   );
 }
 
-/** One turn of gauze round a frame of this size, near its foot. */
+/** One turn of gauze round a frame of this size, near its foot. It is wound on just after the frame appears. */
 function Wrap({ width, height, thickness }: { width: number; height: number; thickness: number }) {
   const out = Math.max(3, width * 0.06);
   const p = useMemo(() => wrapPaths(width, height - thickness * 1.4 - width * 0.2, thickness, width * 0.2, out), [width, height, thickness, out]);
   return (
-    <Svg width={width + 2 * out} height={height} viewBox={`${-out} 0 ${width + 2 * out} ${height}`} style={{ position: 'absolute', top: 0, left: -out }} pointerEvents="none" aria-hidden>
-      <Path d={p.back} fill={gauze.fold} />
-      <Path d={p.front} fill={gauze.face} />
-      {width >= 56 ? <Path d={p.stitches} stroke={gauze.stitch} strokeWidth={1} strokeDasharray={[...ornament.stitch]} fill="none" /> : null}
-    </Svg>
+    <Wipe from="left" ms={760} delay={380} style={{ position: 'absolute', top: 0, left: -out, width: width + 2 * out, height, pointerEvents: 'none' }}>
+      <Svg width={width + 2 * out} height={height} viewBox={`${-out} 0 ${width + 2 * out} ${height}`} pointerEvents="none" aria-hidden>
+        <Path d={p.back} fill={gauze.fold} />
+        <Path d={p.front} fill={gauze.face} />
+        {width >= 56 ? <Path d={p.stitches} stroke={gauze.stitch} strokeWidth={1} strokeDasharray={[...ornament.stitch]} fill="none" /> : null}
+      </Svg>
+    </Wipe>
   );
 }
 

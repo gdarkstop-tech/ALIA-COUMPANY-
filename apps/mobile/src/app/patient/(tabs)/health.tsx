@@ -1,9 +1,12 @@
 import { HEALTH_ENTRY_KINDS, type HealthEntry, type HealthEntryKind } from '@ghayarly/shared';
-import { spacing } from '@ghayarly/tokens';
+import { padColors, spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { BloodDrop } from '@/features/health/BloodDrop';
+import { HealthScene, Pill } from '@/features/health/scenes';
+import { MotionRow } from '@/features/MotionRow';
 import { AddEntrySheet } from '@/features/patient/AddEntrySheet';
 import { EmergencyContactSheet } from '@/features/patient/EmergencyContactSheet';
 import { useActivePatient } from '@/features/patient/hooks';
@@ -16,7 +19,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { ltr } from '@/lib/format';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { Badge, Button, Divider, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PadPanel, PressableScale, Rows, Screen, Section, Text, type IconName } from '@/ui';
+import { Badge, Button, Divider, ErrorState, Header, Icon, ListRow, LoadingScreen, Notice, PadPanel, Pop, PressableScale, Rows, Screen, Section, Text, type IconName } from '@/ui';
 
 const SECTION: Record<HealthEntryKind, { title: 'health.allergies' | 'health.conditions' | 'health.medications' | 'health.surgeries'; empty: 'health.emptyAllergies' | 'health.emptyConditions' | 'health.emptyMedications' | 'health.emptySurgeries'; icon: IconName }> = {
   ALLERGY: { title: 'health.allergies', empty: 'health.emptyAllergies', icon: 'flower-2' },
@@ -27,7 +30,7 @@ const SECTION: Record<HealthEntryKind, { title: 'health.allergies' | 'health.con
 
 export default function MyHealth() {
   const { t } = useI18n();
-  const { colors } = useTheme();
+  const { colors, base } = useTheme();
   const router = useRouter();
   const qc = useQueryClient();
   const { data: patients, active, setActive, isPending } = useActivePatient();
@@ -43,7 +46,7 @@ export default function MyHealth() {
     },
   });
 
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="file" title /></Screen>;
 
   return (
     <Screen testID="my-health" header={<Header title={t('health.title')} subtitle={t('health.subtitle')} right={<Button label={t('nav.family')} variant="ghost" size="sm" fullWidth={false} icon="users" onPress={() => router.push('/patient/family')} />} />} refreshing={entries.isRefetching} onRefresh={() => void entries.refetch()}>
@@ -63,9 +66,10 @@ export default function MyHealth() {
           </View>
           <Divider />
           <View style={{ flexDirection: 'row' }}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
               <Text variant="footnote" color="textTertiary">{t('health.bloodType')}</Text>
-              <Text variant="title1">{active.bloodType === 'UNKNOWN' ? t('onboarding.bloodTypeUnknown') : ltr(active.bloodType)}</Text>
+              <BloodDrop type={active.bloodType} back={padColors[base].fill} />
+              {active.bloodType === 'UNKNOWN' ? <Text variant="footnote" color="textSecondary">{t('onboarding.bloodTypeUnknown')}</Text> : null}
               {active.bloodTypeProvenance ? <Text variant="caption" color="textTertiary">{t(`health.provenance_${active.bloodTypeProvenance}`)}</Text> : null}
             </View>
             <PressableScale onPress={() => setEditingContact(true)} accessibilityRole="button" accessibilityLabel={t('health.emergencyContact')} style={{ flex: 1.4, gap: 2, paddingStart: spacing.lg, borderStartWidth: 1, borderStartColor: colors.divider }}>
@@ -113,10 +117,17 @@ export default function MyHealth() {
               {list.length === 0 ? (
                 <Text variant="callout" color="textTertiary">{t(s.empty)}</Text>
               ) : (
+                <>
+                <HealthScene kind={kind} count={list.length} />
                 <Rows>
-                  {list.map((e) => (
+                  {list.map((e, i) => (
                     <View key={e.id} testID={`entry-${e.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md }}>
-                      <Icon name={s.icon} size={24} color="primary" />
+                      {kind === 'MEDICATION' ? (
+                        // The same tablet that rolled out of the box above.
+                        <View style={{ width: 28, alignItems: 'center' }}><Pop delay={420}><Pill kind={i} size={28} /></Pop></View>
+                      ) : (
+                        <Icon name={s.icon} size={24} color="primary" alive />
+                      )}
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text variant="body" weight="medium">{e.title}</Text>
                         {e.note ? <Text variant="footnote" color="textSecondary">{e.note}</Text> : null}
@@ -130,12 +141,14 @@ export default function MyHealth() {
                     </View>
                   ))}
                 </Rows>
+                </>
               )}
             </Section>
           );
         })
       )}
 
+      <MotionRow />
       <MedicalDisclaimer />
 
       <AddEntrySheet patientId={active.id} kind={adding} onClose={() => setAdding(null)} />

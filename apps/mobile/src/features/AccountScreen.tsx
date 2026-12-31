@@ -12,6 +12,7 @@ import { useTheme } from '@/providers/theme';
 import { Button, ListRow, Notice, Rows, Screen, Section, Segmented, Sheet, Text, TextField, useToast, Wordmark } from '@/ui';
 import { AccountWall } from './account/AccountWall';
 import { RoleRows } from './account/RoleRows';
+import { MotionRow } from './MotionRow';
 
 /** Shared account & settings screen for patient and clinician experiences. */
 export function AccountScreen({ experience }: { experience: 'patient' | 'clinician' }) {
@@ -72,6 +73,7 @@ export function AccountScreen({ experience }: { experience: 'patient' | 'clinici
           options={[{ value: 'system', label: t('common.themeSystem') }, { value: 'light', label: t('common.themeLight') }, { value: 'dark', label: t('common.themeDark') }]}
         />
         <Rows style={{ marginTop: spacing.sm }}>
+          <MotionRow />
           {patient ? (
             <ListRow
               icon="message-circle-question-mark"

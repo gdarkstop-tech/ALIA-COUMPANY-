@@ -37,6 +37,12 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   );
 }
 
+/** "Reduce motion" on the phone counts for every animation; switching movement off in the app does the same. */
+function MotionConfig() {
+  const { motionOn } = usePreferences();
+  return <ReducedMotionConfig mode={motionOn ? ReduceMotion.System : ReduceMotion.Always} />;
+}
+
 function Ready({ children, fontsLoaded }: { children: ReactNode; fontsLoaded: boolean }) {
   const { ready } = usePreferences();
   const isReady = ready && fontsLoaded;
@@ -113,11 +119,10 @@ export default function RootLayout() {
   });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* Respect the OS "Reduce motion" setting for every Reanimated animation. */}
-      <ReducedMotionConfig mode={ReduceMotion.System} />
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <PreferencesProvider>
+            <MotionConfig />
             <Ready fontsLoaded={fontsLoaded || Boolean(fontError)}>
               <I18nProvider>
                 <ThemeProvider>

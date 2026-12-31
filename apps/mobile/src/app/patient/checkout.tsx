@@ -103,7 +103,7 @@ export default function Checkout() {
       }
     >
       {preview.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="form" />
       ) : preview.error ? (
         <ErrorState message={t(errorKey(preview.error))} onRetry={() => void preview.refetch()} />
       ) : p ? (

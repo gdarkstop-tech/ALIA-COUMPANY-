@@ -34,7 +34,7 @@ export default function Readings() {
   const summaries = useSummaries(active?.id);
   const consents = useConsents();
 
-  if (isPending || !active) return <Screen><LoadingScreen /></Screen>;
+  if (isPending || !active) return <Screen><LoadingScreen shape="cards" title /></Screen>;
   const healthOff = consents.data ? !consents.data.healthDataConsented : false;
 
   return (
@@ -52,7 +52,7 @@ export default function Readings() {
       <Segmented testID="readings-period" options={([30, 90, 365] as const).map((d) => ({ value: String(d), label: t(`readings.period_${d}`) }))} value={String(days)} onChange={(v) => setDays(Number(v) as Period)} />
 
       {analytics.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="cards" />
       ) : analytics.error ? (
         <ErrorState message={t(errorKey(analytics.error))} onRetry={() => void analytics.refetch()} />
       ) : analytics.data.series.length === 0 ? (

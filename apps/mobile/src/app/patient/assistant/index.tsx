@@ -29,7 +29,7 @@ export default function AssistantHome() {
   const voice = useVoiceStatus(voiceSupported());
   const canTalk = voice.data?.unavailableReason === null || voice.data?.unavailableReason === 'VOICE_CONSENT_REQUIRED';
 
-  if (status.isPending) return <LoadingScreen />;
+  if (status.isPending) return <LoadingScreen shape="cards" />;
   if (status.error) return <ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} />;
   const { unavailableReason, allowance } = status.data;
   const profileName = active ? (active.relationship === 'SELF' ? t('family.me') : active.displayName) : '';

@@ -37,7 +37,7 @@ export default function DraftEditor() {
     },
   });
 
-  if (q.isPending) return <Screen><LoadingScreen /></Screen>;
+  if (q.isPending) return <Screen><LoadingScreen shape="form" title /></Screen>;
   if (q.error) return <Screen header={<Header back title="" />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   const d = q.data;
   const editable = d.status === 'DRAFT';

@@ -265,6 +265,11 @@ export async function seed(log: (line: string) => void = console.log) {
         [patientId, kind, title, note, provenance, ids.patient],
       );
     await entry(selfId, 'ALLERGY', 'بنسلين', 'طفح جلدي', 'PATIENT_REPORTED');
+    await entry(selfId, 'CONDITION', 'السكري من النوع الثاني', null, 'PATIENT_REPORTED');
+    await entry(selfId, 'MEDICATION', 'ميتفورمين', 'مرتين يوميًا مع الأكل', 'PATIENT_REPORTED');
+    await entry(selfId, 'MEDICATION', 'فيتامين د', 'مرة كل أسبوع', 'PATIENT_REPORTED');
+    await entry(selfId, 'MEDICATION', 'باراسيتامول', 'عند اللزوم', 'PATIENT_REPORTED');
+    await entry(selfId, 'SURGERY', 'استئصال الزائدة', '٢٠١٨', 'PATIENT_REPORTED');
     await entry(motherId, 'CONDITION', 'سكر من النوع الثاني', 'منذ ٢٠١٥', 'CAREGIVER_REPORTED');
     await entry(motherId, 'MEDICATION', 'ميتفورمين', '٥٠٠ مجم مرتين يوميًا', 'CAREGIVER_REPORTED');
     await entry(motherId, 'CONDITION', 'ارتفاع ضغط الدم', null, 'CAREGIVER_REPORTED');

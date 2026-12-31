@@ -41,7 +41,7 @@ export default function ProductDetail() {
     },
   });
 
-  if (product.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (product.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (product.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(product.error))} onRetry={() => void product.refetch()} /></Screen>;
   const p = product.data;
   const variant = p.variants.find((v) => v.id === variantId);

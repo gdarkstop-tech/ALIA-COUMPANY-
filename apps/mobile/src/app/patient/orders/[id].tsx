@@ -70,7 +70,7 @@ export default function OrderDetail() {
     },
   });
 
-  if (order.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (order.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (order.error || !o) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(order.error))} onRetry={() => void order.refetch()} /></Screen>;
 
   const checking = o.status === 'PENDING_PAYMENT' && (o.paymentStatus === 'PENDING' || o.paymentStatus === 'AUTHORIZED' || Date.now() < checkUntil);

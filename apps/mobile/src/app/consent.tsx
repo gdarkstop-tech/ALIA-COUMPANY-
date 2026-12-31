@@ -6,7 +6,7 @@ import { consentErrorKey, useConsents, useRecordConsents } from '@/features/comp
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useResetTo, useSignOut } from '@/providers/session';
-import { Button, Checkbox, ErrorState, Header, LoadingScreen, Lockup, Notice, Screen, Text } from '@/ui';
+import { Button, Checkbox, ErrorState, Header, PassingScreen, Lockup, Notice, Screen, Text } from '@/ui';
 
 /**
  * Consent gate: shown after sign-in whenever the account has not accepted the CURRENT terms and
@@ -25,7 +25,7 @@ export default function ConsentGate() {
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
 
-  if (consents.isPending) return <LoadingScreen />;
+  if (consents.isPending) return <PassingScreen />;
   if (consents.error) return <ErrorState message={t(errorKey(consents.error))} onRetry={() => void consents.refetch()} />;
 
   const previouslyAnswered = consents.data.consents.some((c) => c.required && c.answeredVersion && !c.granted);

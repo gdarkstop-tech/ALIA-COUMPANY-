@@ -25,7 +25,7 @@ export default function ProfileEdit() {
     <Screen header={<Header back title={t('provider.profileDetails')} />}>
       {save.error ? <Notice tone="danger" body={t(errorKey(save.error))} /> : null}
       {p?.verificationStatus === 'APPROVED' ? <Notice tone="warning" body={t('provider.editRereview')} /> : null}
-      {!p ? <LoadingScreen /> : <ProviderProfileForm providerType={p.providerType} initial={p} busy={save.isPending} submitLabel={t('provider.saveProfile')} onSubmit={(b) => save.mutate(b)} />}
+      {!p ? <LoadingScreen shape="form" /> : <ProviderProfileForm providerType={p.providerType} initial={p} busy={save.isPending} submitLabel={t('provider.saveProfile')} onSubmit={(b) => save.mutate(b)} />}
     </Screen>
   );
 }

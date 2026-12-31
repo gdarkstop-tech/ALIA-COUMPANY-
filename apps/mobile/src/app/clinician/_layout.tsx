@@ -6,7 +6,7 @@ import { SessionRoleTheme } from '@/features/RoleLayout';
 import { errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
-import { ErrorState, LoadingScreen, Screen } from '@/ui';
+import { ErrorState, PassingScreen, Screen } from '@/ui';
 
 function ClinicianStack() {
   const { colors } = useTheme();
@@ -26,9 +26,9 @@ function AdmissionGate({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const mine = useMyProvider();
   const page = (useSegments() as string[])[1];
-  if (mine.isPending) return <LoadingScreen />;
+  if (mine.isPending) return <PassingScreen />;
   if (mine.error) return <Screen><ErrorState message={t(errorKey(mine.error))} onRetry={() => void mine.refetch()} /></Screen>;
-  if (!mine.data.profile) return mine.isFetching ? <LoadingScreen /> : <Redirect href="/onboarding/provider" />;
+  if (!mine.data.profile) return mine.isFetching ? <PassingScreen /> : <Redirect href="/onboarding/provider" />;
   if (mine.data.profile.verificationStatus !== 'APPROVED' && !APPLICATION.includes(page ?? '')) return <Redirect href="/clinician/verification" />;
   return <>{children}</>;
 }

@@ -32,7 +32,7 @@ function Subscription() {
   const ent = useEntitlements();
   const store = Platform.OS === 'ios' ? t('billing.appStore') : t('billing.googlePlay');
 
-  if (billing.plans.isPending || ent.isPending) return <LoadingScreen />;
+  if (billing.plans.isPending || ent.isPending) return <LoadingScreen shape="cards" />;
   if (billing.plans.error) return <ErrorState message={t(errorKey(billing.plans.error))} onRetry={() => void billing.plans.refetch()} />;
   const current = ent.data?.effectivePlan ?? 'SILVER';
   // The store-managed subscription, if any (including one in billing retry or paused: the store

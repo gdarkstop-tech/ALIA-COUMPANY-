@@ -69,7 +69,7 @@ export default function Availability() {
     },
   });
 
-  if (mine.isPending) return <Screen header={<Header back title={t('availability.title')} />}><LoadingScreen /></Screen>;
+  if (mine.isPending) return <Screen header={<Header back title={t('availability.title')} />}><LoadingScreen shape="form" /></Screen>;
   if (mine.error || !p) return <Screen><ErrorState message={t(errorKey(mine.error))} onRetry={() => void mine.refetch()} /></Screen>;
   const options = availabilityOptionsFor(p.providerType);
   const isDoctor = p.providerType === 'DOCTOR';

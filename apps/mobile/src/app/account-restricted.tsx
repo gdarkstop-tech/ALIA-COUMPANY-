@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api, errorKey } from '@/lib/api';
 import { useI18n } from '@/providers/i18n';
 import { useMe, useResetTo, useSignOut } from '@/providers/session';
-import { Button, ErrorState, Header, LoadingScreen, Notice, Screen, Text, TextField, useToast } from '@/ui';
+import { Button, ErrorState, Header, PassingScreen, Notice, Screen, Text, TextField, useToast } from '@/ui';
 
 /**
  * Shown to a suspended or blocked account: why (in the words staff wrote for the person), until
@@ -33,7 +33,7 @@ export default function AccountRestricted() {
   });
 
   if (me.data && me.data.account.status === 'ACTIVE') return <Redirect href="/" />;
-  if (status.isPending) return <LoadingScreen />;
+  if (status.isPending) return <PassingScreen />;
   if (status.error) return <ErrorState message={t(errorKey(status.error))} onRetry={() => void status.refetch()} />;
   const { account, appeals, canAppeal } = status.data;
   const latest = appeals[0];

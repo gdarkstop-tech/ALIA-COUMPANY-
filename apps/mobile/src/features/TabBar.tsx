@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/providers/theme';
-import { Icon, type IconName } from '@/ui';
+import { Grow, Icon, type IconName } from '@/ui';
 
 /** Shared, calm tab bar styling for the patient and clinician experiences. */
 export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOptions'] {
@@ -27,14 +27,14 @@ export function useTabScreenOptions(): ComponentProps<typeof Tabs>['screenOption
   };
 }
 
-/** Tab icon; a short strip of gauze is stuck on the edge of the bar above the open tab. */
+/** Tab icon; a short strip of gauze is stuck on the edge of the bar above the open tab. Opening a tab brings its icon to life. */
 function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   return (
     <View style={{ alignItems: 'center' }}>
       {focused ? (
-        <View style={{ position: 'absolute', top: -16, width: 34, height: 4, backgroundColor: gauze.face }} />
+        <Grow ms={360} style={{ position: 'absolute', top: -16, width: 34, height: 4, backgroundColor: gauze.face }} />
       ) : null}
-      <Icon name={name} size={24} weight={focused ? 2 : 1.5} tint={String(color)} />
+      <Icon name={name} size={24} weight={focused ? 2 : 1.5} tint={String(color)} alive={focused} />
     </View>
   );
 }

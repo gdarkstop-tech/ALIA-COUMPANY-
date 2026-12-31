@@ -15,7 +15,7 @@ export default function SharedPatients() {
   return (
     <Screen testID="clinician-patients" header={<Header back title={t('copilot.patientsTitle')} subtitle={t('copilot.patientsSubtitle')} />} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       {q.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="people" />
       ) : q.error ? (
         <ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} />
       ) : !q.data.length ? (

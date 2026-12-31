@@ -17,7 +17,7 @@ export default function ProviderProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const q = useQuery({ queryKey: ['provider', id], queryFn: () => api.providers.get(id) });
-  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen /></Screen>;
+  if (q.isPending) return <Screen header={<Header back title="" large={false} />}><LoadingScreen shape="detail" /></Screen>;
   if (q.error) return <Screen header={<Header back title="" large={false} />}><ErrorState message={t(errorKey(q.error))} onRetry={() => void q.refetch()} /></Screen>;
   // Their page wears the colour of their work, so a doctor and a nurse are told apart before a word is read.
   return (

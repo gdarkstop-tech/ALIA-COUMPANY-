@@ -34,7 +34,7 @@ export default function PatientHome() {
   return (
     <Screen testID="patient-home" refreshing={dash.isRefetching} onRefresh={refresh} wall={<PatientWall />}>
       {dash.isPending ? (
-        <LoadingScreen />
+        <LoadingScreen shape="home" />
       ) : dash.error ? (
         <ErrorState message={t(errorKey(dash.error))} onRetry={refresh} />
       ) : d ? (

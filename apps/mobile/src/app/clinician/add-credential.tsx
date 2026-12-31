@@ -16,7 +16,7 @@ import { Button, Header, LoadingScreen, Notice, Screen, Select, Text, TextField,
 export default function PaperScreen() {
   const { kind, id } = useLocalSearchParams<{ kind?: string; id?: string }>();
   const mine = useMyProvider();
-  if (!mine.data) return <Screen><LoadingScreen /></Screen>;
+  if (!mine.data) return <Screen><LoadingScreen shape="form" title /></Screen>;
   const existing = mine.data.credentials.find((c) => c.id === id) ?? null;
   return <PaperForm fixed={existing?.kind ?? CREDENTIAL_KINDS.find((k) => k === kind) ?? null} existing={existing} mine={mine.data} />;
 }

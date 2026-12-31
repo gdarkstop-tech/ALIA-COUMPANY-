@@ -7,7 +7,7 @@ import { useTheme } from '@/providers/theme';
  * The Dress My Wound | غير لي mark, drawn from the same outlines as the app icon and the admin console
  * (packages/tokens/src/mark.ts), so it is sharp at every size.
  */
-const LABEL = `${brandConfig.product.nameEn} | ${brandConfig.product.nameAr}`;
+export const MARK_LABEL = `${brandConfig.product.nameEn} | ${brandConfig.product.nameAr}`;
 
 function Mark({ part, width, inverse }: { part: MarkPart; width: number; inverse?: boolean }) {
   return (
@@ -27,7 +27,7 @@ export function BrandMark({ size = 64, variant = 'plain', inverse }: { size?: nu
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={LABEL}
+      accessibilityLabel={MARK_LABEL}
       style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, tile ? { borderRadius: size * 0.225, backgroundColor: markColors.ink } : null]}
     >
       <Mark part="hand" width={size * (tile ? 0.7 : 0.92)} inverse={tile || (inverse ?? scheme === 'dark')} />
@@ -39,7 +39,7 @@ export function BrandMark({ size = 64, variant = 'plain', inverse }: { size?: nu
 export function Wordmark({ width = 200, inverse }: { width?: number; inverse?: boolean }) {
   const { scheme } = useTheme();
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={LABEL} style={{ width, height: width / markAspect('name') }} testID="dmw-wordmark">
+    <View accessible accessibilityRole="image" accessibilityLabel={MARK_LABEL} style={{ width, height: width / markAspect('name') }} testID="dmw-wordmark">
       <Mark part="name" width={width} inverse={inverse ?? scheme === 'dark'} />
     </View>
   );
