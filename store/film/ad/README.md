@@ -22,15 +22,16 @@ The rendered films are not kept in the repository.
 
 ## What is where
 
-| File                                  | What it does                                                                                       |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `script.py`                           | the story: shots, what is said, what is written, and when. Writes `www/timeline.js` and `say.json` |
-| `www/kit.js`                          | the building parts: cloth ribbons, whirls of gauze, rolls, the phone, people, the 3D name, lights  |
-| `www/shots.js`                        | the nineteen shots, one small world each                                                           |
-| `www/engine.js`, `www/words.js`       | the camera, blur and cuts; the written words                                                       |
-| `sound.py`                            | music and effects, following the timeline; adds the voices in `mix/<id>.wav` when there are any    |
-| `shoot.cjs`, `one.sh`                 | single pictures, and the film in pieces                                                            |
-| `letters.py`, `unwarp.py`, `grab.cjs` | 3D Arabic words; the packs and the large swirl; close pictures of the app                          |
+| File                                  | What it does                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `script.py`                           | the story: shots, what is said, what is written, and when. Writes `www/timeline.js` and `say.json`    |
+| `www/kit.js`                          | the building parts: cloth ribbons, whirls of gauze, rolls, the phone, people, the 3D name, lights     |
+| `www/shots.js`                        | the nineteen shots, one small world each                                                              |
+| `www/engine.js`, `www/words.js`       | the camera, blur and cuts; the written words                                                          |
+| `voice.py`                            | the narrator's voice: asks for it or takes one long reading, cuts it into lines, and times every word |
+| `sound.py`                            | music and effects, following the timeline; adds the voices in `mix/<id>.wav` when there are any       |
+| `shoot.cjs`, `one.sh`                 | single pictures, and the film in pieces                                                               |
+| `letters.py`, `unwarp.py`, `grab.cjs` | 3D Arabic words; the packs and the large swirl; close pictures of the app                             |
 
 ## Making it again
 
@@ -43,7 +44,9 @@ Needs Node with Playwright's Chromium, ffmpeg, and Python with NumPy, SciPy, Pil
 2. With the local services, demo data and browser build running: the guide film's recordings (`../README.md`) → `www/shots`, and
    `DEMO_PASSWORD=… node grab.cjs` → `www/ui`.
 3. `python3 letters.py`; the two pack pictures in `packs/`, then `python3 unwarp.py`.
-4. `python3 script.py`, then `python3 sound.py`.
+4. The narrator: one reading of the whole script (`python3 voice.py text` prints it), then `python3 voice.py cut reading.wav`; or `python3 voice.py
+make Sadachbia` with a Gemini key saved as a network secret. It finds every line by listening (faster-whisper), cleans it and notes when
+   each word is said. Without `mix/` the film is silent apart from music and effects. Then `python3 script.py` and `python3 sound.py`.
 5. Look first: `node shoot.cjs l still 0.4 st/look 12 40 95`, then `python3 sheet.py st/look st/look.jpg 4`.
 6. `one.sh l <piece> 24` and `one.sh p <piece> 24` for pieces 0 to 23 (finished pieces are kept).
 7. `join.sh l wide.mp4` and `join.sh p tall.mp4`. Add `calm` at the end for the version without a narrator: a fifth slower, easier to read.

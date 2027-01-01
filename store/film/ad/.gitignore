@@ -20,3 +20,5 @@ www/papers/
 www/*.ttf
 www/*.png
 www/*.jpg
+raw/
+said.json
