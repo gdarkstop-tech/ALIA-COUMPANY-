@@ -87,6 +87,16 @@ test.describe('Flow F3 — AI health assistant (internal test account, simulated
     await byId(page, 'assistant-send').click();
     // The development simulator is labelled as such — never presented as a real answer.
     await expect(byId(page, 'assistant-message-assistant-SIMULATED')).toContainText('SIMULATED');
+    // What the team wrote in the console comes back in its own words, marked as theirs, with the page it offers (ADR 0045).
+    const reply = await admin.post('/v1/admin/ai/replies', { data: { phrases: ['working hours'], mode: 'EXACT', replyAr: 'الحجز متاح كل يوم.', replyEn: 'You can book on any day.', guidance: null, action: 'BOOK_NURSE', active: true, reviewedBy: null } });
+    expect(reply.ok(), await reply.text()).toBeTruthy();
+    await byId(page, 'assistant-input').fill('What are your working hours?');
+    await byId(page, 'assistant-send').click();
+    const written = byId(page, 'assistant-message-assistant-TEAM_REPLY');
+    await expect(written).toContainText('Reply from the app’s team');
+    await expect(written).toContainText('You can book on any day.');
+    await expect(byId(page, 'assistant-action-BOOK_NURSE')).toBeVisible();
+    await admin.delete(`/v1/admin/ai/replies/${(await reply.json()).id}`);
     // The approved article was retrieved and cited; the person can open the source.
     await expect(byId(page, 'assistant-citation-K1')).toContainText('Changing a simple dressing (E2E)');
     await byId(page, 'assistant-citation-K1').click();
