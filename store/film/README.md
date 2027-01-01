@@ -34,3 +34,5 @@ NumPy and SciPy. Run from this folder.
    gives single pictures.
 
 `focus.py` says which piece of the screen is enlarged beside the phone, and when.
+
+The 3D story ad is a separate piece of work: see [`ad/`](ad/README.md).

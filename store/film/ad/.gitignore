@@ -1,0 +1,22 @@
+# pictures, fonts, libraries, sounds and films are brought in or made, not kept
+__pycache__/
+final/
+mix/
+out/
+packs/
+st/
+*.wav
+*.mp4
+say.json
+words.json
+www/brand.js
+www/timeline.js
+www/letters.js
+www/three/
+www/shots
+www/ui/
+www/faces/
+www/papers/
+www/*.ttf
+www/*.png
+www/*.jpg
