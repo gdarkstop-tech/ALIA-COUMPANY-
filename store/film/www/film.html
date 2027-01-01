@@ -1,0 +1,110 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>film</title>
+<script src="brand.js"></script><script src="timeline.js"></script>
+<style>
+@font-face{font-family:A;font-weight:400;src:url(Alyamama_400Regular.ttf)}@font-face{font-family:A;font-weight:500;src:url(Alyamama_500Medium.ttf)}@font-face{font-family:A;font-weight:600;src:url(Alyamama_600SemiBold.ttf)}@font-face{font-family:A;font-weight:700;src:url(Alyamama_700Bold.ttf)}
+*{box-sizing:border-box;margin:0}html,body{background:#F7F4EC;overflow:hidden}body{font-family:A;color:#10203A}
+#stage{position:relative;overflow:hidden;background:#F7F4EC}
+.abs{position:absolute}
+#panel{position:absolute;background:#0A1D3D;overflow:hidden}#panel svg{position:absolute;left:0;top:0}
+#edge{position:absolute;background:#F26A1B;--s:#B9450A;background-image:repeating-linear-gradient(var(--dir,180deg),var(--s) 0 9px,transparent 9px 18px),repeating-linear-gradient(var(--dir,180deg),var(--s) 0 9px,transparent 9px 18px);background-repeat:no-repeat}
+#phone{position:absolute;left:0;top:0;transform-origin:0 0;width:418px;height:884px;border-radius:58px;background:#050B17;box-shadow:0 30px 60px -18px rgba(3,9,22,.55),0 6px 16px rgba(3,9,22,.35),inset 0 0 0 2px #3C4C68}
+#phone i{position:absolute;background:#1A2740;border-radius:3px}
+#screen{position:absolute;left:14px;top:14px;width:390px;height:856px;border-radius:44px;overflow:hidden;background:#F7F4EC;isolation:isolate}
+#bar{position:absolute;left:0;top:0;width:390px;height:44px}#bar b{position:absolute;right:30px;top:12px;font-weight:600;font-size:16px;line-height:22px}#bar svg{position:absolute;left:26px;top:14px}#bar u{position:absolute;left:50%;top:11px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#050B17}
+.view{position:absolute;left:0;top:44px;width:390px;height:812px}
+.tap{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(242,106,27,.34);border:3px solid #F26A1B}
+.wave{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:3px solid #F26A1B}
+#ring{position:absolute;overflow:visible}
+#lens,#lens2{position:absolute;background:#FFFEFB;border:1px solid #DDD2BF;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -16px rgba(16,32,58,.28)}#lens img,#lens .in,#lens2 img,#lens2 .in{position:absolute;left:0;top:0;transform-origin:0 0}
+#lensC{position:absolute;overflow:visible}
+#head{position:absolute;display:flex;align-items:center;justify-content:space-between}#head .r,#head .l{display:flex;align-items:center}
+#title{font-weight:700;white-space:nowrap}#num{font-weight:600;color:#B14108}#say{font-weight:500;text-wrap:balance}
+.strip{position:absolute;background:#F26A1B;background-image:repeating-linear-gradient(90deg,#B9450A 0 9px,transparent 9px 18px),repeating-linear-gradient(90deg,#B9450A 0 9px,transparent 9px 18px);background-size:100% 2px;background-position:0 3px,0 calc(100% - 3px);background-repeat:no-repeat}
+#prog{position:absolute}#prog s{position:absolute;top:0;height:100%;background:#E2D9C8;overflow:hidden}#prog s q{position:absolute;right:0;top:0;height:100%;background:#F26A1B}#prog s q::before,#prog s q::after{content:none}
+.cover{position:absolute;inset:0;color:#FFFEFB;text-align:center}.cover .big{position:absolute;left:0;right:0;font-weight:700}
+#plate{position:absolute;background:#FFFEFB;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#10203A}
+#fine{position:absolute;color:#C3CFDD;text-align:center;text-wrap:balance}
+</style>
+<div id="stage"><div id="right"><div id="head"><div class="r"></div><div class="l"></div></div><div id="num" class="abs"></div><div id="title" class="abs"></div><div id="under" class="strip"></div><div id="say" class="abs"></div><div id="prog"></div></div>
+<div id="panel"></div><div id="edge"></div>
+<svg id="lensC"></svg><div id="lens2"><div class="in"><img class="a"></div></div><div id="lens"><div class="in"><img class="a"><div class="tap"></div><svg class="rg" style="position:absolute;overflow:visible"></svg></div></div>
+<div id="phone"><i style="right:-4px;top:190px;width:4px;height:86px"></i><i style="left:-4px;top:170px;width:4px;height:54px"></i><i style="left:-4px;top:240px;width:4px;height:54px"></i>
+ <div id="screen"><div id="bar"><b>١٠:٠٠</b><u></u><svg width="62" height="16" viewBox="0 0 62 16" fill="currentColor"><rect x="0" y="2" width="24" height="12" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2.6" y="4.6" width="15" height="6.8" rx="1.6"/><rect x="25.5" y="6" width="2" height="4" rx="1"/><path d="M41 13.6l-2.6-2.7a3.7 3.7 0 0 1 5.2 0zM34.6 7a9 9 0 0 1 12.8 0l-1.6 1.7a6.8 6.8 0 0 0-9.6 0z"/><rect x="52" y="9" width="2.4" height="5" rx="1"/><rect x="55.6" y="6" width="2.4" height="8" rx="1"/><rect x="59.2" y="3" width="2.4" height="11" rx="1"/></svg></div>
+ <img class="view" id="v0"><img class="view" id="v1"><div class="view" id="over"><div class="wave"></div><div class="tap"></div><svg id="ring"></svg></div></div></div>
+<div class="cover" id="c0"></div><div class="cover" id="c1"></div><div class="cover" id="c2"></div></div>
+<script>
+const $=(q,e=document)=>e.querySelector(q), P=location.hash==='#p', AR='٠١٢٣٤٥٦٧٨٩', ar=(n)=>String(n).replace(/\d/g,(d)=>AR[d]);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), ease=(x)=>{x=clamp(x);return x<.5?4*x**3:1-(-2*x+2)**3/2}, out=(x)=>1-(1-clamp(x))**3, mix=(a,b,k)=>a+(b-a)*k;
+// every measure of the two shapes of the film
+const G=P?{W:1080,H:1920,panel:[0,760,1080,1160],phone:[236,566,1.455],head:[70,54,940,64],num:[70,160,30],title:[70,206,80],under:[70,318,230,18],say:[70,362,940,47],prog:[70,138,940,8],lens:null,big:104,bigY:740,logoW:820}
+ :{W:1920,H:1080,panel:[0,0,760,1080],phone:[149,36,1.14],head:[860,58,960,64],num:[860,190,32],title:[860,244,98],under:[860,382,270,20],say:[860,442,960,52],prog:[860,1012,960,8],lens:[860,44,960,966],big:118,bigY:330,logoW:900};
+const st=$('#stage').style; st.width=G.W+'px'; st.height=G.H+'px'; document.body.style.width=G.W+'px';
+const box=(e,[x,y,w,h])=>{Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',...(h!=null&&{height:h+'px'})})};
+const mark=(inv,h)=>{const b=BRAND.boxes.name;return (inv?BRAND.nameInverse:BRAND.name).replace('<svg ',`<svg height="${h}" width="${h*b[2]/b[3]}" `)};
+box($('#head'),G.head); $('#head .r').innerHTML=mark(false,G.head[3]+6)+`<span style="margin-right:22px;padding-right:22px;border-right:1.5px solid #C3B395;font-size:${P?26:28}px;font-weight:500;color:#45505F">دليل استخدام التطبيق</span>`;
+$('#head .l').innerHTML=`<span style="font-size:${P?24:26}px;color:#5C6370;margin-left:14px">بدعم من</span><img src="tetrasol-wordmark.png" height="${P?38:42}">`;
+const pos=(e,[x,y,s])=>Object.assign(e.style,{right:(G.W-x-(P?940:960))+'px',top:y+'px',fontSize:s+'px'}); pos($('#num'),G.num); pos($('#title'),G.title); $('#title').style.lineHeight='1.25';
+box($('#under'),[G.under[0]+(P?940:960)-G.under[2],G.under[1],G.under[2],G.under[3]]); box($('#say'),[G.say[0],G.say[1],G.say[2]]); Object.assign($('#say').style,{fontSize:G.say[3]+'px',lineHeight:1.62});
+// the threads of gauze behind the phone
+const sweep=(k,w,h,op,tr='')=>{const s=BRAND.sweeps[k];return `<svg width="${w}" height="${h}" viewBox="0 0 ${s.box[0]} ${s.box[1]}" preserveAspectRatio="xMidYMid slice" style="opacity:${op}">${s.parts.map((p)=>`<g transform="${tr}"><path d="${p.cloth}" fill="#fff" opacity=".22"/><path d="${p.threads}" fill="none" stroke="#fff" stroke-width=".7"/></g>`).join('')}</svg>`};
+$('#panel').innerHTML=`<div id="drift" style="position:absolute;left:0;top:0;width:${G.W}px;height:${G.H}px">${sweep('doctor',G.W,G.H,.1)}</div>`;
+const parts=TL.chapters.filter((c)=>/^\d+$/.test(c.n)&&c.n!=='0'), T0=parts[0].t0, T1=parts.at(-1).t1; box($('#prog'),G.prog);
+$('#prog').innerHTML=parts.map((c)=>{const w=(G.prog[2]-9*6)/10,i=parts.indexOf(c);return `<s style="right:${i*(w+6)}px;width:${w}px"><q></q></s>`}).join('');
+const fine='نسخة تجريبية، وكل الأسماء والبيانات والصور فيها غير حقيقية. التطبيق لا يشخّص الحالة ولا يغني عن الطبيب. في الطوارئ اتصل بـ 123. صوت المعلّق مولَّد بالذكاء الاصطناعي.';
+const B=G.big; $('#c0').innerHTML=`<div class="big" style="top:${G.bigY}px;font-size:${B}px;line-height:1.5"><div class="w1">الجرح محتاج متابعة،</div><div class="w2">مش غيار وبس.</div></div><div class="strip" style="left:${G.W/2-190}px;top:${G.bigY+B*3.25}px;width:380px;height:26px"></div>`;
+const lh=G.logoW*BRAND.boxes.name[3]/BRAND.boxes.name[2], ly=(G.H-lh)/2-(P?120:70);
+$('#c1').innerHTML=`<div style="position:absolute;left:${(G.W-G.logoW)/2}px;top:${ly}px">${mark(true,lh)}</div><div class="big sub" style="top:${ly+lh+40}px;font-size:${P?54:52}px;font-weight:500">دليل استخدام التطبيق</div>`;
+const ew=G.logoW*.8, eh=lh*.8, ey=P?430:120;
+$('#c2').innerHTML=`<div class="l" style="position:absolute;left:${(G.W-ew)/2}px;top:${ey}px">${mark(true,eh)}</div><div class="big tag" style="top:${ey+eh+(P?60:34)}px;font-size:${P?62:60}px;line-height:1.5;font-weight:600">${P?'جرحك متابَع،<br>وإنت مطمّن في بيتك.':'جرحك متابَع، وإنت مطمّن في بيتك.'}</div><div id="plate" style="left:${G.W/2-(P?330:300)}px;top:${P?1190:744}px;width:${P?660:600}px;height:${P?190:150}px"><span style="font-size:38px;font-weight:500;margin-left:26px">بدعم من</span><img src="tetrasol-logo.png" height="${P?112:96}"></div><div id="fine" style="left:${G.W*(P?.08:.14)}px;right:${G.W*(P?.08:.14)}px;top:${P?1560:940}px;font-size:${P?32:27}px;line-height:1.65">${fine}</div>`;
+const at=(list,t)=>{let a=0,b=list.length-1;while(a<b){const m=(a+b+1)>>1;list[m]<=t?a=m:b=m-1}return a};
+const frame=(seg,t)=>{const s=TL.shots[seg.shot], x=clamp(seg.from+(t-seg.t0)*seg.speed,seg.from,seg.to), i=at(s.frames,x);return {x,i,src:`shots/${seg.shot}/${String(i).padStart(5,'0')}.jpg`,bar:s.bar[at(s.bar.map((q)=>q[0]),i)][1],shot:s}};
+const segs=TL.lines.flatMap((l)=>l.segs.map((s)=>({...s,line:l})));
+const show=async(img,src)=>{if(img.dataset.s!==src){img.dataset.s=src;img.src=src;await img.decode()}};
+const op=(e,o)=>{e.style.opacity=o;e.style.visibility=o<.002?'hidden':'visible'};
+window.seek=async(t)=>{
+  const ci=Math.max(0,TL.chapters.findLastIndex((c)=>t>=c.t0)), ch=TL.chapters[ci], intro=TL.chapters[0], endc=TL.chapters.at(-1);
+  // the navy wall: whole at the start, a side behind the phone, whole again at the end
+  const k=ease((t-intro.t1+.1)/1.05)*(1-ease((t-endc.t0+.15)/.95)), [px,py,pw,ph]=G.panel, x=mix(0,px,k),y=mix(0,py,k),w=mix(G.W,pw,k),h=mix(G.H,ph,k);
+  box($('#panel'),[x,y,w,h]); const ed=$('#edge'); ed.style.setProperty('--dir',P?'90deg':'180deg'); if(P){box(ed,[0,y-20,G.W,20]);ed.style.backgroundSize='100% 2px';ed.style.backgroundPosition='0 3px,0 calc(100% - 3px)'}else{box(ed,[w,0,20,G.H]);ed.style.backgroundSize='2px 100%';ed.style.backgroundPosition='3px 0,calc(100% - 3px) 0'} op(ed,k>.001?1:0);
+  $('#drift').style.transform=`translate(${(Math.sin(t/7)*26).toFixed(2)}px,${(Math.cos(t/9)*20).toFixed(2)}px) scale(1.07)`;
+  // the phone comes up and goes down
+  const up=ease((t-intro.t1-.25)/1)*(1-ease((t-endc.t0+.35)/.7)), [hx,hy,hs]=G.phone; $('#phone').style.transform=`translate(${hx}px,${mix(G.H+60,hy,up)}px) scale(${hs})`;
+  op($('#right'),ease((t-intro.t1-.35)/.6)*(1-ease((t-endc.t0+.3)/.45)));
+  // what the phone shows
+  let si=segs.findLastIndex((s)=>t>=s.t0); si=Math.max(0,si); const s=segs[si], f=frame(s,t), a=$('#v0'), b=$('#v1'); await show(a,f.src);
+  const fade=si?clamp((t-s.t0)/.22):1; if(fade<1){await show(b,frame(segs[si-1],segs[si-1].t1).src)} a.style.zIndex=2; b.style.zIndex=1; a.style.opacity=fade; op(b,fade<1?1:0);
+  const br=$('#bar'), lum=[1,3,5].reduce((n,i,j)=>n+parseInt(f.bar.slice(i,i+2),16)*[.3,.59,.11][j],0); br.style.background=f.bar; br.style.color=lum<130?'#fff':'#10203A';
+  // presses and frames on the phone
+  const M=f.shot.marks, near=M.filter((m)=>m.kind==='tap').map((m)=>({...m,d:(f.x-m.t)/s.speed})).filter((m)=>m.d>-.55&&m.d<.5).sort((p,q)=>Math.abs(p.d)-Math.abs(q.d))[0], drag=M.find((m)=>m.kind==='drag'&&f.x>=m.t-.5&&f.x<=m.t+m.s+.35);
+  const tap=$('#over .tap'), wave=$('#over .wave'); $('#over').style.zIndex=3;
+  if(near){const g=near.d<0?ease((near.d+.55)/.3):1, press=near.d<0?mix(1,.72,ease((near.d+.16)/.16)):mix(.72,1,out(near.d/.2)); Object.assign(tap.style,{left:near.x+'px',top:near.y+'px',transform:`scale(${press})`}); op(tap,g*(1-clamp((near.d-.04)/.16))); Object.assign(wave.style,{left:near.x+'px',top:near.y+'px',transform:`scale(${1+out(near.d/.3)*.9})`}); op(wave,near.d>0?(1-clamp(near.d/.3))*.8:0)}
+  else if(drag){const q=clamp((f.x-drag.t)/drag.s); Object.assign(tap.style,{left:mix(drag.from[0],drag.to[0],q)+'px',top:mix(drag.from[1],drag.to[1],q)+'px',transform:'scale(.8)'}); op(tap,ease((f.x-drag.t+.5)/.3)*(1-clamp((f.x-drag.t-drag.s)/.3))); op(wave,0)} else {op(tap,0);op(wave,0)}
+  const ri=M.findLastIndex((m)=>(m.kind==='ring'||m.kind==='clear')&&f.x>=m.t), rg=ri>=0&&M[ri].kind==='ring'?M[ri]:null, nx=rg?M.slice(ri+1).find((m)=>m.kind==='ring'||m.kind==='clear'):null, age=rg?(f.x-rg.t)/s.speed:0, left=nx?(nx.t-f.x)/s.speed:9, ro=rg?ease(age/.2)*clamp(left/.15):0;
+  const R=$('#ring'); if(rg){const q=7,W=rg.w+2*q,H=rg.h+2*q; Object.assign(R.style,{left:rg.x-q+'px',top:rg.y-q+'px'}); R.setAttribute('width',W); R.setAttribute('height',H); const L=2*(W+H); R.innerHTML=`<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="none" stroke="#F26A1B" stroke-width="3.5" stroke-dasharray="13 7" pathLength="${L}" style="clip-path:inset(-6px -6px -6px ${(1-out(age/.45))*100}%)"/>`} op(R,ro);
+  // words
+  if(ch.title){ const d=t-ch.t0-(ch.n==='p'?.5:.1), e=TL.chapters[ci+1].t0-t, io=ci+1<TL.chapters.length-1?clamp(e/.18):1; $('#title').textContent=ch.title; $('#num').textContent=ch.n==='p'?'تطبيق غيّر لي':`${ar(ch.n)} من ${ar(10)}`; $('#title').style.transform=`translateX(${(1-out(d/.5))*46}px)`; op($('#title'),ease(d/.4)*io); op($('#num'),ease((d-.05)/.4)*io); $('#under').style.clipPath=`inset(0 0 0 ${(1-ease((d-.15)/.6))*100}%)`; op($('#under'),io) }
+  const li=TL.lines.findLastIndex((l)=>t>=l.t0-.12), ln=TL.lines[Math.max(0,li)], nextL=TL.lines[li+1]; if(ln&&TL.chapters[ln.ch].title&&TL.chapters[ln.ch]===ch){const d=t-ln.t0+.12, z=nextL?nextL.t0-.12-t:9; $('#say').textContent=ln.text; $('#say').style.fontSize=(ln.text.length>76&&!P?46:G.say[3])+'px'; $('#say').style.transform=`translateY(${(1-out(d/.4))*14}px)`; op($('#say'),ease(d/.32)*clamp(Math.min(z,TL.chapters[ci+1].t0-t)/.14))} else op($('#say'),0);
+  // a piece of the screen, enlarged, held until the next one
+  const A1=$('#lens'), A2=$('#lens2'), C=$('#lensC');
+  if(G.lens){
+    const list=segs.slice(Math.max(0,si-1),si+1).flatMap((q)=>q.focus.map((z,i)=>({z,seg:q,t0:Math.max(q.t0,q.t0+(z[0]-q.from)/q.speed),t1:i+1<q.focus.length?q.t0+(q.focus[i+1][0]-q.from)/q.speed:q.t1}))).filter((q)=>t>=q.t0), cur=list.at(-1), prev=list.at(-2);
+    const top=G.say[1]+$('#say').offsetHeight+40, H0=G.lens[3]-top-4;
+    const draw=async(el,q,o)=>{ if(!q||o<=.002){op(el,0);return null}
+      const [,zx,zy,zw,zh,live]=q.z, k=Math.min(G.lens[2]/zw,H0/zh,2.55), w=zw*k, h=zh*k, X=G.lens[0]+G.lens[2]-w; box(el,[X,top,w,h]);
+      const tt=Math.min(t,q.t1-.01,q.seg.t1-.001), sx=Math.min(typeof live==='number'?live:99,clamp(q.seg.from+(tt-q.seg.t0)*q.seg.speed,q.seg.from,q.seg.to)), sh=TL.shots[q.seg.shot], hit=live==='live'?null:sh.marks.find((m)=>m.kind==='tap'&&m.t>=q.z[0]-.01&&sx>=m.t&&m.x>=zx&&m.x<=zx+zw&&m.y>=zy&&m.y<=zy+zh), fi=at(sh.frames,hit?hit.t-.02:sx);
+      const im=$('img',el); await show(im,`shots/${q.seg.shot}/${String(fi).padStart(5,'0')}.jpg`); im.style.width='390px'; $('.in',el).style.transform=`scale(${k}) translate(${-zx}px,${-zy}px)`; op(el,o); return {X,top,w,h,zx,zy,zw,zh}};
+    const same=prev&&prev.seg.shot===cur?.seg.shot&&prev.z.slice(1,5).join()===cur?.z.slice(1,5).join(), fo=same?1:ease((t-(cur?.t0??0))/.3), gate=ch.title&&ci<TL.chapters.length-1&&(!cur||cur.seg.line.ch===ci)?clamp((TL.chapters[ci+1].t0-t)/.18):0, fresh=cur&&prev&&cur.seg.line.ch!==prev.seg.line.ch;
+    const z=await draw(A1,cur,fo*gate); await draw(A2,fresh||same?null:prev,fo<1?(1-ease((t-(cur?.t0??0))/.24))*gate:0);
+    const lt=$('.tap',A1), lr=$('.rg',A1); if(z){ const inb=(x,y)=>x>=z.zx&&x<=z.zx+z.zw&&y>=z.zy&&y<=z.zy+z.zh, tx=parseFloat(tap.style.left), ty=parseFloat(tap.style.top); if((near||drag)&&inb(tx,ty)){lt.style.left=tx+'px';lt.style.top=ty+'px';lt.style.transform=tap.style.transform;op(lt,+tap.style.opacity||0)}else op(lt,0);
+      if(rg&&rg.x-7>=z.zx-3&&rg.x+rg.w+7<=z.zx+z.zw+3&&rg.y-7>=z.zy-8&&rg.y+rg.h+7<=z.zy+z.zh+10){lr.setAttribute('width',R.getAttribute('width'));lr.setAttribute('height',R.getAttribute('height'));lr.style.left=R.style.left;lr.style.top=R.style.top;lr.innerHTML=R.innerHTML;op(lr,ro)}else op(lr,0);
+      const [hx2,hy2,hs2]=G.phone, ax=hx2+(14+390)*hs2, ay=hy2+(14+44+z.zy+z.zh/2)*hs2, ex=z.X, ey=z.top+z.h/2, mx=725, ln=ease((t-cur.t0-.05)/.4); C.setAttribute('width',G.W);C.setAttribute('height',G.H);Object.assign(C.style,{left:0,top:0}); C.innerHTML=`<path d="M${ax} ${ay}C${mx} ${ay} ${mx} ${ey} ${mx+110} ${ey}L${ex} ${ey}" fill="none" stroke="#F26A1B" stroke-width="3" stroke-dasharray="11 8" style="clip-path:inset(-9px ${(1-(same?1:ln))*100}% -9px 0)"/>`; op(C,gate)} else {op(C,0)}
+  } else {op(A1,0);op(A2,0);op(C,0)}
+  parts.forEach((c,i)=>{$('#prog').children[i].firstChild.style.width=clamp((t-c.t0)/(c.t1-c.t0))*100+'%'});
+  // opening and ending
+  const l2=TL.lines[1], c0=$('#c0'), c1=$('#c1'), c2=$('#c2'); op(c0,t<l2.t0+.1?1-ease((t-l2.t0+.35)/.4):0); op($('.w1',c0),ease((t-.7)/.5)); $('.w1',c0).style.transform=`translateY(${(1-out((t-.7)/.7))*26}px)`; const w2=TL.lines[0].t0+(TL.lines[0].t1-TL.lines[0].t0)*.5; op($('.w2',c0),ease((t-w2)/.5)); $('.w2',c0).style.transform=`translateY(${(1-out((t-w2)/.7))*26}px)`; $('.strip',c0).style.clipPath=`inset(0 0 0 ${(1-ease((t-w2-.2)/.8))*100}%)`;
+  const g=1-ease((t-intro.t1+.15)/.4); op(c1,t>l2.t0-.1?ease((t-l2.t0)/.6)*g:0); c1.firstChild.style.clipPath=`inset(-20px -20px -20px ${(1-ease((t-l2.t0)/1.3))*100}%)`; op($('.sub',c1),ease((t-l2.t0-.9)/.6));
+  const q0=endc.t0+.55; op(c2,t>endc.t0?1:0); c2.firstChild.style.clipPath=`inset(-20px -20px -20px ${(1-ease((t-q0)/1.2))*100}%)`; op(c2.firstChild,ease((t-q0)/.3)); op($('.tag',c2),ease((t-TL.lines.at(-2).t0-.9)/.6)); const pl=$('#plate'), pt=TL.lines.at(-1).t0-.15; op(pl,ease((t-pt)/.5)); pl.style.transform=`translateY(${(1-out((t-pt)/.6))*22}px)`; op($('#fine'),ease((t-pt-.7)/.6));
+  const fin=clamp((TL.dur-t)/.45); $('#stage').style.filter=fin<1?`brightness(${fin})`:'';
+};
+document.fonts.load('500 40px A').then(()=>Promise.all([400,600,700].map((w)=>document.fonts.load(w+' 40px A')))).then(()=>seek(0)).then(()=>{window.READY=1});
+</script></html>

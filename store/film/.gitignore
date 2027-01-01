@@ -1,0 +1,12 @@
+# the screens, the voice, the logo drawings and the films are made, not kept
+shots/
+voice/
+mix/
+out/
+*.wav
+*.mp4
+www/shots
+www/brand.js
+www/timeline.js
+www/*.ttf
+www/*.png
