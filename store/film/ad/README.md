@@ -45,4 +45,5 @@ Needs Node with Playwright's Chromium, ffmpeg, and Python with NumPy, SciPy, Pil
 3. `python3 letters.py`; the two pack pictures in `packs/`, then `python3 unwarp.py`.
 4. `python3 script.py`, then `python3 sound.py`.
 5. Look first: `node shoot.cjs l still 0.4 st/look 12 40 95`, then `python3 sheet.py st/look st/look.jpg 4`.
-6. `one.sh l <piece> 24` and `one.sh p <piece> 24` for pieces 0 to 23 (finished pieces are kept), join them and add `sound.wav`.
+6. `one.sh l <piece> 24` and `one.sh p <piece> 24` for pieces 0 to 23 (finished pieces are kept).
+7. `join.sh l wide.mp4` and `join.sh p tall.mp4`. Add `calm` at the end for the version without a narrator: a fifth slower, easier to read.
