@@ -19,6 +19,8 @@ export function useTabScreenOptions(places = 5): ComponentProps<typeof Tabs>['sc
       backgroundColor: colors.backgroundElevated,
       borderTopColor: colors.border,
       height: 76 + insets.bottom,
+      // The first and last words are a little wider than their places: kept inside the bar, or a phone's browser makes the whole page wider.
+      overflow: 'hidden',
       paddingTop: 8,
       paddingBottom: Math.max(insets.bottom, 8),
     },

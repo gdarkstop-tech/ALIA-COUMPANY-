@@ -22,7 +22,8 @@ async function audit(page: Page, name: string) {
   const summary = blocking.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')} — ${v.nodes[0]?.any[0]?.message ?? v.nodes[0]?.failureSummary ?? ''}`);
   expect(summary, `${name}: axe violations`).toEqual([]);
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // Against the screen's own width: a phone's browser widens innerWidth to fit whatever sticks out.
+  const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
   expect(overflow, `${name}: horizontal overflow (px)`).toBeLessThanOrEqual(1);
 
   const small = await page.evaluate(() =>

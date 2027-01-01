@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ageInYears,
   canTransition,
+  cityName,
+  citySpellings,
   createPatientBody,
   decisionRequiresReason,
   formatEgp,
@@ -220,5 +222,19 @@ describe('product answer guard (company products only as offered and approved)',
     expect(checkProductAnswer('تتراسول جل يشفي الجروح.', offered, terms)).toMatchObject({ ok: false, reason: 'UNAPPROVED_CLAIM', detail: 'يشفي' });
     expect(checkProductAnswer('[P1] هو الحل الوحيد ومضمون.', offered, terms)).toMatchObject({ ok: false, reason: 'UNAPPROVED_CLAIM' });
     expect(checkProductAnswer('[P1] has no side-effects.', offered, terms)).toMatchObject({ ok: false, detail: 'no side effects' });
+  });
+});
+
+describe('names of areas', () => {
+  it('knows a place however it is typed, in either language', () => {
+    for (const typed of ['الدقي', 'الدقى', 'دقي', ' Dokki ', 'dokki']) {
+      expect(cityName(typed, 'ar')).toBe('الدقي');
+      expect(citySpellings(typed)).toEqual(expect.arrayContaining(['Dokki', 'الدقي']));
+    }
+    expect(cityName('مدينه نصر', 'en')).toBe('Nasr City');
+  });
+  it('leaves an unknown name as it was typed', () => {
+    expect(cityName('كفر عبده', 'en')).toBe('كفر عبده');
+    expect(citySpellings(' كفر عبده ')).toEqual(['كفر عبده']);
   });
 });

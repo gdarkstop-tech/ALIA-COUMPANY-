@@ -1,4 +1,5 @@
 import {
+  citySpellings,
   ASK_OUTCOME_AFTER_MINUTES,
   availabilityQuery,
   BOOKING_DAYS_AHEAD,
@@ -354,10 +355,16 @@ export async function appointmentRoutes(app: FastifyInstance) {
       phone = p.e164;
     }
     const appt = await act(request, principal, async (tx) => {
+      // The clinician may have written the same area in the other language. Whether they go there is still the database's answer.
+      const spellings = home ? citySpellings(body.visit!.city) : [];
+      const covered = home
+        ? (await tx.execute<{ city: string }>(sql`select city from unnest(${sql.param(spellings)}::text[]) with ordinality as s(city, n)
+            where app.provider_covers(${body.providerUserId}, ${body.visit!.governorate}::app.governorate, city) order by n limit 1`)).rows[0]?.city
+        : null;
       const id = (
         await tx.execute<{ id: string }>(sql`
           select app.appointment_request(${body.kind}::app.appointment_kind, ${body.providerUserId}, ${body.patientId}::uuid, ${body.offeringId ?? null}::uuid,
-            ${body.serviceId ?? null}::uuid, ${body.startsAt}::timestamptz, ${home ? body.visit!.governorate : null}::app.governorate, ${home ? body.visit!.city : null},
+            ${body.serviceId ?? null}::uuid, ${body.startsAt}::timestamptz, ${home ? body.visit!.governorate : null}::app.governorate, ${home ? (covered ?? body.visit!.city) : null},
             ${home ? (body.visit!.district ?? null) : null}, ${home ? body.visit!.address : null}, ${phone}, ${body.note ?? null}, ${body.clinicalAuthorizationAttested ?? false}) as id`)
       ).rows[0]!.id;
       await notifyBooking(tx, notifier, env, id, 'REQUESTED');

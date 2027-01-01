@@ -1,4 +1,4 @@
-import { GOVERNORATES, type DeliveryZone, type Governorate } from '@ghayarly/shared';
+import { cityName, GOVERNORATES, type DeliveryZone, type Governorate } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -45,8 +45,8 @@ export default function Checkout() {
     setRecipient((v) => v || self.displayName);
     setPhone((v) => v || self.phone || '');
     setGovernorate((v) => v ?? self.governorate ?? null);
-    setCity((v) => v || self.city || '');
-  }, [patients.data]);
+    setCity((v) => v || cityName(self.city ?? '', locale));
+  }, [patients.data, locale]);
 
   const preview = useQuery({
     queryKey: ['checkout-preview', code, governorate],

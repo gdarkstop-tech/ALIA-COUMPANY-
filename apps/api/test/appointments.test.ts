@@ -399,7 +399,8 @@ describe('nurse home visits', () => {
     expect((await homeVisit(patient, selfPatientId, woundCareId, t, { visit: { ...visit, city: 'Maadi' } })).json.error.code).toBe('OUTSIDE_PROVIDER_AREA');
     expect((await homeVisit(patient, selfPatientId, injectionId, t)).json.error.code).toBe('CLINICAL_AUTHORIZATION_REQUIRED');
     expect((await homeVisit(patient, selfPatientId, woundCareId, t, { contactPhone: '+447400123456' })).json.error.code).toBe('INVALID_PHONE');
-    const r = await homeVisit(patient, motherPatientId, woundCareId, t);
+    // The nurse wrote "Nasr City"; the patient writes the same place in Arabic, as people type it.
+    const r = await homeVisit(patient, motherPatientId, woundCareId, t, { visit: { ...visit, city: 'مدينه نصر' } });
     expect(r.status, JSON.stringify(r.json)).toBe(201);
     id = r.json.id;
     expect(r.json).toMatchObject({ pricePiasters: 30000, visit: { governorate: 'CAIRO', city: 'Nasr City', address: visit.address, contactPhone: '+201012345678' } });

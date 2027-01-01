@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@ghayarly/i18n';
-import { egyptPhone, GOVERNORATES, type BookingOption, type Governorate } from '@ghayarly/shared';
+import { cityName, egyptPhone, GOVERNORATES, type BookingOption, type Governorate } from '@ghayarly/shared';
 import { spacing } from '@ghayarly/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -62,7 +62,7 @@ export default function BookProvider() {
     if (!patientId && patients.data?.length) setPatientId(self?.id ?? patients.data[0]!.id);
     if (self && !phone && self.phone) setPhone(self.phone);
     if (self && !governorate && self.governorate) setGovernorate(self.governorate);
-    if (self && !city && self.city) setCity(self.city);
+    if (self && !city && self.city) setCity(cityName(self.city, locale));
     // Prefill once from the account holder's own profile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patients.data]);
@@ -72,11 +72,12 @@ export default function BookProvider() {
     setPatientId(last.patient.id);
     if (!last.visit) return;
     if (last.visit.governorate) setGovernorate(last.visit.governorate as Governorate);
-    if (last.visit.city) setCity(last.visit.city);
+    if (last.visit.city) setCity(cityName(last.visit.city, locale));
     if (last.visit.district) setDistrict(last.visit.district);
     if (last.visit.address) setStreet(last.visit.address);
     // Only a mobile that can be booked with; the made-up visits of a demo carry a number that rings nowhere.
     if (egyptPhone.safeParse(last.visit.contactPhone).success) setPhone(last.visit.contactPhone!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [before.data]);
 
   const home = opt?.kind === 'NURSE_HOME_VISIT' || opt?.kind === 'DOCTOR_HOME_VISIT';
