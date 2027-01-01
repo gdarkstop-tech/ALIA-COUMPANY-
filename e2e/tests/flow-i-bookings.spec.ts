@@ -15,6 +15,7 @@ test.describe('Flow I — appointments and home visits', () => {
   let doctor: Api;
   let nurse: Api;
   const wasActive: Record<string, boolean> = {};
+  const wasOn: Record<string, boolean> = {};
   const ids: Record<string, string> = {};
   const set = async (key: string, enabled: boolean) => {
     const r = await admin.patch(`/v1/admin/features/${key}`, { data: { enabled, evidenceRef: 'AUTOMATED TEST ONLY — not an approval' } });
@@ -29,8 +30,11 @@ test.describe('Flow I — appointments and home visits', () => {
     admin = await apiSession('admin.demo@demo.ghayarly.test', DEMO_PASSWORD);
     doctor = await apiSession(DOCTOR, DEMO_PASSWORD);
     nurse = await apiSession(NURSE, DEMO_PASSWORD);
-    await set('care.clinic_booking', true);
-    await set('care.home_visit_booking', true);
+    const flags = (await (await admin.get('/v1/admin/features')).json()) as { key: string; enabled: boolean }[];
+    for (const key of ['care.clinic_booking', 'care.home_visit_booking']) {
+      wasOn[key] = flags.find((f) => f.key === key)!.enabled;
+      await set(key, true);
+    }
     const regions = (await (await admin.get('/v1/admin/ops/home-care-regions')).json()) as { governorate: string; active: boolean }[];
     for (const g of ['CAIRO', 'GIZA']) {
       wasActive[g] = regions.find((r) => r.governorate === g)!.active;
@@ -48,8 +52,7 @@ test.describe('Flow I — appointments and home visits', () => {
 
   test.afterAll(async () => {
     for (const [g, active] of Object.entries(wasActive)) await region(g, active);
-    await set('care.home_visit_booking', false);
-    await set('care.clinic_booking', false);
+    for (const [key, on] of Object.entries(wasOn)) await set(key, on);
   });
 
   const pickLastSlot = async (page: Page) => {
@@ -70,7 +73,8 @@ test.describe('Flow I — appointments and home visits', () => {
     await expect(byId(page, 'booking-not-emergency')).toBeVisible();
     const option = byId(page, 'booking-option-DOCTOR_CLINIC');
     await option.click();
-    await expect(byId(page, 'booking-price')).toContainText('450');
+    // The doctor's fee, or with the 5 % of the free plan (whole pounds) where the demo has service fees.
+    await expect(byId(page, 'booking-price')).toHaveText(/^(450|473) EGP$/);
     await pickLastSlot(page);
     await shot(page, 'I01-booking');
     await byId(page, 'booking-submit').click();
