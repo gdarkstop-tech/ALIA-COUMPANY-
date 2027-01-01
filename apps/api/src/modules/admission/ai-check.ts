@@ -2,14 +2,14 @@ import { PAPER_CHECK_JSON_SCHEMA, paperCheckResultSchema, type AiPaperCheck, typ
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { withContext, type RequestContext, type Tx } from '../../db/client';
-import { AiProviderError, configuredProviders, type AiEffort, type AiProviderCode, type AiRequest } from '../../integrations/ai';
+import { AiProviderError, careProviders, type AiEffort, type AiProviderCode, type AiRequest } from '../../integrations/ai';
 import { endUserRefFor, PAPER_CHECK_POLICY } from '../ai/safety';
 
 const providersArray = (list: AiProviderCode[]) => sql`array[${sql.join(list.map((p) => sql`${p}`), sql`, `)}]::app.ai_provider[]`;
 
 /** Why the AI look cannot be used right now (switched off, no key, no approval to send personal data, no budget), or null. */
 export async function aiCheckBlocked(app: FastifyInstance, tx: Tx): Promise<string | null> {
-  const configured = configuredProviders(app.services.ai);
+  const configured = careProviders(app.services.ai);
   return (await tx.execute<{ reason: string | null }>(sql`select app.provider_ai_check_blocked(${configured.length ? providersArray(configured) : sql`'{}'::app.ai_provider[]`}) as reason`)).rows[0]!.reason;
 }
 
@@ -53,7 +53,7 @@ export function parsePaperCheck(text: string, labels: string[]): PaperCheckResul
 /** Reserves the check (rules, budget, one at a time) as the reviewer, then runs it in the background. Progress is read from the review page. */
 export async function startAiCheck(app: FastifyInstance, ctx: RequestContext, userId: string, requestId: string): Promise<void> {
   const { db, ai, env } = app.services;
-  const configured = configuredProviders(ai);
+  const configured = careProviders(ai);
   const { start, papers } = await withContext(db, ctx, async (tx) => {
     const start = (
       await tx.execute<{ check_id: string; provider: AiProviderCode; model_id: string; effort: AiEffort; max_output_tokens: number }>(

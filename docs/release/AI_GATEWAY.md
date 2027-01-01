@@ -109,6 +109,15 @@ have no adapter yet.
   serves `google/medgemma-27b-text-it` per token. On the demo it is the first choice for chat, summaries and notes; elsewhere
   add it in Admin → AI → Routing after its evaluation and approvals.
 
+### Gemini specifics, and the team's replies (ADR 0045)
+
+- `AI_GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Google's terms rule out medical advice, so its
+  models are `GENERAL_ONLY`: they may only be candidates of `patient.chat` (a trigger refuses anything else), and a message about
+  health, a product, the person's record or with private details is never sent to them.
+- Free tier: made-up test accounts only, because Google may use what is sent. Turn billing on before real people.
+- Console → AI → **Assistant replies**: words people say and what the assistant answers. They come after the emergency rule and
+  before the library and any model, and work without a key. "Try it" shows what a message would get; nothing is stored or counted.
+
 ### Realtime voice specifics
 - Uses the OpenAI key (`AI_OPENAI_API_KEY`); no extra secret. Models seeded inactive/unverified:
   `gpt-realtime-2.1` and `gpt-realtime-2.1-mini` (text **and audio** prices from the pricing page,

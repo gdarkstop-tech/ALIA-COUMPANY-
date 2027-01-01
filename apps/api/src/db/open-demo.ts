@@ -49,11 +49,12 @@ const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: num
 const REASON = 'Private test link with made-up people only (DEMO_MODE). Not an approval for real patients.';
 
 /**
- * The assistant's models on a demo (ADR 0044). First the medical one, MedGemma 27B, which thinks before it answers on the
- * higher plans; then Google's general ones, free of charge, for an owner who sets only that key. They answer once the owner
- * puts a key of their own in the hosting settings (AI_MEDGEMMA_API_KEY or AI_GEMINI_API_KEY), and only for the made-up test
- * accounts: a real person's account still needs the data-processing and clinical approvals. On the free tier Google may use
- * what is sent to improve its products. Usage counts here at the paid price, so the limit below holds either way.
+ * The assistant's models on a demo (ADR 0044, ADR 0045). For now Google's general ones, free of charge: they chat and help
+ * with the app, and never see a question about health (scope.ts). The medical one, MedGemma 27B, is put aside until the owner
+ * comes back to it; with its key it comes first again. They answer once the owner puts a key of their own in the hosting
+ * settings (AI_GEMINI_API_KEY, later AI_MEDGEMMA_API_KEY), and only for the made-up test accounts: a real person's account
+ * still needs the approvals. On the free tier Google may use what is sent to improve its products. Usage counts here at the
+ * paid price, so the limit below holds either way.
  */
 const GEMINI = { provider: 'GEMINI', input: 1_500_000, output: 7_500_000, cached: 75_000, source: 'https://ai.google.dev/gemini-api/docs/pricing (2026-12-31)', priority: 5 } as const;
 const MODELS = [
@@ -86,7 +87,7 @@ export async function openDemoAssistant(client: pg.ClientBase): Promise<number> 
     n++;
     if (m.provider === 'MEDGEMMA') await client.query(`update app.ai_models set medical_specialized = true where id = $1`, [r.rows[0].id]);
     for (const [tier, effort] of m.tiers) {
-      for (const route of Object.keys(ROUTES)) {
+      for (const route of m.provider === 'GEMINI' ? ['patient.chat'] : Object.keys(ROUTES)) {
         await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ($4, $1, $2, $5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort, route, m.priority]);
       }
     }
@@ -99,6 +100,20 @@ export async function openDemoAssistant(client: pg.ClientBase): Promise<number> 
   }
   await client.query(`update app.ai_provider_controls set enabled = false, reason = $2 where provider = $1::app.ai_provider and enabled and updated_by_user_id is null`, [CLOSED.provider, CLOSED.reason]);
   return n;
+}
+
+/** Three neutral examples, so that the page is not empty and the test patient can try them. Only on a demo where nobody wrote one. */
+export async function openDemoReplies(client: pg.ClientBase): Promise<number> {
+  const examples: [phrases: string[], mode: 'EXACT' | 'GUIDE', ar: string | null, en: string | null, guidance: string | null, action: string | null][] = [
+    [['خدمة العملاء', 'اكلم حد', 'عايز اكلمكم', 'customer service', 'talk to someone'], 'EXACT', 'خدمة العملاء لسه مش شغالة في النسخة التجريبية. لو محتاج دكتور أو ممرض، احجز من صفحة الرعاية.', 'Customer service is not open yet in this trial version. If you need a doctor or a nurse, book one from Care.', null, 'BOOK_NURSE'],
+    [['مين انتم', 'انتم مين', 'مين عمل التطبيق', 'يعني ايه غير لي', 'who are you', 'who made this app'], 'EXACT', 'إحنا «غير لي»، تطبيق بيساعد الأسرة في مصر تعتني بالجروح في البيت وتوصل لدكتور أو ممرض متراجع ورقه.', 'We are Dress My Wound, an app that helps families in Egypt care for wounds at home and reach doctors and nurses whose papers were checked.', null, null],
+    [['زعلان', 'متضايق', 'خايف', 'قلقان', 'i am sad', 'i am worried'], 'GUIDE', null, null, 'ابدأ بجملة تطمّن فيها الشخص بهدوء، وبعدها اسأله محتاج إيه دلوقتي. جملتين بس.', null],
+  ];
+  if ((await client.query('select 1 from app.assistant_replies limit 1')).rowCount || (await client.query(`select 1 from app.audit_log where action like 'assistant.reply%' limit 1`)).rowCount) return 0;
+  for (const [phrases, mode, ar, en, guidance, action] of examples) {
+    await client.query('insert into app.assistant_replies (phrases, mode, reply_ar, reply_en, guidance, action) values ($1, $2, $3, $4, $5, $6)', [phrases, mode, ar, en, guidance, action]);
+  }
+  return examples.length;
 }
 
 export async function markTestPeople(client: pg.ClientBase): Promise<number> {
@@ -164,6 +179,7 @@ if (/(^|[\\/])open-demo\.ts$/.test(process.argv[1] ?? '')) {
     console.log(`✓ clinicians whose achievements were counted: ${await giveDemoRewards(client)}`);
     console.log(`✓ models ready for a key: ${await openDemoAssistant(client)}`);
     console.log(`✓ demo accounts marked as test people: ${await markTestPeople(client)}`);
+    console.log(`✓ sample replies written for the assistant: ${await openDemoReplies(client)}`);
     console.log(`✓ articles added for the assistant: ${await seedDemoLibrary(client)}`);
   } finally {
     await client.end();

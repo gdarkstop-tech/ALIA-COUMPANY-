@@ -27,7 +27,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { withContext, type Tx } from '../../db/client';
 import { documentExtractions, labResults, medicalDocuments, userProfiles } from '../../db/schema';
-import { AiProviderError, ATTACHMENT_SUPPORT, configuredProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
+import { AiProviderError, ATTACHMENT_SUPPORT, careProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
 import { inspectDocument } from '../../lib/documents';
 import { AppError, notFound, unprocessable } from '../../lib/errors';
 import { inContext, requirePrincipal, requireRole, type Principal } from '../../lib/principal';
@@ -135,7 +135,7 @@ export async function documentRoutes(app: FastifyInstance) {
   async function aiStatus(request: FastifyRequest, principal: Principal): Promise<DocumentAiStatus> {
     return inContext(request, principal, async (tx) => {
       const r = await tx.execute<{ feature_on: boolean; internal_test: boolean; consented: boolean; route_on: boolean; eligible: number; eligible_free: number; budget_ok: boolean }>(
-        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(configuredProviders(ai))})`,
+        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(careProviders(ai))})`,
       );
       const s = r.rows[0];
       const docConsent = (await tx.execute<{ ok: boolean }>(sql`select app.has_current_consent('AI_DOCUMENT_PROCESSING') as ok`)).rows[0]?.ok ?? false;
@@ -259,7 +259,7 @@ export async function documentRoutes(app: FastifyInstance) {
       if (!doc) throw notFound('Document');
       if (doc.kind !== 'LAB_REPORT') throw unprocessable('DOCUMENT_NOT_A_LAB_REPORT', 'Only lab reports can be read');
       // Only providers whose adapter can pass this file type are offered to the router.
-      const able = configuredProviders(ai).filter((c) => ATTACHMENT_SUPPORT[c].includes(doc.contentType as never));
+      const able = careProviders(ai).filter((c) => ATTACHMENT_SUPPORT[c].includes(doc.contentType as never));
       if (!able.length) throw new AppError(409, 'NOT_CONFIGURED', 'No configured model can read this file type');
       const prefs = await preferences(tx, principal.userId);
       const [profile] = await tx.select({ locale: userProfiles.locale }).from(userProfiles).where(eq(userProfiles.userId, principal.userId));

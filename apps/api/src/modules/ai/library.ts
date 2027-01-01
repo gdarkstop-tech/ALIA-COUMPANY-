@@ -141,6 +141,11 @@ const GUIDE: { match: RegExp; ar: string; en: string; actions: AssistantAction[]
   { match: /(عائل|عيلت|[أا]هل|والد|امي|أمي|ابويا|family|parent|mother|father)/i, actions: ['FAMILY'], ar: 'يمكنك إضافة أفراد أسرتك في «العائلة»، ولكل شخص ملف وحده.', en: 'You can add the people in your family under Family. Each person has a record of their own.' },
 ];
 
+const HELLO = /^(ا?هلا( و?سهلا)?|ا?هلين|مرحبا|السلام عليكم|سلام( عليكم)?|صباح (الخير|النور|الفل)|مساء (الخير|النور)|ازيك|ا?زيكم?|عامل ا?يه|شكرا|متشكر[هة]?|تسلم|hi|hello|hey|good (morning|evening)|thanks?( you)?)([^ء-يa-z]|$)/i;
+const WELCOME = {
+  ar: 'أهلاً بك. أستطيع أن أخبرك بموعدك القادم، وآخر قراءاتك، ومكان طلبك، ومقاس الجرح، وكيف تنظف جرحاً وتغطيه، وكيف تستخدم التطبيق.',
+  en: 'Hello. I can tell you your next visit, your latest readings, where your order is and the size of your wound, how to clean and cover a wound, and how to use the app.',
+};
 const SEE_SOMEONE = {
   ar: 'ما تصفه يحتاج أن يراه طبيب أو ممرض قريباً، والأفضل اليوم. إذا كان هناك نزيف لا يتوقف أو ارتفاع شديد في الحرارة أو تدهور سريع، اتصل بالإسعاف على ١٢٣.',
   en: 'What you describe should be seen by a doctor or a nurse soon, today if possible. If there is bleeding that does not stop, a very high temperature or it is getting worse quickly, call the ambulance on 123.',
@@ -149,6 +154,12 @@ const UNKNOWN = {
   ar: 'لا أجد إجابة مؤكدة عن هذا في مكتبة التطبيق، ولا أخمّن. اسأل طبيباً أو ممرضاً.\nأستطيع أن أخبرك بموعدك القادم، وآخر قراءاتك، ومكان طلبك، ومقاس الجرح، وكيف تنظف جرحاً وتغطيه، وكيف تعتني بالقدم مع السكري.',
   en: 'I find no reliable answer to this in the app’s library, and I do not guess. Ask a doctor or a nurse.\nI can tell you your next visit, your latest readings, where your order is and the size of your wound, how to clean and cover a wound, and how to look after your feet with diabetes.',
 };
+
+/** Questions about the person's own record: the library reads the real answer, so no model is asked. */
+export const asksOwnRecord = (message: string) => OWN.some((o) => o.match.test(normalise(message)));
+/** How the app works, for a model that helps people use it. */
+export const appGuide = (l: Locale) => GUIDE.map((g) => `- ${g[l]}`).join('\n');
+export const seeSomeone = (l: Locale) => SEE_SOMEONE[l];
 
 export async function answerFromLibrary(tx: Tx, a: { userId: string; patientId: string | null; message: string; locale: Locale }): Promise<LibraryAnswer> {
   const l = a.locale;
@@ -177,6 +188,8 @@ export async function answerFromLibrary(tx: Tx, a: { userId: string; patientId: 
     const k = await article(l === 'ar' ? 'علامات عدوى الجرح' : 'signs of wound infection');
     return { ...none, text: k ? `${SEE_SOMEONE[l]}\n\n${k.text}` : SEE_SOMEONE[l], citations: k?.citations ?? [], actions: ['BOOK_DOCTOR', 'BOOK_NURSE'] };
   }
+
+  if (HELLO.test(message.replace(/[أإآ]/g, 'ا').trim()) && message.trim().length <= 40) return { ...none, text: WELCOME[l] };
 
   const own = OWN.filter((o) => o.match.test(message)).slice(0, 2);
   if (own.length) {

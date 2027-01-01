@@ -51,8 +51,11 @@ export type AiAssistantStatus = {
 export const ASSISTANT_ACTIONS = ['BOOK_DOCTOR', 'BOOK_NURSE', 'APPOINTMENTS', 'READINGS', 'RECORD', 'WOUNDS', 'STORE', 'ORDERS', 'SHARES', 'FAMILY', 'PLANS'] as const;
 export type AssistantAction = (typeof ASSISTANT_ACTIONS)[number];
 
-/** LIBRARY = put together by fixed rules from the person's record and approved texts; no model took part. */
-export type AiMessageKind = 'MESSAGE' | 'EMERGENCY_GUIDANCE' | 'REFUSAL' | 'SIMULATED' | 'LIBRARY';
+/**
+ * MESSAGE = written by a model. LIBRARY = put together by fixed rules from the person's record and approved texts, and
+ * TEAM_REPLY = words the app's team wrote in the console: no model took part in either.
+ */
+export type AiMessageKind = 'MESSAGE' | 'EMERGENCY_GUIDANCE' | 'REFUSAL' | 'SIMULATED' | 'LIBRARY' | 'TEAM_REPLY';
 /** An approved knowledge version the answer cited (label matches the [K1] marker in the text). */
 export type AiCitation = { label: string; versionId: string; title: string; locale: 'ar' | 'en'; version: number; sourcePublisher: string; sourceTitle: string; sourceUrl: string | null; sourceDate: string | null };
 /** VOICE = a transcript of a realtime voice conversation (text only; audio is never stored). */
@@ -61,6 +64,31 @@ export type AiChatMessage = { id: string; role: 'user' | 'assistant'; kind: AiMe
 export type AiConversation = { id: string; title: string; patientId: string | null; createdAt: string; updatedAt: string };
 export type AiConversationDetail = AiConversation & { messages: AiChatMessage[] };
 export type AiReply = { message: AiChatMessage; allowance: AiAllowance | null };
+
+// ---------------------------------------------------------------- replies the team writes (migration 0054, ADR 0045)
+/** EXACT = the reply as written, no model needed. GUIDE = how the model should answer; does nothing while no model is on. */
+export const ASSISTANT_REPLY_MODES = ['EXACT', 'GUIDE'] as const;
+export type AssistantReplyMode = (typeof ASSISTANT_REPLY_MODES)[number];
+const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+export const assistantReplyBody = z
+  .object({
+    /** Any one of them is enough. Whole words; "the" and a joined "and", "in", "for" in Arabic are allowed in front. */
+    phrases: z.array(z.string().trim().min(2).max(60)).min(1).max(20),
+    mode: z.enum(ASSISTANT_REPLY_MODES),
+    replyAr: text(1500),
+    replyEn: text(1500),
+    guidance: text(600),
+    action: z.enum(ASSISTANT_ACTIONS).nullable(),
+    active: z.boolean(),
+    /** The clinician who read it: needed when the words speak of treatment. */
+    reviewedBy: text(120),
+  })
+  .refine((b) => (b.mode === 'EXACT' ? (b.replyAr?.length ?? 0) >= 2 : (b.guidance?.length ?? 0) >= 2), { message: 'Write the reply', path: ['replyAr'] });
+export type AssistantReplyBody = z.infer<typeof assistantReplyBody>;
+export type AssistantReplyAdmin = AssistantReplyBody & { id: string; uses: number; lastUsedAt: string | null; updatedAt: string };
+export const assistantReplyTestBody = z.object({ message: z.string().trim().min(1).max(AI_MESSAGE_MAX_CHARS) });
+/** What a message would get. An emergency always gets the fixed advice to call 123, whatever the team wrote. */
+export type AssistantReplyTest = { result: 'EMERGENCY' | 'REPLY' | 'GUIDE' | 'NONE'; replyId: string | null; phrase: string | null; text: string | null };
 
 // ---------------------------------------------------------------- realtime voice (migration 0018)
 /**

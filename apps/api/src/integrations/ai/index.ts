@@ -60,6 +60,15 @@ export function providerKeyFingerprints(env: Env): Record<AiProviderCode, string
   };
 }
 
+/**
+ * Providers whose own terms rule out medical advice, clinical practice and, free of charge, personal information. They may
+ * talk about the app and everyday things, and nothing else (ADR 0045). Gemini API: https://ai.google.dev/gemini-api/terms
+ */
+export const GENERAL_ONLY: ReadonlySet<AiProviderCode> = new Set(['GEMINI']);
+
+/** Configured providers that may see health or personal information. */
+export const careProviders = (ai: AiProviders): AiProviderCode[] => configuredProviders(ai).filter((code) => !GENERAL_ONLY.has(code));
+
 /** Providers this server can call right now (passed to the database router). */
 export function configuredProviders(ai: AiProviders): AiProviderCode[] {
   return (Object.keys(ai) as AiProviderCode[]).filter((code) => ai[code].status === 'CONFIGURED');

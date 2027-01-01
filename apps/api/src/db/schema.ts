@@ -832,7 +832,7 @@ export const aiMessages = appSchema.table('ai_messages', {
   /** VOICE = a transcript written by app.ai_voice_record() (migration 0018). */
   channel: text('channel').notNull().default('TEXT'),
   content: text('content').notNull(),
-  /** Pages offered under a LIBRARY answer (migration 0045). */
+  /** Pages offered under a LIBRARY answer or a TEAM_REPLY (migrations 0045, 0054). */
   actions: text('actions').array().notNull().default(sql`'{}'`),
   createdAt: ts('created_at').notNull().default(sql`clock_timestamp()`),
 });

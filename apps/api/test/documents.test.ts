@@ -1,6 +1,6 @@
 /**
  * Medical documents and AI reading of lab reports (migrations 0020–0021, ADR 0011). No real
- * provider is called: the ANTHROPIC and GEMINI slots are scripted stand-ins, so these tests prove
+ * provider is called: the ANTHROPIC and OPENAI slots are scripted stand-ins, so these tests prove
  * the platform's own rules — type sniffing, access control, single-use view links, every AI gate,
  * that the model's output is untrusted (strict validation, deterministic range status), that
  * nothing becomes a health record until the person confirms it, metering on every outcome, and
@@ -112,11 +112,11 @@ const usageRows = async (userId: string) =>
 const analysesUsed = async (c: Client) => (await c.req({ method: 'GET', url: '/v1/ai/documents' })).json.allowance.used as number;
 
 beforeAll(async () => {
-  app = await buildServer(loadEnv(process.env), { ai: { ANTHROPIC: scripted('ANTHROPIC'), GEMINI: scripted('GEMINI') } });
+  app = await buildServer(loadEnv(process.env), { ai: { ANTHROPIC: scripted('ANTHROPIC'), OPENAI: scripted('OPENAI') } });
   await app.ready();
   owner = ownerPool();
   // Operator setup: verify prices, activate the suggested candidates, enable the route, set a budget.
-  await owner.query("update app.ai_models set price_verified_at = now(), active = true where model_id in ('claude-sonnet-5-5', 'gemini-3.8-flash')");
+  await owner.query("update app.ai_models set price_verified_at = now(), active = true where model_id in ('claude-sonnet-5-5', 'gpt-6.1-terra')");
   await owner.query("update app.ai_routes set enabled = true where key = 'patient.document'");
   await owner.query('update app.ai_budget set monthly_limit_micros = 50000000');
 });
@@ -126,7 +126,7 @@ beforeEach(() => {
 });
 afterAll(async () => {
   await owner.query("update app.ai_routes set enabled = false where key = 'patient.document'");
-  await owner.query("update app.ai_models set price_verified_at = null, active = false where model_id in ('claude-sonnet-5-5', 'gemini-3.8-flash')");
+  await owner.query("update app.ai_models set price_verified_at = null, active = false where model_id in ('claude-sonnet-5-5', 'gpt-6.1-terra')");
   await owner.query('update app.ai_budget set monthly_limit_micros = null');
   await owner.end();
   await app.close();
@@ -379,11 +379,11 @@ describe('reading a lab report with AI', () => {
     const id = await uploaded(c, patientId);
     script = (_req, provider) => {
       if (provider === 'ANTHROPIC') throw new AiProviderError('ANTHROPIC', 'OVERLOADED', 'overloaded');
-      return answer(reading(ROWS.slice(0, 1)), 'gemini-3.8-flash');
+      return answer(reading(ROWS.slice(0, 1)), 'gpt-6.1-terra');
     };
     const r = await extract(c, id);
     expect(r.status, JSON.stringify(r.json)).toBe(200);
-    expect(calls.map((x) => x.provider)).toEqual(['ANTHROPIC', 'GEMINI']);
+    expect(calls.map((x) => x.provider)).toEqual(['ANTHROPIC', 'OPENAI']);
     expect(r.json.latestExtraction).toMatchObject({ status: 'COMPLETED', rowCount: 1 });
 
     // Read successfully once: a second paid reading (and duplicate rows) is refused.
@@ -397,7 +397,7 @@ describe('reading a lab report with AI', () => {
     expect(down.status).toBe(503);
     expect(down.json.error.code).toBe('AI_UNAVAILABLE');
     const u = await usageRows(c.userId);
-    expect(u[0]).toMatchObject({ status: 'SETTLED', provider: 'GEMINI' });
+    expect(u[0]).toMatchObject({ status: 'SETTLED', provider: 'OPENAI' });
     expect(u[1]).toMatchObject({ status: 'RELEASED', outcome: 'PROVIDER_ERROR', cost: null }); // nothing measurable to bill
     expect(await analysesUsed(c)).toBe(1);
     // A non-retryable rejection (e.g. the request itself) is not retried elsewhere.

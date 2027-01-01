@@ -30,7 +30,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { healthObservations, healthSummaries, labResults, userProfiles } from '../../db/schema';
-import { AiProviderError, configuredProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
+import { AiProviderError, careProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
 import { AppError, notFound } from '../../lib/errors';
 import { inContext, requirePrincipal, type Principal } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
@@ -122,7 +122,7 @@ export async function analyticsRoutes(app: FastifyInstance) {
   async function summaryStatus(request: FastifyRequest, principal: Principal): Promise<HealthSummaryStatus> {
     return inContext(request, principal, async (tx) => {
       const r = await tx.execute<{ feature_on: boolean; internal_test: boolean; consented: boolean; route_on: boolean; eligible: number; eligible_free: number; budget_ok: boolean }>(
-        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(configuredProviders(ai))})`,
+        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(careProviders(ai))})`,
       );
       const s = r.rows[0];
       const health = (await tx.execute<{ ok: boolean }>(sql`select app.has_current_consent('HEALTH_DATA_PROCESSING') as ok`)).rows[0]?.ok ?? false;
@@ -243,7 +243,7 @@ export async function analyticsRoutes(app: FastifyInstance) {
       const prefs = await preferences(tx, principal.userId);
       const [profile] = await tx.select({ locale: userProfiles.locale }).from(userProfiles).where(eq(userProfiles.userId, principal.userId));
       const language: 'ar' | 'en' = prefs.replyLanguage === 'auto' ? (profile?.locale === 'en' ? 'en' : 'ar') : prefs.replyLanguage;
-      const reservation = (await tx.execute<Reservation>(sql`select * from app.ai_reserve(${ROUTE}, 1, ${providerArray(configuredProviders(ai))}, null, ${language})`)).rows[0]!;
+      const reservation = (await tx.execute<Reservation>(sql`select * from app.ai_reserve(${ROUTE}, 1, ${providerArray(careProviders(ai))}, null, ${language})`)).rows[0]!;
       const summaryId = (
         await tx.execute<{ id: string }>(sql`select app.health_summary_start(${id}::uuid, ${reservation.reservation_id}::uuid, ${days}, ${language}, ${JSON.stringify(facts)}::jsonb, ${SUMMARY_POLICY_VERSION}) as id`)
       ).rows[0]!.id;

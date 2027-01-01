@@ -82,3 +82,47 @@ test('Flow E4b — a provider is disabled with a reason and re-enabled', async (
   }
   await expect(page.getByTestId('ai-provider-state-SIMULATED')).toHaveAttribute('data-state', 'CONFIGURED');
 });
+
+/**
+ * Flow E4c — replies the team writes (ADR 0045): a phrase and its answer, tried before patients see it; an emergency still
+ * comes first; words about a treatment wait for a clinician's name; off and deleted mean silent.
+ */
+test('Flow E4c — a reply is written, tried, switched off and deleted', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByTestId('admin-email').fill('admin.demo@demo.ghayarly.test');
+  await page.getByTestId('admin-password').fill(DEMO_PASSWORD);
+  await submitSignIn(page, 'admin-submit');
+  await page.getByTestId('nav-ai').click();
+  await page.getByTestId('ai-tab-replies').click();
+  const tryIt = async (message: string, result: string) => {
+    await page.getByTestId('reply-try-message').fill(message);
+    await page.getByTestId('reply-try-send').click();
+    await expect(page.getByTestId('reply-try-result')).toHaveAttribute('data-result', result);
+  };
+  await tryIt('هو عندكم كشف منزلي؟', 'NONE');
+
+  await page.getByTestId('reply-new').click();
+  await page.getByTestId('reply-phrases').fill('كشف منزلي، كشف في البيت،');
+  await expect(page.getByTestId('reply-phrases-list').getByRole('button')).toHaveCount(2);
+  await page.getByTestId('reply-ar').fill('خد مسكن قبل الكشف.');
+  await page.getByTestId('reply-save').click();
+  await expect(page.getByTestId('reply-reviewed')).toBeVisible();
+  await page.getByTestId('reply-ar').fill('أيوه، تقدر تطلب دكتور أو ممرض يجيلك البيت.');
+  await page.getByTestId('reply-action').selectOption('BOOK_NURSE');
+  await shot(page, 'E26-assistant-reply-editor');
+  await page.getByTestId('reply-save').click();
+  const card = page.getByTestId('reply-card').filter({ hasText: 'كشف منزلي' });
+  await expect(card.getByTestId('reply-state')).toHaveText('On');
+
+  await tryIt('هو عندكم كشف منزلي؟', 'REPLY');
+  await expect(page.getByTestId('reply-try-result')).toContainText('يجيلك البيت');
+  await shot(page, 'E27-assistant-replies');
+  await tryIt('عايز كشف منزلي عندي ألم في الصدر', 'EMERGENCY');
+
+  await card.getByTestId('reply-toggle').click();
+  await expect(card.getByTestId('reply-state')).toHaveText('Off');
+  await tryIt('كشف منزلي', 'NONE');
+  await card.getByTestId('reply-delete').click();
+  await card.getByTestId('reply-delete-confirm').click();
+  await expect(card).toHaveCount(0);
+});

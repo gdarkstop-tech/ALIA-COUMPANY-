@@ -36,11 +36,11 @@ function Bubble({ m, onReport }: { m: AiChatMessage; onReport?: () => void }) {
   return (
     <View testID={`assistant-message-${m.role}-${m.kind}`} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: spacing.xs }}>
       {m.channel === 'VOICE' && m.kind !== 'EMERGENCY_GUIDANCE' ? <Badge tone="neutral" icon="mic" label={t('assistant.voiceBadge')} /> : null}
-      {m.kind !== 'MESSAGE' ? (
+      {!mine ? (
         <Badge
           tone={emergency ? 'danger' : m.kind === 'SIMULATED' ? 'demo' : 'neutral'}
-          icon={emergency ? 'ambulance' : m.kind === 'LIBRARY' ? 'book' : undefined}
-          label={t(emergency ? 'assistant.emergencyLabel' : m.kind === 'SIMULATED' ? 'assistant.simulatedLabel' : m.kind === 'LIBRARY' ? 'assistant.libraryLabel' : 'assistant.refusalLabel')}
+          icon={emergency ? 'ambulance' : m.kind === 'LIBRARY' ? 'book' : m.kind === 'TEAM_REPLY' ? 'message-circle' : m.kind === 'MESSAGE' ? 'bot' : undefined}
+          label={t(emergency ? 'assistant.emergencyLabel' : m.kind === 'SIMULATED' ? 'assistant.simulatedLabel' : m.kind === 'LIBRARY' ? 'assistant.libraryLabel' : m.kind === 'TEAM_REPLY' ? 'assistant.teamReplyLabel' : m.kind === 'MESSAGE' ? 'assistant.aiLabel' : 'assistant.refusalLabel')}
         />
       ) : null}
       <View style={{ backgroundColor: background, borderRadius: radii.lg, padding: spacing.md, borderWidth: mine ? 0 : 1, borderColor: emergency ? colors.danger : colors.border }}>

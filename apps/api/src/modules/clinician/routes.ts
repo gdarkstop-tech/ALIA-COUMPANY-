@@ -28,7 +28,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { careShares, clinicalDrafts, patientHealthEntries, providerProfiles, userProfiles } from '../../db/schema';
-import { AiProviderError, configuredProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
+import { AiProviderError, careProviders, type AiProviderCode, type AiResult } from '../../integrations/ai';
 import { AppError, notFound } from '../../lib/errors';
 import { inContext, requirePrincipal, requireApprovedClinician, type Principal } from '../../lib/principal';
 import { sessionKey } from '../../lib/rateLimitKey';
@@ -170,7 +170,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
       const role = await clinicianType(tx, principal.userId);
       if (!role) return { unavailableReason: 'NOT_VERIFIED', allowance: null, role: null };
       const r = await tx.execute<{ feature_on: boolean; internal_test: boolean; consented: boolean; route_on: boolean; eligible: number; eligible_free: number; budget_ok: boolean }>(
-        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(configuredProviders(ai))})`,
+        sql`select * from app.ai_route_status(${ROUTE}, ${providerArray(careProviders(ai))})`,
       );
       const s = r.rows[0];
       const unavailableReason: ClinicianCopilotStatus['unavailableReason'] =
@@ -238,7 +238,7 @@ export async function clinicianRoutes(app: FastifyInstance) {
       const s = await patientSummary(tx, id);
       const context = await draftContext(tx, id, s);
       const language = notesLanguage(b.notes);
-      const reservation = (await tx.execute<Reservation>(sql`select * from app.ai_reserve(${ROUTE}, 1, ${providerArray(configuredProviders(ai))}, null, ${language})`)).rows[0]!;
+      const reservation = (await tx.execute<Reservation>(sql`select * from app.ai_reserve(${ROUTE}, 1, ${providerArray(careProviders(ai))}, null, ${language})`)).rows[0]!;
       const draftId = (
         await tx.execute<{ id: string }>(
           sql`select app.clinical_draft_start(${id}::uuid, ${reservation.reservation_id}::uuid, ${b.docType}, ${b.notes}, ${JSON.stringify(context)}::jsonb, ${DRAFT_POLICY_VERSION}) as id`,

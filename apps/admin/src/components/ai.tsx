@@ -10,6 +10,7 @@ export const EVAL_KEY = ['ai-evaluation'];
 
 const TABS = [
   { href: '/ai', key: 'aiAdmin.tabOverview', any: ['ai.config.manage', 'ai.usage.read'] },
+  { href: '/ai/replies', key: 'aiAdmin.tabReplies', any: ['ai.config.manage'] },
   { href: '/ai/models', key: 'aiAdmin.tabModels', any: ['ai.config.manage', 'ai.usage.read'] },
   { href: '/ai/routing', key: 'aiAdmin.tabRouting', any: ['ai.config.manage', 'ai.usage.read'] },
   { href: '/ai/evaluation', key: 'aiAdmin.tabEvaluation', any: ['ai.eval.manage', 'ai.clinical.review', 'ai.config.manage'] },

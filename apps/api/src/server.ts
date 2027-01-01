@@ -32,6 +32,7 @@ import { careRoutes } from './modules/care/routes';
 import { clinicianRoutes } from './modules/clinician/routes';
 import { productKnowledgeRoutes } from './modules/products/routes';
 import { adminAiRoutes } from './modules/ai/admin';
+import { adminAssistantReplyRoutes } from './modules/ai/replies';
 import { complianceRoutes } from './modules/compliance/routes';
 import { billingRoutes } from './modules/billing/routes';
 import { createStores, type Stores } from './integrations/billing';
@@ -272,6 +273,7 @@ export async function buildServer(
   await app.register(knowledgeRoutes, { prefix: '/v1' });
   await app.register(productKnowledgeRoutes, { prefix: '/v1' });
   await app.register(adminAiRoutes, { prefix: '/v1/admin/ai' });
+  await app.register(adminAssistantReplyRoutes, { prefix: '/v1/admin/ai/replies' });
   await app.register(complianceRoutes, { prefix: '/v1' });
   await app.register(billingRoutes);
   await app.register(patientRoutes, { prefix: '/v1' });

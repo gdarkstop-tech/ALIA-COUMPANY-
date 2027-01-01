@@ -123,6 +123,9 @@ import type {
   Appeal,
   MyAccountStatus,
   AiAssistantStatus,
+  AssistantReplyAdmin,
+  AssistantReplyBody,
+  AssistantReplyTest,
   AiControlCentre,
   AiFinanceOverview,
   RecordProviderInvoiceBody,
@@ -644,6 +647,14 @@ export function createApiClient(options: ApiClientOptions) {
       approveKeyword: (id: string) => post<ProductKeywordAdmin>(`/v1/admin/product-knowledge/keywords/${id}/approve`, {}),
       retireKeyword: (id: string) => post<ProductKeywordAdmin>(`/v1/admin/product-knowledge/keywords/${id}/retire`, {}),
       preview: (q: string) => get<ProductDiscoveryMatch[]>('/v1/admin/product-knowledge/preview', { q }),
+    },
+    /** Words the app's team wrote for the assistant (ADR 0045). */
+    assistantReplies: {
+      list: () => get<AssistantReplyAdmin[]>('/v1/admin/ai/replies'),
+      create: (body: AssistantReplyBody) => post<AssistantReplyAdmin>('/v1/admin/ai/replies', body),
+      update: (id: string, body: AssistantReplyBody) => put<AssistantReplyAdmin>(`/v1/admin/ai/replies/${id}`, body),
+      remove: (id: string) => del<{ ok: true }>(`/v1/admin/ai/replies/${id}`),
+      test: (message: string) => post<AssistantReplyTest>('/v1/admin/ai/replies/test', { message }),
     },
     /** AI control centre: configuration only — provider keys never leave the backend. */
     finance: {
