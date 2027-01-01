@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { Env } from '../../config/env';
 import { createAnthropicProvider } from './anthropic';
-import { createChatCompletionsProvider, KIMI_BASE_URL } from './chat-completions';
+import { createChatCompletionsProvider, KIMI_BASE_URL, MEDGEMMA_BASE_URL } from './chat-completions';
 import { createGeminiProvider } from './gemini';
 import { createGrokProvider, createOpenAiProvider, XAI_BASE_URL } from './openai';
 import { createSimulatedProvider } from './simulated';
@@ -18,7 +18,7 @@ export const PROVIDER_ENV_VARS: Record<AiProviderCode, string[]> = {
   QWEN: ['AI_QWEN_API_KEY', 'AI_QWEN_BASE_URL'],
   GROK: ['AI_GROK_API_KEY'],
   KIMI: ['AI_KIMI_API_KEY'],
-  MEDGEMMA: ['AI_MEDGEMMA_BASE_URL', 'AI_MEDGEMMA_API_KEY'],
+  MEDGEMMA: ['AI_MEDGEMMA_API_KEY', 'AI_MEDGEMMA_BASE_URL'],
   SIMULATED: [],
 };
 
@@ -32,7 +32,7 @@ export function createAiProviders(env: Env): AiProviders {
     QWEN: createChatCompletionsProvider({ code: 'QWEN', label: 'Qwen (Alibaba Cloud)', apiKey: env.AI_QWEN_API_KEY, baseURL: env.AI_QWEN_BASE_URL, timeoutMs: timeout }),
     GROK: createGrokProvider(env.AI_GROK_API_KEY, timeout, env.AI_GROK_BASE_URL ?? XAI_BASE_URL),
     KIMI: createChatCompletionsProvider({ code: 'KIMI', label: 'Kimi (Moonshot)', apiKey: env.AI_KIMI_API_KEY, baseURL: env.AI_KIMI_BASE_URL ?? KIMI_BASE_URL, timeoutMs: timeout }),
-    MEDGEMMA: createChatCompletionsProvider({ code: 'MEDGEMMA', label: 'MedGemma endpoint', apiKey: env.AI_MEDGEMMA_API_KEY, baseURL: env.AI_MEDGEMMA_BASE_URL, timeoutMs: timeout }),
+    MEDGEMMA: createChatCompletionsProvider({ code: 'MEDGEMMA', label: 'MedGemma', apiKey: env.AI_MEDGEMMA_API_KEY, baseURL: env.AI_MEDGEMMA_BASE_URL ?? MEDGEMMA_BASE_URL, timeoutMs: timeout }),
     // Never available in production, whatever the database says.
     SIMULATED: env.NODE_ENV !== 'production' && env.DEV_TOOLS_ENABLED ? createSimulatedProvider() : notConfigured('SIMULATED'),
   };
@@ -52,7 +52,7 @@ export function providerKeyFingerprints(env: Env): Record<AiProviderCode, string
     QWEN: fp(env.AI_QWEN_API_KEY, env.AI_QWEN_BASE_URL),
     GROK: fp(env.AI_GROK_API_KEY, env.AI_GROK_BASE_URL),
     KIMI: fp(env.AI_KIMI_API_KEY, env.AI_KIMI_BASE_URL),
-    MEDGEMMA: fp(env.AI_MEDGEMMA_API_KEY ?? env.AI_MEDGEMMA_BASE_URL, env.AI_MEDGEMMA_BASE_URL),
+    MEDGEMMA: fp(env.AI_MEDGEMMA_API_KEY, env.AI_MEDGEMMA_BASE_URL),
     SIMULATED: null,
   };
 }

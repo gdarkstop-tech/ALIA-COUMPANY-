@@ -192,11 +192,50 @@ describe('Chat Completions adapters (Qwen, Kimi, MedGemma endpoint)', () => {
   });
 
   it('health check lists models (no generation) and reports a missing model', async () => {
-    const { impl, calls } = stub([{ status: 200, body: { object: 'list', data: [{ id: 'google/medgemma-1.5-4b-it', object: 'model', created: 1, owned_by: 'vllm' }] } }]);
+    const list = { status: 200, body: { object: 'list', data: [{ id: 'google/medgemma-1.5-4b-it', object: 'model', created: 1, owned_by: 'vllm' }] } };
+    const { impl, calls } = stub([list, list, { status: 404, body: { error: { message: 'no such model' } } }]);
     const p = make('MEDGEMMA', 'https://medgemma.example.invalid/v1', impl);
     expect((await p.healthCheck('google/medgemma-1.5-4b-it')).ok).toBe(true);
     expect((await p.healthCheck('other-model')).detail).toBe('MODEL_NOT_LISTED');
-    expect(calls.every((c) => c.url.endsWith('/v1/models'))).toBe(true);
+    expect(calls.every((c) => c.url.includes('/v1/models'))).toBe(true);
+  });
+
+  it('asks for a model by name when a long catalogue lists only its first page', async () => {
+    const page = { status: 200, body: { object: 'list', data: [{ id: 'another/model', object: 'model', created: 1, owned_by: 'host' }] } };
+    const found = stub([page, { status: 200, body: { id: 'google/medgemma-27b-text-it', object: 'model', created: 1, owned_by: 'host' } }]);
+    expect((await make('MEDGEMMA', 'https://host.example.invalid/v1', found.impl).healthCheck('google/medgemma-27b-text-it')).ok).toBe(true);
+    expect(found.calls[1]!.url).toBe('https://host.example.invalid/v1/models/google%2Fmedgemma-27b-text-it');
+    const missing = stub([page, { status: 404, body: { error: { message: 'no such model' } } }]);
+    expect(await make('MEDGEMMA', 'https://host.example.invalid/v1', missing.impl).healthCheck('x/y')).toMatchObject({ ok: false, detail: 'MODEL_NOT_LISTED' });
+    const badKey = stub([{ status: 401, body: { error: { message: 'unauthorized' } } }]);
+    expect(await make('MEDGEMMA', 'https://host.example.invalid/v1', badKey.impl).healthCheck('x/y')).toMatchObject({ ok: false, detail: 'AUTH' });
+  });
+
+  it('MedGemma thinks first on the higher plans, and nobody sees its thoughts', async () => {
+    const say = (content: string, finish_reason = 'stop') => stub([{ status: 200, body: completion({ choices: [{ index: 0, finish_reason, message: { role: 'assistant', content, refusal: null } }] }) }]);
+    const med = (impl: typeof fetch) => make('MEDGEMMA', 'https://host.example.invalid/v1', impl);
+    const deep = say('<unused94>thought\nThe person asks about a small cut.<unused95>Rinse it with clean water.');
+    expect(await med(deep.impl).complete({ ...request, effort: 'high' })).toMatchObject({ outcome: 'ANSWERED', text: 'Rinse it with clean water.' });
+    const system = (s: ReturnType<typeof stub>) => (s.calls[0]!.body as { messages: { role: string; content: string }[] }).messages[0]!.content;
+    expect(system(deep)).toBe('SYSTEM INSTRUCTION: think silently if needed. POLICY');
+    const quick = say('Rinse it with clean water.');
+    await med(quick.impl).complete({ ...request, effort: 'low' });
+    expect(system(quick)).toBe('POLICY');
+    // Cut off while still thinking: there is no answer to show.
+    expect(await med(say('<unused94>thought\nStill thinking about', 'length').impl).complete({ ...request, effort: 'high' })).toMatchObject({ outcome: 'TRUNCATED', text: '' });
+  });
+
+  it('MedGemma gets alternating turns and the JSON shape in words', async () => {
+    const { impl, calls } = stub([{ status: 200, body: completion({ choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '```json\n{"ok":true}\n```', refusal: null } }] }) }]);
+    const r = await make('MEDGEMMA', 'https://host.example.invalid/v1', impl).complete({
+      ...request, effort: 'low', messages: [{ role: 'user', content: 'one' }, { role: 'user', content: 'two' }, { role: 'assistant', content: 'three' }, { role: 'user', content: 'four' }],
+      jsonSchema: { name: 'answer', schema: { type: 'object', required: ['ok'] } },
+    });
+    expect(r.text).toBe('{"ok":true}');
+    const body = calls[0]!.body as { messages: { role: string; content: string }[] };
+    expect(body.messages.slice(1)).toEqual([{ role: 'user', content: 'one\n\ntwo' }, { role: 'assistant', content: 'three' }, { role: 'user', content: 'four' }]);
+    expect(body.messages[0]!.content).toContain('{"type":"object","required":["ok"]}');
+    expect(body).not.toHaveProperty('response_format');
   });
 });
 
@@ -207,6 +246,8 @@ describe('configuration', () => {
     expect(ai.QWEN.status).toBe('NOT_CONFIGURED');
     expect(ai.KIMI.status).toBe('CONFIGURED');
     expect(ai.MEDGEMMA.status).toBe('NOT_CONFIGURED');
+    // The medical model needs its key only: the address of the hosting service is known.
+    expect(createAiProviders(loadEnv({ ...base, AI_MEDGEMMA_API_KEY: 'rc_test_0000000000000000' })).MEDGEMMA.status).toBe('CONFIGURED');
     expect(createAiProviders(loadEnv({ ...base, AI_QWEN_API_KEY: 'sk-qwen-test-0000', AI_QWEN_BASE_URL: 'https://ws.example.invalid/compatible-mode/v1' })).QWEN.status).toBe('CONFIGURED');
   });
   it('blank values copied from .env.example mean "not set"', () => {

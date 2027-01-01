@@ -13,7 +13,7 @@ export type IntegrationDef = { code: IntegrationCode; group: IntegrationGroup; v
 const ai = (code: keyof typeof PROVIDER_ENV_VARS): IntegrationDef => ({
   code: code as IntegrationCode,
   group: 'AI',
-  vars: PROVIDER_ENV_VARS[code].map((name) => ({ name: name as Var['name'], required: name !== 'AI_MEDGEMMA_API_KEY' })),
+  vars: PROVIDER_ENV_VARS[code].map((name) => ({ name: name as Var['name'], required: name !== 'AI_MEDGEMMA_BASE_URL' })),
   remoteCheck: true,
   testMessage: null,
 });

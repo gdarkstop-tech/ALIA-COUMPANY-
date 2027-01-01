@@ -105,8 +105,9 @@ have no adapter yet.
   short-lived Google credentials, which this adapter does not mint — put an authenticating gateway
   in front, or extend the adapter. GPU size, cost and region must be decided before deployment;
   nothing was downloaded or deployed in this build.
-- Intended first use: structured extraction from lab reports (later slice), only after evaluation on
-  that task. It is not routed to multi-turn patient chat by default.
+- Since 1 January 2027 (ADR 0044) a key alone is enough: without `AI_MEDGEMMA_BASE_URL` the adapter calls Featherless, which
+  serves `google/medgemma-27b-text-it` per token. On the demo it is the first choice for chat, summaries and notes; elsewhere
+  add it in Admin → AI → Routing after its evaluation and approvals.
 
 ### Realtime voice specifics
 - Uses the OpenAI key (`AI_OPENAI_API_KEY`); no extra secret. Models seeded inactive/unverified:

@@ -166,7 +166,7 @@ const schema = z.object({
   /** Moonshot Kimi API (global endpoint by default; China-mainland keys need their own base URL). */
   AI_KIMI_API_KEY: z.string().min(10).optional(),
   AI_KIMI_BASE_URL: z.string().url().optional(),
-  /** Company-operated MedGemma endpoint (OpenAI-compatible, e.g. vLLM) and its bearer key. */
+  /** MedGemma's key, and the address of a company server (OpenAI-compatible, e.g. vLLM) when it is not the hosting service in chat-completions.ts. */
   AI_MEDGEMMA_BASE_URL: z.string().url().optional(),
   AI_MEDGEMMA_API_KEY: z.string().min(16).optional(),
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5_000).max(600_000).default(120_000),

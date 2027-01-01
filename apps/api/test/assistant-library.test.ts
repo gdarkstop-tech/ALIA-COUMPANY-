@@ -37,7 +37,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await flag('assistant.library', false);
   await flag('ai.assistant', false);
-  await owner.query("delete from app.ai_models where model_id in ('gemini-4-hydrogen', 'gemini-helium')");
+  await owner.query("delete from app.ai_models where model_id in ('google/medgemma-27b-text-it', 'gemini-4-hydrogen', 'gemini-helium')");
+  await owner.query("update app.ai_provider_controls set enabled = true, reason = null where provider = 'ANTHROPIC'");
   await owner.query("update app.ai_routes set enabled = false, max_output_tokens = 2048 where key = 'patient.chat'");
   await owner.query('update app.ai_budget set monthly_limit_micros = null');
   await owner.end();
@@ -120,8 +121,15 @@ describe('the library mode of the assistant', () => {
   it('models prepared for a demo answer nobody without a key', async () => {
     await flag('ai.assistant', true);
     const client = await owner.connect();
-    expect(await openDemoAssistant(client)).toBe(2);
+    expect(await openDemoAssistant(client)).toBe(3);
     expect(await openDemoAssistant(client)).toBe(0);
+    // The medical model comes first in every plan, and Claude is not used at all.
+    const first = await client.query(
+      `select distinct on (c.tier) c.tier, m.provider, m.medical_specialized as medical, c.effort from app.ai_route_candidates c join app.ai_models m on m.id = c.model
+       where c.route_key = 'patient.chat' and m.active and m.provider <> 'SIMULATED' order by c.tier, c.priority`,
+    );
+    expect(first.rows).toEqual([['BASIC', 'low'], ['ADVANCED', 'medium'], ['PREMIUM', 'high']].map(([tier, effort]) => ({ tier, provider: 'MEDGEMMA', medical: true, effort })));
+    expect((await client.query(`select enabled from app.ai_provider_controls where provider = 'ANTHROPIC'`)).rows[0].enabled).toBe(false);
     client.release();
     expect(await status()).toMatchObject({ unavailableReason: 'NOT_CONFIGURED', library: true });
     expect((await ask('How do I clean and cover a wound?')).kind).toBe('LIBRARY');

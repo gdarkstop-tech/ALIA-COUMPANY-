@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { AiProviderError, fullSystem, notConfigured, type AiProvider, type AiProviderCode, type AiResult } from './types';
+import { AiProviderError, fullSystem, notConfigured, type AiProvider, type AiProviderCode, type AiRequest, type AiResult, type AiTurn } from './types';
 
 type ChatCompletionsOptions = {
   code: Extract<AiProviderCode, 'QWEN' | 'KIMI' | 'MEDGEMMA'>;
@@ -18,10 +18,35 @@ const MODERATION = /data_inspection_failed|content[_ ]filter|inappropriate|conte
 
 /**
  * OpenAI-compatible Chat Completions endpoints, through the official OpenAI SDK with the
- * provider's base URL: Alibaba Cloud Model Studio (Qwen), Moonshot (Kimi), and a company-operated
- * MedGemma server (vLLM / TGI / a managed endpoint exposing the same API). Only documented fields
- * are sent. Not exercised against the live services in this build (no keys or endpoints).
+ * provider's base URL: Alibaba Cloud Model Studio (Qwen), Moonshot (Kimi), and MedGemma on a hosting
+ * service or a company server exposing the same API. Only documented fields are sent. Not exercised
+ * against the live services in this build (no keys or endpoints).
  */
+const THINK = 'SYSTEM INSTRUCTION: think silently if needed.';
+const THOUGHTS = /<unused94>[\s\S]*?(?:<unused95>|$)/g;
+
+/**
+ * What MedGemma needs that the others do not: turns that strictly alternate, the sentence of Google's own guide that makes
+ * it think first (every effort but "low"), and the JSON shape in words, since servers differ in `response_format`.
+ */
+function forMedGemma(req: AiRequest): AiRequest {
+  const messages: AiTurn[] = [];
+  for (const m of req.messages) {
+    const last = messages.at(-1);
+    if (last?.role === m.role) messages[messages.length - 1] = { role: m.role, content: `${last.content}\n\n${m.content}` };
+    else messages.push(m);
+  }
+  const system = [req.effort === 'low' ? null : THINK, req.system].filter(Boolean).join(' ');
+  const shape = req.jsonSchema ? `Answer with one JSON object only, without code fences, that matches this JSON Schema:\n${JSON.stringify(req.jsonSchema.schema)}` : null;
+  return { ...req, messages, system, systemExtra: [req.systemExtra, shape].filter(Boolean).join('\n\n') || undefined, jsonSchema: undefined };
+}
+
+/** The answer without the model's thoughts (an unfinished thought is no answer) and without a fence around JSON. */
+const medGemmaAnswer = (text: string, json: boolean) => {
+  const t = text.replace(THOUGHTS, '').trim();
+  return json ? t.replace(/^```(?:json)?\s*|\s*```$/g, '') : t;
+};
+
 export function createChatCompletionsProvider(o: ChatCompletionsOptions): AiProvider {
   if (!o.apiKey || !o.baseURL) return notConfigured(o.code);
   const client = new OpenAI({ apiKey: o.apiKey, baseURL: o.baseURL, maxRetries: 2, timeout: o.timeoutMs, ...(o.fetchImpl ? { fetch: o.fetchImpl } : {}) });
@@ -39,7 +64,9 @@ export function createChatCompletionsProvider(o: ChatCompletionsOptions): AiProv
   return {
     code: o.code,
     status: 'CONFIGURED',
-    async complete(req): Promise<AiResult> {
+    async complete(request): Promise<AiResult> {
+      const medical = o.code === 'MEDGEMMA';
+      const req = medical ? forMedGemma(request) : request;
       let res: OpenAI.Chat.Completions.ChatCompletion;
       try {
         res = await client.chat.completions.create({
@@ -80,7 +107,8 @@ export function createChatCompletionsProvider(o: ChatCompletionsOptions): AiProv
       if (choice.finish_reason === 'content_filter' || choice.message.refusal) {
         return { outcome: 'REFUSED', text: '', servedModel: res.model ?? req.model, usage, refusalCategory: 'content_filter' };
       }
-      const text = (choice.message.content ?? '').trim();
+      const raw = choice.message.content ?? '';
+      const text = medical ? medGemmaAnswer(raw, !!request.jsonSchema) : raw.trim();
       return { outcome: choice.finish_reason === 'length' ? 'TRUNCATED' : 'ANSWERED', text, servedModel: res.model ?? req.model, usage };
     },
     async healthCheck(model) {
@@ -89,8 +117,11 @@ export function createChatCompletionsProvider(o: ChatCompletionsOptions): AiProv
         // Listing is the most widely implemented metadata call across compatible servers (no generation billed).
         const ids: string[] = [];
         for await (const m of client.models.list()) ids.push(m.id);
-        return ids.includes(model) ? { ok: true, detail: `model ${model} available`, checkedAt } : { ok: false, detail: 'MODEL_NOT_LISTED', checkedAt };
+        // A hosting service with thousands of models lists only the first page, so the model is then asked for by name.
+        if (!ids.includes(model)) await client.models.retrieve(model);
+        return { ok: true, detail: `model ${model} available`, checkedAt };
       } catch (e) {
+        if (e instanceof OpenAI.NotFoundError) return { ok: false, detail: 'MODEL_NOT_LISTED', checkedAt };
         return { ok: false, detail: toError(e).kind, checkedAt };
       }
     },
@@ -98,3 +129,5 @@ export function createChatCompletionsProvider(o: ChatCompletionsOptions): AiProv
 }
 
 export const KIMI_BASE_URL = 'https://api.moonshot.ai/v1';
+/** Serves google/medgemma-27b-text-it per token; says prompts and answers are never stored (https://featherless.ai/pricing). Used when a key is set without an address. */
+export const MEDGEMMA_BASE_URL = 'https://api.featherless.ai/v1';

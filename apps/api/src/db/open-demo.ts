@@ -49,16 +49,23 @@ const DELIVERY: [governorate: string, egp: number, minDays: number, maxDays: num
 const REASON = 'Private test link with made-up people only (DEMO_MODE). Not an approval for real patients.';
 
 /**
- * The assistant's models on a demo: Google's free ones, stronger with a higher plan. They answer only once the owner puts a
- * key of their own in the hosting settings (AI_GEMINI_API_KEY), and only for the made-up test accounts: a real person's
- * account still needs the data-processing and clinical approvals. On the free tier Google may use what is sent to improve
- * its products, one more reason for made-up data only. Usage counts here at the paid price, so the limit below holds either way.
- * Prices and models: https://ai.google.dev/gemini-api/docs/pricing, read 31 December 2026.
+ * The assistant's models on a demo (ADR 0044). First the medical one, MedGemma 27B, which thinks before it answers on the
+ * higher plans; then Google's general ones, free of charge, for an owner who sets only that key. They answer once the owner
+ * puts a key of their own in the hosting settings (AI_MEDGEMMA_API_KEY or AI_GEMINI_API_KEY), and only for the made-up test
+ * accounts: a real person's account still needs the data-processing and clinical approvals. On the free tier Google may use
+ * what is sent to improve its products. Usage counts here at the paid price, so the limit below holds either way.
  */
+const GEMINI = { provider: 'GEMINI', input: 1_500_000, output: 7_500_000, cached: 75_000, source: 'https://ai.google.dev/gemini-api/docs/pricing (2026-12-31)', priority: 5 } as const;
 const MODELS = [
-  { id: 'gemini-4-hydrogen', name: 'Gemini Hydrogen', tiers: [['BASIC', 'low']] },
-  { id: 'gemini-helium', name: 'Gemini Helium', tiers: [['ADVANCED', 'medium'], ['PREMIUM', 'high']] },
+  {
+    provider: 'MEDGEMMA', id: 'google/medgemma-27b-text-it', name: 'MedGemma 27B (medical)', input: 265_000, output: 650_000, cached: 53_000,
+    source: 'https://featherless.ai/models/google/medgemma-27b-text-it (2027-01-01)', priority: 1, tiers: [['BASIC', 'low'], ['ADVANCED', 'medium'], ['PREMIUM', 'high']],
+  },
+  { ...GEMINI, id: 'gemini-4-hydrogen', name: 'Gemini Hydrogen', tiers: [['BASIC', 'low']] },
+  { ...GEMINI, id: 'gemini-helium', name: 'Gemini Helium', tiers: [['ADVANCED', 'medium'], ['PREMIUM', 'high']] },
 ] as const;
+/** The owner's decision of 1 January 2027: the app's assistant does not use Claude. */
+const CLOSED = { provider: 'ANTHROPIC', reason: 'Owner decision, 1 January 2027: the assistant uses a medical model, not Claude.' } as const;
 const MONTHLY_LIMIT_MICROS = 5_000_000;
 /** The parts of the app that write with a model: the assistant, the weekly summary, and the clinicians' note helper. */
 const ROUTES: Record<string, number> = { 'patient.chat': 8192, 'patient.health_summary': 6000, 'clinician.documentation': 8192 };
@@ -71,15 +78,16 @@ export async function openDemoAssistant(client: pg.ClientBase): Promise<number> 
   for (const m of MODELS) {
     const r = await client.query<{ id: string }>(
       `insert into app.ai_models (provider, model_id, display_name, input_price_micros, output_price_micros, cache_read_price_micros, price_source, price_verified_at, active, capabilities, notes)
-       values ('GEMINI', $1, $2, 1500000, 7500000, 75000, 'https://ai.google.dev/gemini-api/docs/pricing (2026-12-31)', now(), true, '{CHAT}', $3)
+       values ($4::app.ai_provider, $1, $2, $5, $6, $7, $8, now(), true, '{CHAT}', $3)
        on conflict (provider, model_id) do nothing returning id`,
-      [m.id, m.name, REASON],
+      [m.id, m.name, REASON, m.provider, m.input, m.output, m.cached, m.source],
     );
     if (!r.rows[0]) continue;
     n++;
+    if (m.provider === 'MEDGEMMA') await client.query(`update app.ai_models set medical_specialized = true where id = $1`, [r.rows[0].id]);
     for (const [tier, effort] of m.tiers) {
       for (const route of Object.keys(ROUTES)) {
-        await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ($4, $1, $2, 5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort, route]);
+        await client.query(`insert into app.ai_route_candidates (route_key, tier, model, priority, effort) values ($4, $1, $2, $5, $3) on conflict do nothing`, [tier, r.rows[0].id, effort, route, m.priority]);
       }
     }
   }
@@ -89,6 +97,7 @@ export async function openDemoAssistant(client: pg.ClientBase): Promise<number> 
     }
     await client.query(`update app.ai_budget set monthly_limit_micros = $1 where monthly_limit_micros is null`, [MONTHLY_LIMIT_MICROS]);
   }
+  await client.query(`update app.ai_provider_controls set enabled = false, reason = $2 where provider = $1::app.ai_provider and enabled and updated_by_user_id is null`, [CLOSED.provider, CLOSED.reason]);
   return n;
 }
 
