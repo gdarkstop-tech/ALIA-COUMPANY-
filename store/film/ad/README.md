@@ -47,6 +47,8 @@ Needs Node with Playwright's Chromium, ffmpeg, and Python with NumPy, SciPy, Pil
 4. The narrator: one reading of the whole script (`python3 voice.py text` prints it), then `python3 voice.py cut reading.wav`; or `python3 voice.py
 make Sadachbia` with a Gemini key saved as a network secret. It finds every line by listening (faster-whisper), cleans it and notes when
    each word is said. Without `mix/` the film is silent apart from music and effects. Then `python3 script.py` and `python3 sound.py`.
+   The narrator in use is Gemini's voice **Sadachbia**, read in one go in Google AI Studio on 2027-01-01 (1:30 in all). A listener
+   program matched 136 of the 137 words; a person still has to approve how it sounds. The recording is kept by the owner, not here.
 5. Look first: `node shoot.cjs l still 0.4 st/look 12 40 95`, then `python3 sheet.py st/look st/look.jpg 4`.
 6. `one.sh l <piece> 24` and `one.sh p <piece> 24` for pieces 0 to 23 (finished pieces are kept).
 7. `join.sh l wide.mp4` and `join.sh p tall.mp4`. Add `calm` at the end for the version without a narrator: a fifth slower, easier to read.
