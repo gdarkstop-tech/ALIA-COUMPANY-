@@ -2,7 +2,7 @@
 
 An Arabic (Egyptian) 3D ad of a little over a minute and a half. Uncle Mahmoud gets a small wound on the stairs, the days go by and it
 does not get better, he asks who will follow it up; the phone comes down spinning out of a whirl, and the app answers, part by part,
-ending with the family at peace. Two shapes from the same source: 1920×1080 and 1080×1920, 30 pictures a second, with real motion blur.
+ending with the family at peace. Two shapes from the same source: 1920×1080 and 1080×1920, 30 pictures a second, with motion blur that follows how fast things travel on the picture.
 
 Everything is built in code with [three.js](https://threejs.org) (MIT): the people, the places, the gauze, the phone. The pictures on
 the phone are the **real app** with the made-up demo data. Music and effects are made by `sound.py` from numbers; no recordings are used.
