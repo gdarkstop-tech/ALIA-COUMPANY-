@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { IntegrationCheckKind, IntegrationCode, IntegrationGroup, ReadinessState } from '@ghayarly/shared';
 import type { Env } from '../../config/env';
-import { PROVIDER_ENV_VARS } from '../../integrations/ai';
+import { OPTIONAL_ENV_VARS, PROVIDER_ENV_VARS } from '../../integrations/ai';
 
 /**
  * Owner Setup Center definitions (ADR 0024). Names of the variables each integration needs — never
@@ -13,7 +13,7 @@ export type IntegrationDef = { code: IntegrationCode; group: IntegrationGroup; v
 const ai = (code: keyof typeof PROVIDER_ENV_VARS): IntegrationDef => ({
   code: code as IntegrationCode,
   group: 'AI',
-  vars: PROVIDER_ENV_VARS[code].map((name) => ({ name: name as Var['name'], required: name !== 'AI_MEDGEMMA_BASE_URL' })),
+  vars: PROVIDER_ENV_VARS[code].map((name) => ({ name: name as Var['name'], required: !OPTIONAL_ENV_VARS.has(name) })),
   remoteCheck: true,
   testMessage: null,
 });

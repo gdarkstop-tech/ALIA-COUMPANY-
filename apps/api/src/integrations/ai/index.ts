@@ -10,6 +10,9 @@ import { notConfigured, type AiProvider, type AiProviderCode } from './types';
 export * from './types';
 export type AiProviders = Record<AiProviderCode, AiProvider>;
 
+/** Settings with a working default: the provider is complete without them. */
+export const OPTIONAL_ENV_VARS: ReadonlySet<string> = new Set(['AI_MEDGEMMA_BASE_URL']);
+
 /** Backend secrets each provider needs (names only — shown in the control centre as setup steps). */
 export const PROVIDER_ENV_VARS: Record<AiProviderCode, string[]> = {
   ANTHROPIC: ['AI_ANTHROPIC_API_KEY'],

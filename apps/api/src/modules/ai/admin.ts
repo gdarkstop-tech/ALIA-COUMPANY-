@@ -58,7 +58,7 @@ import {
   billingPlans,
   featureFlags,
 } from '../../db/schema';
-import { ATTACHMENT_SUPPORT, PROVIDER_ENV_VARS, providerKeyFingerprints } from '../../integrations/ai';
+import { ATTACHMENT_SUPPORT, OPTIONAL_ENV_VARS, PROVIDER_ENV_VARS, providerKeyFingerprints } from '../../integrations/ai';
 import { audit } from '../../lib/audit';
 import { notFound, unprocessable } from '../../lib/errors';
 import { contextFor, inContext, requireAnyPermission, requirePermission } from '../../lib/principal';
@@ -179,7 +179,7 @@ export async function adminAiRoutes(app: FastifyInstance) {
         realtimeConfigured: realtime[code].status === 'CONFIGURED',
         realtimeAdapter: code === 'OPENAI' || code === 'SIMULATED',
         productionAllowed: code !== 'SIMULATED',
-        envVars: PROVIDER_ENV_VARS[code],
+        envVars: PROVIDER_ENV_VARS[code].filter((v) => !OPTIONAL_ENV_VARS.has(v)),
         };
       }),
       models: models.map((m) => modelDto(m, approvals)),

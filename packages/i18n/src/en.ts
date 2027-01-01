@@ -3099,7 +3099,7 @@ export const en = {
     envVar: 'Backend secret',
     devOnly: 'Development only — never served in production',
     setupTitle: 'How to configure a provider',
-    setupBody: 'Create an API key in the business-owned account of the provider (Anthropic Console, OpenAI Platform or Google AI Studio / Vertex AI), with billing and usage limits set there. A platform operator stores it in the API server’s secret manager under the variable shown, then restarts the API. Keys are never typed into this console, the mobile app or source code.',
+    setupBody: 'Create an API key in the business-owned account of the provider (Featherless for the medical model MedGemma, Google AI Studio for Gemini, or OpenAI Platform), with billing and usage limits set there. A platform operator stores it in the API server’s secret manager under the variable shown, then restarts the API. Keys are never typed into this console, the mobile app or source code.',
     healthCheck: 'Check connection',
     healthOk: 'Connection OK',
     healthFailed: 'Check failed: {detail}',
